@@ -56,7 +56,7 @@ def home_teaser(doc, active):
     return teaser
 
 
-def proof(before, after, active):
+def proof(before, after, active, teaser=home_teaser):
     journal = 'construction-' + RECORDS[True][0]
     for route, old in before.items():
         a, b = (N.D.Page(page.decode()) for page in (old, after[route]))
@@ -67,8 +67,8 @@ def proof(before, after, active):
             require(B['clean'](single(x, ident)) == B['clean'](single(y, ident)),
                     'Native shell changed: ' + route + ' #' + ident)
         if route == '/':
-            home_teaser(x, not active).drop_tree()
-            home_teaser(y, active).drop_tree()
+            teaser(x, not active).drop_tree()
+            teaser(y, active).drop_tree()
         elif route == '/epitesi-naplo/':
             single(x, journal)
             single(y, journal)
@@ -78,10 +78,10 @@ def proof(before, after, active):
     return {'routes': len(before), 'native_forms_metadata_and_other_content_unchanged': True}
 
 
-def operate(previous, candidate, rollback):
+def operate(previous, candidate, rollback, *, prefix=PREFIX, teaser=home_teaser, stage_media=None):
     if rollback:
-        require(re.fullmatch(re.escape(PREFIX) + '[a-f0-9]{32}', rollback), 'Invalid backup path')
-    backup = rollback or PREFIX + uuid.uuid4().hex
+        require(re.fullmatch(re.escape(prefix) + '[a-f0-9]{32}', rollback), 'Invalid backup path')
+    backup = rollback or prefix + uuid.uuid4().hex
     remote = H.Remote()
     locked = attempted = False
     try:
@@ -99,18 +99,20 @@ def operate(previous, candidate, rollback):
         require(current == have, 'Live source no longer matches the reviewed state')
         metadata = Q.metadata(remote, TARGET, current)
         before = B['pages']()
-        home_teaser(html.fromstring(before['/'].decode()), bool(rollback))
+        teaser(html.fromstring(before['/'].decode()), bool(rollback))
         if not rollback:
             remote.mkdir(backup)
             remote.write_new(backup + '/original.php', original)
             remote.write_new(backup + '/candidate.php', updated)
             remote.lint(backup + '/candidate.php')
             print('BACKUP_VERIFIED ' + backup, flush=True)
+            if stage_media:
+                stage_media(remote)
         attempted = True
         Q.replace(remote, TARGET, have, want, metadata)
         remote.purge()
         require(remote.read(TARGET) == want, 'Live source does not match replacement')
-        checks = proof(before, B['pages'](), not rollback)
+        checks = proof(before, B['pages'](), not rollback, teaser)
         print(json.dumps({'status': 'ROLLED_BACK' if rollback else 'RELEASED',
                           'backup': backup, 'sha256': sha(want), **checks}), flush=True)
     except BaseException:

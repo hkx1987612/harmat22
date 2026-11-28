@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Construction Updates
  * Description: Removable, read-only construction registry shared by the journal and homepage.
- * Version: 1.0.5
+ * Version: 1.0.6
  */
 defined('ABSPATH') || exit;
 
@@ -201,13 +201,30 @@ function harmat_cu_home_teaser($html) {
     $old = $matches[0][0][0];
     if (hash('sha256', str_replace("\r\n", "\n", $old)) !== '0007ce4444a48ceaa0338891e1fa790a78cdf2b54324b310593e2355c722a061') return $html;
     $record = $records[0];
+    $date_label = harmat_cu_record_date_label($record);
+    $journal_link = array('hu' => 'Összes építési hír', 'zh' => '查看全部施工动态');
+    $short = '2026-11-27-harmat-home-42s-hu';
+    if ($record['id'] === '2026-11-27' && harmat_cu_media_ready($short)) {
+        $record = array_replace($record, array(
+            'video' => HARMAT_CU_MEDIA_BASE . $short . '.mp4',
+            'poster' => HARMAT_CU_MEDIA_BASE . $short . '.jpg',
+            'title' => array('hu' => 'Építkezés 42 másodpercben', 'zh' => '42 秒看施工现场'),
+            'summary' => array(
+                'hu' => 'Friss helyszíni körkép az A1 és A2 épület szerkezetépítéséről, a falak és pillérek zsaluzásától a födém vasalásáig.',
+                'zh' => 'A1 和 A2 栋施工实拍，看看墙柱支模和楼板钢筋施工。'),
+            'note' => array('hu' => 'Helyszíni felvételek magyar narrációval és felirattal.', 'zh' => '施工实拍，配有匈牙利语旁白和字幕。'),
+        ));
+        $date = harmat_cu_date_label($record['date']);
+        $date_label = array('hu' => 'Naplóbejegyzés: ' . $date['hu'], 'zh' => '施工日志：' . $date['zh']);
+        $journal_link = array('hu' => 'Teljes videó az építési naplóban', 'zh' => '在施工日志观看完整版');
+    }
     $replacement = '<section class="hhf-section hhf-journal" id="hhf-epitesi-naplo" aria-labelledby="hhf-journal-title" data-hcu-root data-hcu-home="1" data-language-protect="" lang="hu">'
         . '<div class="hhf-container hhf-journal-grid"><div class="hcu-home-media">' . harmat_cu_player($record) . '</div><div class="hhf-journal-copy">'
         . harmat_cu_text('p', array('hu' => 'Építési napló', 'zh' => '施工日志'), ' class="hhf-eyebrow"')
-        . harmat_cu_text('time', harmat_cu_record_date_label($record), ' class="hhf-journal-date" datetime="' . esc_attr($record['date']) . '"')
+        . harmat_cu_text('time', $date_label, ' class="hhf-journal-date" datetime="' . esc_attr($record['date']) . '"')
         . harmat_cu_text('h2', $record['title'], ' id="hhf-journal-title"') . harmat_cu_text('p', $record['summary'])
         . '<a class="hhf-text-link" href="https://harmat22.hu/epitesi-naplo/#construction-' . esc_attr($record['id']) . '">'
-        . harmat_cu_text('span', array('hu' => 'Összes építési hír', 'zh' => '查看全部施工动态')) . ' <span aria-hidden="true">&#8594;</span></a>'
+        . harmat_cu_text('span', $journal_link) . ' <span aria-hidden="true">&#8594;</span></a>'
         . harmat_cu_text('p', $record['note'], ' class="hcu-note"') . '</div></div></section>';
     return substr_replace($html, $replacement, $matches[0][0][1], strlen($old));
 }

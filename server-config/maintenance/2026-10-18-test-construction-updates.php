@@ -60,7 +60,7 @@ function fake_path($path) { return strpos($path, WP_CONTENT_DIR . '/') === 0; }
 function realpath($path) { return fake_path($path) ? str_replace('/', DIRECTORY_SEPARATOR, $path) : \realpath($path); }
 function is_link($path) { global $state; return fake_path($path) ? $state['link'] : \is_link($path); }
 function is_dir($path) { return strpos(str_replace(DIRECTORY_SEPARATOR, '/', $path), WP_CONTENT_DIR . '/') === 0 || \is_dir($path); }
-function is_file($path) { global $state; return fake_path($path) ? !$state['missing'] : \is_file($path); }
+function is_file($path) { global $state; return fake_path($path) ? !$state['missing'] && basename($path) !== ($state['missing_media'] ?? '') : \is_file($path); }
 function is_readable($path) { return fake_path($path) || \is_readable($path); }
 function filesize($path) { global $state; return fake_path($path) ? ($state['empty'] ? 0 : 100) : \filesize($path); }
 load_candidate($candidate);
