@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Construction Updates
  * Description: Removable, read-only construction registry shared by the journal and homepage.
- * Version: 1.0.4
+ * Version: 1.0.5
  */
 defined('ABSPATH') || exit;
 
@@ -65,7 +65,7 @@ function harmat_cu_registry(): array {
     );
     $records[] = array(
         'id' => '2026-11-27', 'date' => '2026-11-27', 'uploaded' => '2026-11-27',
-        'status' => 'published', 'approved' => true, 'journal_only' => true, 'sound' => true, 'date_is_publication' => true,
+        'status' => 'published', 'approved' => true, 'exclude_from_sharing' => true, 'sound' => true, 'date_is_publication' => true,
         'file' => '2026-11-27-harmat-epitkezes-hu', 'duration' => 168.9,
         'title' => array('hu' => 'Az építkezéstől a bemutatóteremig', 'zh' => '从施工现场到售楼部展厅'),
         'summary' => array(
@@ -157,6 +157,12 @@ function harmat_cu_date_label(string $date): array {
     return array('hu' => $year . '. ' . $months[(int)$month - 1] . ' ' . (int)$day . '.', 'zh' => $year . '年' . (int)$month . '月' . (int)$day . '日');
 }
 
+function harmat_cu_record_date_label(array $record): array {
+    $label = harmat_cu_date_label($record['date']);
+    return empty($record['date_is_publication']) ? $label
+        : array('hu' => 'Közzétéve: ' . $label['hu'], 'zh' => '发布于：' . $label['zh']);
+}
+
 function harmat_cu_player(array $record): string {
     $play = array('hu' => 'Videó lejátszása', 'zh' => '播放视频');
     return '<div class="hcu-player" data-hcu-player data-hcu-video="' . esc_url($record['video']) . '" data-hcu-poster="' . esc_url($record['poster'])
@@ -175,12 +181,8 @@ function harmat_cu_journal_markup(array $records): string {
     $html = '<section id="harmat-construction-updates" class="hcu-updates" data-hcu-root data-hcu-journal="1" data-language-protect="" lang="hu" aria-labelledby="hcu-latest-title">'
         . harmat_cu_text('h2', array('hu' => 'Friss helyszíni videók', 'zh' => '最新施工影像'), ' id="hcu-latest-title"');
     foreach ($records as $index => $record) {
-        $label = harmat_cu_date_label($record['date']);
-        if (!empty($record['date_is_publication'])) {
-            $label = array('hu' => 'Közzétéve: ' . $label['hu'], 'zh' => '发布于：' . $label['zh']);
-        }
         $html .= '<article class="hcu-entry" id="construction-' . esc_attr($record['id']) . '" data-hcu-date="' . esc_attr($record['date']) . '">'
-            . harmat_cu_text('time', $label, ' datetime="' . esc_attr($record['date']) . '"')
+            . harmat_cu_text('time', harmat_cu_record_date_label($record), ' datetime="' . esc_attr($record['date']) . '"')
             . harmat_cu_text('h3', $record['title']) . harmat_cu_text('p', $record['summary'])
             . harmat_cu_player($record) . harmat_cu_text('p', $record['note'], ' class="hcu-note"') . '</article>';
     }
@@ -202,7 +204,7 @@ function harmat_cu_home_teaser($html) {
     $replacement = '<section class="hhf-section hhf-journal" id="hhf-epitesi-naplo" aria-labelledby="hhf-journal-title" data-hcu-root data-hcu-home="1" data-language-protect="" lang="hu">'
         . '<div class="hhf-container hhf-journal-grid"><div class="hcu-home-media">' . harmat_cu_player($record) . '</div><div class="hhf-journal-copy">'
         . harmat_cu_text('p', array('hu' => 'Építési napló', 'zh' => '施工日志'), ' class="hhf-eyebrow"')
-        . harmat_cu_text('time', harmat_cu_date_label($record['date']), ' class="hhf-journal-date" datetime="' . esc_attr($record['date']) . '"')
+        . harmat_cu_text('time', harmat_cu_record_date_label($record), ' class="hhf-journal-date" datetime="' . esc_attr($record['date']) . '"')
         . harmat_cu_text('h2', $record['title'], ' id="hhf-journal-title"') . harmat_cu_text('p', $record['summary'])
         . '<a class="hhf-text-link" href="https://harmat22.hu/epitesi-naplo/#construction-' . esc_attr($record['id']) . '">'
         . harmat_cu_text('span', array('hu' => 'Összes építési hír', 'zh' => '查看全部施工动态')) . ' <span aria-hidden="true">&#8594;</span></a>'
@@ -350,7 +352,9 @@ function harmat_cu_share_image($original) {
 foreach (array('wpseo_opengraph_image', 'wpseo_twitter_image') as $filter) add_filter($filter, 'harmat_cu_share_image', 120);
 
 function harmat_cu_share_records(): array {
-    return array_values(array_filter(harmat_cu_records(), static function ($record) { return empty($record['journal_only']); }));
+    return array_values(array_filter(harmat_cu_records(), static function ($record) {
+        return empty($record['journal_only']) && empty($record['exclude_from_sharing']);
+    }));
 }
 
 function harmat_cu_schema($graph) {
