@@ -2,12 +2,13 @@
 defined('ABSPATH') || exit;
 
 final class Harmat_CRM_Attribution_Report {
-    private const CHANNELS = array('youtube', 'search', 'facebook', 'unknown');
+    private const CHANNELS = array('youtube', 'search', 'facebook', 'facebook42', 'unknown');
     // Verified against the account's campaign report. Do not infer Search from a click ID alone.
     private const GOOGLE_CAMPAIGNS = array('24449147750' => 'search', '24215666538' => 'search', '24415124625' => 'youtube');
     private const TAGS = array(
         'harmat_v4_leads_202611' => array('youtube', 'youtube', 'paid_video'),
         'harmat_v4_fb_202611' => array('facebook', 'facebook', 'paid_social'),
+        'harmat_meta_42s_20261130' => array('facebook42', 'facebook', 'paid_social'),
     );
 
     private static function text($v): string {
@@ -250,7 +251,7 @@ final class Harmat_CRM_Attribution_Report {
         $hu = $lang === 'hu';
         $labels = $hu ? array(
             'title'=>'Érdeklődések és hirdetési források','raw'=>'Eredeti érdeklődések','effective'=>'Egyedi minősített ügyfelek',
-            'unknown'=>'Forrás nem igazolt','youtube'=>'YouTube V4 érdeklődés','search'=>'Google keresés','facebook'=>'Facebook',
+            'unknown'=>'Forrás nem igazolt','youtube'=>'YouTube V4 érdeklődés','search'=>'Google keresés','facebook'=>'Facebook V4','facebook42'=>'Meta 42 mp',
             'total'=>'Összesen','source'=>'Hirdetési forrás','from'=>'Kezdő dátum','to'=>'Záró dátum','apply'=>'Szűrés','all'=>'Minden forrás',
             'details'=>'Érdeklődések','qualified'=>'Minősített ügyfelek','date'=>'Rögzítés dátuma','recent'=>'Utolsó rögzítés',
             'record'=>'Rekord','customer'=>'Ügyfél','links'=>'Kapcsolódó rekordok','progress'=>'Minősítés','evidence'=>'Forrás alapja',
@@ -263,7 +264,7 @@ final class Harmat_CRM_Attribution_Report {
             'policy'=>'A hiányzó vagy ellentmondó kampányjelölés nem kerül hirdetéshez. Az azonos ügyfél rekordjai megmaradnak; a jelentésen belül egyszer számítjuk őket.',
         ) : array(
             'title'=>'询价与广告来源','raw'=>'原始询价','effective'=>'去重有效客户','unknown'=>'来源待核实',
-            'youtube'=>'YouTube V4 询价','search'=>'Google 搜索','facebook'=>'Facebook',
+            'youtube'=>'YouTube V4 询价','search'=>'Google 搜索','facebook'=>'Facebook V4','facebook42'=>'Meta 42 秒新版',
             'total'=>'总计','source'=>'广告来源','from'=>'开始日期','to'=>'结束日期','apply'=>'筛选','all'=>'全部来源',
             'details'=>'询价明细','qualified'=>'有效客户','date'=>'登记日期','recent'=>'最近登记','record'=>'记录','customer'=>'客户',
             'links'=>'关联询价','progress'=>'销售核实','evidence'=>'归因依据','website'=>'网站','registered'=>'CRM','none'=>'当前筛选无记录。',

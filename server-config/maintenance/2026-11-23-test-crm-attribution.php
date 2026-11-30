@@ -6,8 +6,12 @@ function check($value, string $label): void { if (!$value) throw new RuntimeExce
 $c='Harmat_CRM_Attribution_Report';
 $v4=array('utm_source'=>'youtube','utm_medium'=>'paid_video','utm_campaign'=>'harmat_v4_leads_202611');
 $fb=array('utm_source'=>'facebook','utm_medium'=>'paid_social','utm_campaign'=>'harmat_v4_fb_202611');
+$fb42=array_replace($fb,array('utm_campaign'=>'harmat_meta_42s_20261130'));
 check($c::classify(array($v4))===array('youtube','tag','harmat_v4_leads_202611'),'V4 tag');
 check($c::classify(array($fb))[0]==='facebook','Facebook tag');
+check($c::classify(array($fb42))===array('facebook42','tag','harmat_meta_42s_20261130'),'Meta 42s is distinct from V4');
+check($c::classify(array($fb42,$fb))[1]==='conflict','Conflicting old and new Meta tags are not assigned');
+check($c::classify(array(array_replace($fb42,array('utm_medium'=>'organic'))))[1]==='conflict','Wrong Meta medium is not assigned');
 check($c::classify(array(array('gclid'=>'Example_GCLID_01')))[1]==='clickOnly','Click ID alone is not Search');
 check($c::classify(array(array('gad_campaignid'=>'24449147750')))[0]==='search','Verified Search ID');
 check($c::classify(array(), array('24215666538'))===array('search','log',null),'Verified prior Search');
@@ -31,6 +35,13 @@ check(count($summary['rows'])===10 && count($summary['qualified'])===3,'Deduplic
 check($summary['counts']['youtube']['qualified']===1 && $summary['counts']['unknown']['qualified']===2,'One person is never counted in multiple campaigns');
 check($summary['rows'][6]['status']==='identity' && $summary['rows'][8]['status']==='identity','Conflicting or missing contact identity is not qualified');
 check(!isset($summary['rows'][0]['email']) && !isset($summary['rows'][0]['phone']),'Report contains no contact identifiers');
+$meta_summary=$c::summarize(array(
+    $row(11,'facebook42','confirmed','one@example.test'), $row(12,'facebook42','pending','one@example.test'),
+    $row(13,'facebook42','confirmed','other@example.test'), $row(14,'facebook','pending','other@example.test'),
+));
+check($meta_summary['counts']['facebook42']===array('records'=>3,'qualified'=>1)
+    && $meta_summary['counts']['facebook']['qualified']===0 && $meta_summary['counts']['unknown']['qualified']===1,
+    'Meta 42s deduplication and cross-creative conflict');
 
 $dir=sys_get_temp_dir().'/harmat-crm-attribution-'.bin2hex(random_bytes(8));
 mkdir($dir);

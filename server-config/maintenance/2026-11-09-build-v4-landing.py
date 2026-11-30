@@ -49,6 +49,11 @@ def build():
         link.set('href', 'https://harmat22.hu/')
         if 'landing-logo' not in link.get('class', ''):
             link.text = 'Hivatalos weboldal'
+    for link in body.xpath('.//a[@href="https://harmat22.hu/lakaskereso/"]'):
+        link.attrib.pop('target', None)
+        link.attrib.pop('rel', None)
+        for icon in link.xpath('.//*[@data-lucide="arrow-up-right"]'):
+            icon.set('data-lucide', 'arrow-right')
     grid = body.xpath('.//*[@id="unit-grid"]')[0]
     grid.text = '{{CARDS}}'
     body.xpath('.//*[@id="large-plan"]')[0].attrib.pop('src', None)

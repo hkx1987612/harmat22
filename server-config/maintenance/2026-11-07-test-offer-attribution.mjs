@@ -93,6 +93,23 @@ for (const source of ['google', 'facebook', 'ingatlan.com']) {
     assert.equal(p.fields['selected-apartment'], 'A1-1-L6');
   });
 }
+test('meta_42s_uses_same_tab_and_preserves_consented_attribution', () => {
+  const body = fs.readFileSync(path.join(root, 'wp-mu-plugins/harmat-v4-landing/body.html'), 'utf8');
+  const link = body.match(/<a\b[^>]*\bhref="(https:\/\/harmat22\.hu\/lakaskereso\/)"[^>]*>/);
+  assert(link && !/\btarget\s*=/i.test(link[0]));
+  const campaign = 'harmat_meta_42s_20261130';
+  const landing = `https://harmat22.hu/uj-otthonok/?utm_source=facebook&utm_medium=paid_social&utm_campaign=${campaign}&utm_content=short_42s_hu_company_feed`;
+  for (const marketing of [true, false]) {
+    const cookie = consent({marketing});
+    const entry = page(landing, {cookie});
+    const search = page(link[1], {store: entry.store, cookie});
+    const data = page(detail, {store: search.store, cookie}).fill();
+    assert.equal(data.utm_campaign, marketing ? campaign : '');
+    assert.equal(data.utm_content, marketing ? 'short_42s_hu_company_feed' : '');
+    assert.equal(data.landing_page, marketing ? landing : detail);
+    assert.equal(data.source_url, detail);
+  }
+});
 test('new_campaign_replaces_all_old_fields', () => {
   const a = page(tagged + '&utm_term=old_term');
   const b = page('https://harmat22.hu/?utm_source=google&utm_campaign=new', {store: a.store});

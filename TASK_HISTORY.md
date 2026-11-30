@@ -2,6 +2,10 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-11-30 - Meta 42s Inquiry Attribution
+
+- Released a separate Meta 42s CRM reporting row and same-tab inventory navigation from `/uj-otthonok/` after a verified source backup. The existing offer handler passed isolated write/readback; no production test inquiry was sent. Scope, validation and source-only recovery: `server-config/maintenance/2026-11-30-meta42-attribution.md`.
+
 ## 2026-11-16 - Approved Conversion Rename And Offline CRM Review Preview
 
 - Backed up native conversion details, renamed only action7625313567 to the

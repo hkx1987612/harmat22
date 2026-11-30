@@ -1,0 +1,8 @@
+# Meta 42-second inquiry attribution (2026-11-30)
+
+- Manager reporting recognizes the verified `harmat_meta_42s_20261130` campaign as a separate Meta 42s row. Facebook V4 stays separate. The existing consent, identity deduplication, and unresolved/conflicting-source policies are unchanged.
+- The `/uj-otthonok/` full-inventory link now opens in the current tab. The existing consent-gated storage preserves the original landing and campaign through `/lakaskereso/` into a property inquiry; no new tracking or fallback inference was added.
+- Pre-release: 40 offline form-attribution checks, CRM source and effective-customer checks, and an isolated SQLite fixture calling the real PHP inquiry handler and report reader. WordPress persistence interfaces are doubled locally; no production forms, real customer data, or mail were used. The fixture confirms a private inquiry with the original campaign is readable by CRM and excluded from qualification as synthetic.
+- Release confirmed nine public route contracts, anonymous report denial, and unchanged native offer markup. Chrome verified the same-tab path and correct apartment prefill. The post-release audit reads only aggregate numbers in a read-only transaction; the normal UI still defaults to complete days.
+
+Verified source-only backup: `/home/harmath2/codex-backups/meta42-attribution-3adb4f63af9b4ffbbbfefe392cc20a04`. To restore these exact files only, run `2026-11-30-deploy-meta42-attribution.py --rollback --backup <exact-directory>`. The script rejects unexpected source changes. Do not restore or backfill CRM data. No ad, quote, or appointment settings were changed.
