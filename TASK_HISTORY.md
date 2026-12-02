@@ -2,6 +2,11 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-02 - Literal ingatlan.com Inquiry Label
+
+- Protected the `ingatlan.com` source label from translation in the shared public inquiry form. The radio value, validation, attribution, and booking are unchanged. Passed 41 offline checks and nine live page contracts; no form was submitted.
+- Source-only recovery: verified private `original.php` and `label-only.php` in `/home/harmath2/codex-backups/offer-source-label-20261202-0462e92a09424b2baf9e61d4a9645fbd`; restore `original.php` only if the live source still matches `label-only.php`, then purge page caches.
+
 ## 2026-11-30 - Meta 42s Inquiry Attribution
 
 - Released a separate Meta 42s CRM reporting row and same-tab inventory navigation from `/uj-otthonok/` after a verified source backup. The existing offer handler passed isolated write/readback; no production test inquiry was sent. Scope, validation and source-only recovery: `server-config/maintenance/2026-11-30-meta42-attribution.md`.

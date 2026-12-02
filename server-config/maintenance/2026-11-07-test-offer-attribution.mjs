@@ -56,8 +56,14 @@ function page(url = tagged, options = {}) {
 }
 
 test('only_version_and_attribution_block_change', () => {
-  assert.equal(source.slice(0, source.indexOf(start)).replace('Version: 1.0.9', 'Version: 1.0.8'), original.slice(0, original.indexOf(start)));
+  const beforeTracking = source.slice(0, source.indexOf(start))
+    .replace('Version: 1.0.9', 'Version: 1.0.8')
+    .replace('<span class="notranslate" translate="no">ingatlan.com</span>', '<span>ingatlan.com</span>');
+  assert.equal(beforeTracking, original.slice(0, original.indexOf(start)));
   assert.equal(source.slice(source.indexOf(end)), original.slice(original.indexOf(end)));
+});
+test('ingatlan_source_label_is_not_translated_and_keeps_its_submitted_value', () => {
+  assert.equal(source.match(/name="lead_source" value="ingatlan\.com"><span class="notranslate" translate="no">ingatlan\.com<\/span>/g)?.length, 1);
 });
 test('all_embedded_javascript_parses', () => {
   for (const match of source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) {
