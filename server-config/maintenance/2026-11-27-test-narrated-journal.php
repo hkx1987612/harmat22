@@ -19,7 +19,7 @@ check(harmat_cu_schema($graph) === $graph, 'video metadata remains idempotent');
 check(harmat_cu_share_image('fallback') === HARMAT_CU_MEDIA_BASE . '2026-10-30-harmat-site.jpg', 'existing share cover preserved');
 $harmat_home_family_units = array();
 $body = include dirname($candidate) . '/harmat-home-family/body.php';
-$state['missing_media'] = '2026-11-27-harmat-home-42s-hu.mp4';
+$state['missing_media'] = ($argv[2] ?? '2026-11-27-harmat-home-42s-hu') . '.mp4';
 $home = harmat_cu_home_teaser($body);
 check(is_string($home) && strpos($home, '#construction-2026-11-27') !== false && strpos($home, '#construction-2026-10-30') === false, 'only the current journal video is featured');
 $found = preg_match('~<section[^>]+data-hcu-home="1"[\s\S]*?</section>~', $home, $teaser);

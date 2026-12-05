@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Construction Updates
  * Description: Removable, read-only construction registry shared by the journal and homepage.
- * Version: 1.0.6
+ * Version: 1.0.7
  */
 defined('ABSPATH') || exit;
 
@@ -203,15 +203,15 @@ function harmat_cu_home_teaser($html) {
     $record = $records[0];
     $date_label = harmat_cu_record_date_label($record);
     $journal_link = array('hu' => 'Összes építési hír', 'zh' => '查看全部施工动态');
-    $short = '2026-11-27-harmat-home-42s-hu';
+    $short = '2026-12-05-harmat-home-structure-51s-hu';
     if ($record['id'] === '2026-11-27' && harmat_cu_media_ready($short)) {
         $record = array_replace($record, array(
             'video' => HARMAT_CU_MEDIA_BASE . $short . '.mp4',
             'poster' => HARMAT_CU_MEDIA_BASE . $short . '.jpg',
-            'title' => array('hu' => 'Építkezés 42 másodpercben', 'zh' => '42 秒看施工现场'),
+            'title' => array('hu' => 'Szerkezetépítés 51 másodpercben', 'zh' => '51 秒看主体结构施工'),
             'summary' => array(
-                'hu' => 'Friss helyszíni körkép az A1 és A2 épület szerkezetépítéséről, a falak és pillérek zsaluzásától a födém vasalásáig.',
-                'zh' => 'A1 和 A2 栋施工实拍，看看墙柱支模和楼板钢筋施工。'),
+                'hu' => 'Helyszíni felvételek a fal- és födémzsaluzásról, a födémvasalásról és az erkélycsatlakozásról.',
+                'zh' => '施工实拍：墙柱模板、楼板支模与钢筋施工，以及阳台连接节点。'),
             'note' => array('hu' => 'Helyszíni felvételek magyar narrációval és felirattal.', 'zh' => '施工实拍，配有匈牙利语旁白和字幕。'),
         ));
         $date = harmat_cu_date_label($record['date']);

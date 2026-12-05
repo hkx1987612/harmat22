@@ -4,9 +4,11 @@ const { chromium } = require(path.join(process.env.USERPROFILE,
     '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
 
 const origin = 'https://harmat22.hu';
+const technical = process.argv.includes('--technical');
 const short = process.argv.includes('--short');
 const clip = origin + '/wp-content/uploads/2026/10/construction-updates/' +
-    (short ? '2026-11-27-harmat-home-42s-hu' : '2026-11-27-harmat-epitkezes-hu');
+    (technical ? '2026-12-05-harmat-home-structure-51s-hu' :
+        short ? '2026-11-27-harmat-home-42s-hu' : '2026-11-27-harmat-epitkezes-hu');
 
 async function check(browser, width) {
     const page = await browser.newPage({ viewport: { width, height: 900 },
@@ -37,7 +39,7 @@ async function check(browser, width) {
             await img.decode();
             return [img.naturalWidth, img.naturalHeight];
         });
-        assert.deepEqual(dimensions, short ? [760, 428] : [1280, 720]);
+        assert.deepEqual(dimensions, technical ? [1920, 1080] : short ? [760, 428] : [1280, 720]);
         assert.equal(await section.locator('video').count(), 0);
         assert.equal(requests.length, 0, 'Construction video fetched before choosing play');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -47,7 +49,7 @@ async function check(browser, width) {
         const media = await player.locator('video').evaluate(v => ({ w: v.videoWidth, h: v.videoHeight,
             duration: v.duration, controls: v.controls, inline: v.playsInline, muted: v.muted,
             fit: getComputedStyle(v).objectFit }));
-        assert.ok(Math.abs(media.duration - (short ? 42 : 168.9)) < 0.1);
+        assert.ok(Math.abs(media.duration - (technical ? 50.7 : short ? 42 : 168.9)) < 0.1);
         delete media.duration;
         assert.deepEqual(media, { w: 3840, h: 2160, controls: true, inline: true, muted: true, fit: 'contain' });
         assert.ok(responses.includes(206), 'No ranged MP4 response');
