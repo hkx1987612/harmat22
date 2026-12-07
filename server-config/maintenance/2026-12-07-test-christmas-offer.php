@@ -1,0 +1,77 @@
+<?php
+define('ABSPATH', __DIR__);
+define('OBJECT', 'OBJECT');
+function add_action(...$ignored): void {}
+function esc_attr($value): string { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
+function esc_html($value): string { return esc_attr($value); }
+function esc_url($value): string { return esc_attr($value); }
+function content_url($path): string { return 'https://harmat22.hu/wp-content'.$path; }
+function harmat_sai_format_area($area): string { return number_format($area, 2, ',').' m²'; }
+function get_permalink($id): string { return 'https://harmat22.hu/property/'.strtolower($GLOBALS['fixture'][$id]['title']).'/'; }
+function harmat_sai_property_summary_data($id): array { return $GLOBALS['fixture'][$id]; }
+class WP_Post {
+    public $post_type = 'property';
+    public $post_status = 'publish';
+    public $post_password = '';
+    public $ID;
+}
+function get_page_by_path($slug, $format, $kind) {
+    foreach ($GLOBALS['fixture'] as $id => $row) {
+        if (strtolower($row['title']) === $slug) {
+            $post = new WP_Post();
+            $post->ID = $id;
+            return $post;
+        }
+    }
+    return null;
+}
+function check($ok, $message): void {
+    if (!$ok) throw new RuntimeException($message);
+}
+
+require $argv[1];
+$expected = array(
+    'A1-F-L2' => [77940450, 70696831, 52.45],
+    'A1-1-L2' => [70995750, 60228000, 57.36],
+    'A1-2-L2' => [72143400, 60228000, 57.36],
+    'A2-F-L2' => [74585700, 68185000, 52.45],
+    'A2-1-L2' => [72143400, 60228000, 57.36],
+    'A2-2-L2' => [73290000, 60228000, 57.36],
+);
+$fixture = array();
+foreach ($expected as $code => [$original, $offer, $area]) {
+    $fixture[] = array('title' => $code, 'price' => $original, 'sales_area' => $area, 'rooms' => 2.0,
+        'status' => 'current', 'hide_price' => false);
+}
+check(!harmat_hco_active(strtotime('2026-12-06T22:59:59Z')), 'Do not show before Budapest start');
+check(harmat_hco_active(strtotime('2026-12-06T23:00:00Z')), 'Budapest inclusive start');
+check(harmat_hco_active(strtotime('2026-12-31T22:59:59Z')), 'Entire Budapest December 31 included');
+check(!harmat_hco_active(strtotime('2026-12-31T23:00:00Z')), 'Ends at Budapest midnight');
+$rows = harmat_hco_rows();
+check(array_keys($rows) === array_keys($expected), 'Exact authorized inventory');
+foreach ($rows as $code => $row) {
+    check(array($row['price'], $row['offer'], $row['area']) === $expected[$code], 'Approved values: '.$code);
+}
+check(count(array_unique(array_column($rows, 'image'))) === 6, 'Six different interior renderings');
+$raw = '<html><head></head><body><main id="harmat-home-family"><div class="hhf-apartment-grid" id="hhf-apartment-grid"></div></main></body></html>';
+$active = harmat_hco_inject($raw, $rows);
+check(substr_count($active, 'class="hco-card"') === 6 && substr_count($active, 'class="hco-offer"') === 6, 'All six current promos');
+check(strpos($active, '<form') === false && strpos($active, 'floorplan') === false, 'Only reviewed public renderings and links');
+check(strpos($active, 'datetime="2026-12-31"') !== false && strpos($active, '243&nbsp;619') !== false, 'Deadline and approved savings');
+check(harmat_hco_inject($active, $rows) === $active, 'Cannot insert a second campaign');
+$other = str_replace('harmat-home-family', 'secondary-route', $raw);
+check(harmat_hco_inject($other, $rows) === $other, 'No injection on secondary routes');
+$drift = str_replace('hhf-apartment-grid', 'new-grid', $raw);
+check(harmat_hco_inject($drift, $rows) === $drift, 'Missing anchor is safe');
+
+$fixture[0]['status'] = 'reserved';
+$fixture[1]['status'] = 'sold';
+$fixture[2]['hide_price'] = true;
+$fixture[3]['price']--;
+$limited = harmat_hco_inject($raw, harmat_hco_rows());
+check(substr_count($limited, 'class="hco-card"') === 4 && substr_count($limited, 'class="hco-offer"') === 2, 'Do not offer reserved, sold, hidden or repriced homes');
+check(strpos($limited, '>Foglalva<') !== false && strpos($limited, '>Eladva<') !== false, 'Current public inventory states');
+check(strpos($limited, 'A1-2-L2') === false && strpos($limited, 'A2-F-L2') === false, 'Hidden or changed prices do not leak');
+$fixture[4]['status'] = $fixture[5]['status'] = 'reserved';
+check(harmat_hco_inject($raw, harmat_hco_rows()) === $raw, 'No campaign when none can be reserved');
+echo "Christmas offer: window, approved totals, inventory states, content boundary and fallback passed.\n";

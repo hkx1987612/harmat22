@@ -2,6 +2,16 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-07 - Homepage Christmas offer
+
+- Backed up and released the approved six-card home promotion, with six distinct
+  official interior renderings, current inventory status, original and holiday
+  prices, and a completed reservation deadline of December 31, 2026 (Budapest).
+- Promotion does not overwrite standard prices or touch inquiry, booking, CRM,
+  PDFs, videos or advertising. Public status, price pins and expiry are checked
+  at rendering. Verified 14 live routes and desktop/mobile Chromium.
+- Scope and recovery: `server-config/maintenance/2026-12-07-christmas-offer.md`.
+
 ## 2026-12-02 - Literal ingatlan.com Inquiry Label
 
 - Protected the `ingatlan.com` source label from translation in the shared public inquiry form. The radio value, validation, attribution, and booking are unchanged. Passed 41 offline checks and nine live page contracts; no form was submitted.
