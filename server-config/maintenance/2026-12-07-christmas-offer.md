@@ -18,7 +18,7 @@ contract, quote, booking, PDF, video, CRM or advertising writes.
 
 Verified private backup:
 `/home/harmath2/codex-backups/christmas-offer-20261207-c5038abb4aa941f08b9752f0595564e6`.
-The new source is SHA-256 `4452735477f293e03f5757ad5ba608d0fbad8d7963e28bfdf40c54eb0b80a208`.
+The original release source was SHA-256 `4452735477f293e03f5757ad5ba608d0fbad8d7963e28bfdf40c54eb0b80a208`.
 Run `2026-12-07-deploy-christmas-offer.py --rollback <backup>` to remove only
 the installed promotion source and purge cache; the artwork stays in place.
 
@@ -29,3 +29,27 @@ were checked. Actual Chromium at 1440, 390 and 320 px confirmed layout,
 photo loading, current status, and the original form's presence. The Chinese
 language view and client-side expiry were checked separately. No form was
 submitted. Browser evidence stays in ignored local outputs.
+
+## Chinese switch hotfix
+
+The anonymous homepage already used no-store, and the served language JS
+and dictionary matched their published hashes. The homepage promotion's
+language observer rewrote text on every root language attribute mutation.
+The existing language runtime observed those writes and wrote the root
+attributes again, preventing the browser from settling after the first click
+or after loading a saved Chinese preference. Version 1.0.1 skips rewriting
+the promotion when the selected language has not changed.
+
+Both regression cases failed on 1.0.0 and pass on 1.0.1. Live desktop and
+390px Chrome confirmed actual button clicks, round trip, reload and navigation
+to a Chinese property page. The native blank form opened and closed without
+submission. Prices, promotional conditions, content, form and SEO contracts
+were unchanged on four public routes. PHP and promotion checks passed. The
+older language suite passed 22 checks; its seven form fixture checks abort
+on a stale unresolved PHP placeholder before executing form scenarios.
+
+Private hotfix backup:
+`/home/harmath2/codex-backups/christmas-language-20261207-51e75c2697fa4a84b0de6aa2c2fba534`.
+Current source SHA-256: `c96027382d6cefa3c537e7ac817e6e611934e36725b1ff4d11e322b9a4f05f3d`.
+WordPress cache was cleared. The initial rollback command is byte-pinned
+to 1.0.0 and must not be used to reinstall the known-broken language observer.

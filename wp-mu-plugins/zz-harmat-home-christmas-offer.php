@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Home Christmas Offer
  * Description: Home-only, time-limited 2026 holiday offer. Inventory is read-only.
- * Version: 1.0.0
+ * Version: 1.0.1
  */
 defined('ABSPATH') || exit;
 
@@ -165,10 +165,14 @@ function bind(){
  const section=document.getElementById("harmat-christmas-offer");if(!section)return;
  const labels=[...section.querySelectorAll("[data-hco-zh]")].map(el=>[el,el.textContent]);
  const html=document.documentElement;
+ let applied;
  const sync=()=>{
    if(Date.now()>=end){section.remove();observer.disconnect();return}
    const lang=(html.getAttribute("data-harmat-language")||html.lang||"hu").toLowerCase();
    const key=lang.startsWith("zh")?"zh":lang.startsWith("en")?"en":"hu";
+   // The public language observer also reacts to our text changes.
+   if(key===applied)return;
+   applied=key;
    section.lang=key==="zh"?"zh-Hans":key;
    labels.forEach(([el,hu])=>{el.textContent=key==="hu"?hu:el.getAttribute("data-hco-"+key)});
  };

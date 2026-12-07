@@ -11,6 +11,9 @@ This file summarizes completed work, fixed issues, and known open items. It is n
   PDFs, videos or advertising. Public status, price pins and expiry are checked
   at rendering. Verified 14 live routes and desktop/mobile Chromium.
 - Scope and recovery: `server-config/maintenance/2026-12-07-christmas-offer.md`.
+- Follow-up 1.0.1 fixes the confirmed Chinese-switch feedback loop, not a stale
+  dictionary. Source backed up and page cache cleared; actual Chrome buttons
+  work at desktop and 390px. Prices, booking and quote forms unchanged.
 
 ## 2026-12-02 - Literal ingatlan.com Inquiry Label
 
