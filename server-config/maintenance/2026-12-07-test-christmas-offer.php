@@ -48,21 +48,25 @@ check(harmat_hco_active(strtotime('2026-12-06T23:00:00Z')), 'Budapest inclusive 
 check(harmat_hco_active(strtotime('2026-12-31T22:59:59Z')), 'Entire Budapest December 31 included');
 check(!harmat_hco_active(strtotime('2026-12-31T23:00:00Z')), 'Ends at Budapest midnight');
 $rows = harmat_hco_rows();
-check(array_keys($rows) === array_keys($expected), 'Exact authorized inventory');
+$codes = array('A1-F-L2', 'A1-1-L2', 'A1-2-L2');
+check(array_keys($rows) === $codes && harmat_hco_rows('A2-F-L2') === array(), 'Only A1 eligible');
 foreach ($rows as $code => $row) {
     check(array($row['price'], $row['offer'], $row['area']) === $expected[$code], 'Approved values: '.$code);
 }
-check(count(array_unique(array_column($rows, 'image'))) === 6, 'Six different interior renderings');
+check(count(array_unique(array_column($rows, 'image'))) === 3, 'Three established A1 renderings');
+check(harmat_hco_unit_price(77940450, 5245) === 1485995 && harmat_hco_unit_price(70696831, 5245) === 1347890, 'Ground floor comparable rates');
+check(harmat_hco_unit_price(70995750, 5736) === 1237722 && harmat_hco_unit_price(72143400, 5736) === 1257730
+    && harmat_hco_unit_price(60228000, 5736) === 1050000, 'Upper floor comparable rates');
 $raw = '<html><head></head><body><main id="harmat-home-family"><div class="hhf-apartment-grid" id="hhf-apartment-grid"></div></main></body></html>';
 $active = harmat_hco_inject($raw, $rows);
-check(substr_count($active, 'class="hco-card"') === 6 && substr_count($active, 'class="hco-offer"') === 6, 'All six current promos');
+check(substr_count($active, 'class="hco-card"') === 3 && substr_count($active, 'class="hco-offer"') === 6, 'Three totals and three offered rates');
 check(strpos($active, '<form') === false && strpos($active, 'floorplan') === false, 'Only reviewed public renderings and links');
 check(strpos($active, 'datetime="2026-12-31"') !== false && strpos($active, '243&nbsp;619') !== false, 'Deadline and approved savings');
 check(strpos($active, '2026年12月31日（含）') !== false && strpos($active, '前完成认购') !== false, 'Inclusive Chinese reservation deadline');
-check(substr_count($active, '一室一厅') === 6 && substr_count($active, '销售面积 52.45 平方米') === 2
-    && substr_count($active, '销售面积 57.36 平方米') === 4, 'Chinese rooms and sale-area labels');
+check(substr_count($active, '一室一厅') === 3 && substr_count($active, '销售面积 52.45 平方米') === 1
+    && substr_count($active, '销售面积 57.36 平方米') === 2, 'Chinese rooms and sale-area labels');
 foreach (array('地面层', '地面以上第 1 层', '地面以上第 2 层') as $floor) {
-    check(substr_count($active, 'data-hco-zh="'.$floor.'"') === 2, 'Chinese floor labels');
+    check(substr_count($active, 'data-hco-zh="'.$floor.'"') === 1, 'Chinese floor labels');
 }
 check(harmat_hco_inject($active, $rows) === $active, 'Cannot insert a second campaign');
 $other = str_replace('harmat-home-family', 'secondary-route', $raw);
@@ -70,14 +74,37 @@ check(harmat_hco_inject($other, $rows) === $other, 'No injection on secondary ro
 $drift = str_replace('hhf-apartment-grid', 'new-grid', $raw);
 check(harmat_hco_inject($drift, $rows) === $drift, 'Missing anchor is safe');
 
+foreach ($codes as $code) {
+    $row = $rows[$code];
+    $ground = $code === 'A1-F-L2';
+    $old_unit = $ground ? '1 575 828' : ($code === 'A1-1-L2' ? '1 237 722' : '1 257 730');
+    $detail = '<html><head></head><body><section class="harmat-property-hero harmat-property-hero-current"><h1>'.$code
+        .'</h1><dl class="harmat-property-hero-grid"><div class="highlight"><dt>Árinformáció</dt><dd>'
+        .number_format($row['price'], 0, ',', ' ').' Ft</dd></div><div class=""><dt>Egységár</dt><dd>'.$old_unit
+        .' Ft / m²</dd></div><div class=""><dt>Eladási terület</dt><dd>'.($ground ? '49,46' : '57,36')
+        .' m²</dd></div></dl><div class="harmat-property-hero-actions"><a href="#unaltered">Quote</a></div></section></body></html>';
+    $addition = harmat_hco_detail($detail, $code, $row);
+    check(substr_count($addition, 'id="harmat-christmas-detail"') === 1, 'Eligible details: '.$code);
+    check(substr_count($addition, 'data-hco-native-price') === ($ground ? 4 : 3)
+        && strpos($addition, '<dd>'.$old_unit.' Ft / m²</dd>') !== false
+        && strpos($addition, '<a href="#unaltered">Quote</a>') !== false, 'Native cells and actions preserved');
+    check(strpos($addition, 'data-hco-price="offer-unit"') !== false
+        && (strpos($addition, '原价按室内面积') !== false) === $ground, 'Comparable unit prices and separate ground floor reference');
+    check(harmat_hco_detail($addition, $code, $row) === $addition, 'Detail does not duplicate');
+    check(harmat_hco_detail($detail, 'A2-F-L2', $row) === $detail, 'A2 detail untouched');
+    check(harmat_hco_detail($detail, $code, array_replace($row, array('status'=>'reserved'))) === $detail, 'Reserved detail shows no promo');
+    $drift = str_replace($old_unit, 'different', $detail);
+    check(harmat_hco_detail($drift, $code, $row) === $drift, 'Unexpected native values fail closed');
+}
+
 $fixture[0]['status'] = 'reserved';
 $fixture[1]['status'] = 'sold';
-$fixture[2]['hide_price'] = true;
-$fixture[3]['price']--;
 $limited = harmat_hco_inject($raw, harmat_hco_rows());
-check(substr_count($limited, 'class="hco-card"') === 4 && substr_count($limited, 'class="hco-offer"') === 2, 'Do not offer reserved, sold, hidden or repriced homes');
+check(substr_count($limited, 'class="hco-card"') === 3 && substr_count($limited, 'class="hco-offer"') === 2, 'Do not offer reserved or sold homes');
 check(strpos($limited, '>Foglalva<') !== false && strpos($limited, '>Eladva<') !== false, 'Current public inventory states');
-check(strpos($limited, 'A1-2-L2') === false && strpos($limited, 'A2-F-L2') === false, 'Hidden or changed prices do not leak');
-$fixture[4]['status'] = $fixture[5]['status'] = 'reserved';
+$fixture[0]['price']--;
+$fixture[1]['sales_area']++;
+$fixture[2]['hide_price'] = true;
+check(harmat_hco_rows() === array(), 'Hidden and changed price or area do not leak');
 check(harmat_hco_inject($raw, harmat_hco_rows()) === $raw, 'No campaign when none can be reserved');
 echo "Christmas offer: window, approved totals, inventory states, content boundary and fallback passed.\n";

@@ -66,4 +66,29 @@ labels, narrow-width fit, and a switch back to Hungarian.
 
 Private backup:
 `/home/harmath2/codex-backups/christmas-zh-20261207-ce26f10efb1542ccb233773d1ea24d39`.
-Current source SHA-256: `88dac81e5807189be334a805dc0eb822d43f3a8aa072e47d8ba53c73dec17d57`.
+Chinese copy release SHA-256: `88dac81e5807189be334a805dc0eb822d43f3a8aa072e47d8ba53c73dec17d57`.
+
+## A1-only promotion and price comparisons
+
+Version 1.1.0 activates only A1-F-L2, A1-1-L2 and A1-2-L2. The A2 offers
+are inactive; their ordinary listings and stock remain unchanged. The home
+cards and those three detail pages show the same original and Christmas
+gross totals and corresponding unit prices based on sales area. A1-F-L2's
+earlier detail rate of 1,575,828 Ft/m² is retained as a separate reference
+using 49.46 m² of internal area, not as the comparison basis.
+
+The detail panel presents original figures read from the existing stock
+source. It hides the duplicate native display cells only while the panel is
+present. Its removal at expiry restores the unmodified native cells. Dates,
+base prices, listings, floor plan PDFs, ad settings, CRM and native offer
+and booking logic are untouched. On promotion pages cache is no-store.
+
+Private backup:
+`/home/harmath2/codex-backups/christmas-a1-20261207-5f8267cf0b3343dca917bd61c7f1f049`.
+Current source SHA-256: `9b33032a8a5a74b3c4d57e15728c79476c6619cbb20dd111b5e919022b2e36ef`.
+The original is 1.0.2 and a rollback could re-expose A2; do not restore it
+without confirming that policy. Only the promotion module should be changed.
+
+The release verified 14 live routes, exact prices, native forms and unaffected
+content. Live Chromium verified the home scope, the three Chinese detail
+panels on narrow screens, and the original quotation dialog without submission.

@@ -16,6 +16,10 @@ This file summarizes completed work, fixed issues, and known open items. It is n
   work at desktop and 390px. Prices, booking and quote forms unchanged.
 - Version 1.0.2 clarifies the Chinese district, one-bedroom layout, sales
   area and inclusive reservation date; Hungarian and English copy unchanged.
+- Version 1.1.0 limits the promotion to three A1 homes and shows original
+  and holiday gross totals and comparable sales-area unit prices on the home
+  and eligible details. The ground-floor prior indoor-area rate remains
+  labelled separately. A2 standard listings and native sales flow unchanged.
 
 ## 2026-12-02 - Literal ingatlan.com Inquiry Label
 

@@ -19,9 +19,9 @@ const resources = execFileSync('php', ['-r',
 const promotion = resources.match(/<script id="hco-script">([\s\S]*?)<\/script>/)[1];
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
-async function setup(stored = false) {
+async function setup(stored = false, surface = 'harmat-christmas-offer') {
   const dom = new JSDOM('<html lang="hu"><body><main id="harmat-home-family">'
-    + '<h1>Harmat Lakópark</h1><section id="harmat-christmas-offer" lang="hu" data-language-protect="">'
+    + '<h1>Harmat Lakópark</h1><section id="'+surface+'" lang="hu" data-language-protect="">'
     + '<h3><span data-hco-zh="圣诞购房特惠" data-hco-en="Christmas offer">Karácsonyi lakásajánlat</span></h3>'
     + '<span data-hco-zh="在售" data-hco-en="Available">Elérhető</span></section></main>'
     + '<div id="harmat-internal-language"><button data-hil-language="hu">Magyar</button>'
@@ -98,5 +98,24 @@ test('saved Chinese preferences settle on load, and restored expired offers disa
     f.healthy();
     assert.equal(f.d.getElementById('harmat-christmas-offer'), null);
     assert.equal(f.d.documentElement.lang, 'zh-Hans');
+  } finally { f.close(); }
+});
+
+test('property prices localize without reintroducing a feedback loop and expire independently', async () => {
+  const id = 'harmat-christmas-detail';
+  const f = await setup(true, id);
+  try {
+    f.healthy();
+    assert.equal(f.d.querySelector('#'+id+' h3').textContent, '圣诞购房特惠');
+    f.d.querySelector('[data-hil-language="hu"]').click();
+    await settle();
+    f.healthy();
+    assert.equal(f.d.querySelector('#'+id+' h3').textContent, 'Karácsonyi lakásajánlat');
+    f.w.Date.now = () => Date.parse('2026-12-31T23:00:00Z');
+    f.w.dispatchEvent(new f.w.Event('pageshow'));
+    await settle();
+    f.healthy();
+    assert.equal(f.d.getElementById(id), null);
+    assert.equal(f.d.querySelector('main > h1').textContent, 'Harmat Lakópark');
   } finally { f.close(); }
 });
