@@ -92,3 +92,27 @@ without confirming that policy. Only the promotion module should be changed.
 The release verified 14 live routes, exact prices, native forms and unaffected
 content. Live Chromium verified the home scope, the three Chinese detail
 panels on narrow screens, and the original quotation dialog without submission.
+
+## Homepage bilingual floor-plan question
+
+Version 1.2.0 adds the approved question and two existing official floor-plan
+images above the original three homepage cards. It reads the displayed price
+from the existing promotion rows and only shows the question while both named
+units are available at the approved price and the quoted dimensions match.
+Otherwise the original terms and current cards render without the question.
+The existing language runtime, expiry, no-store and original interior
+renderings remain in place. No asset, PDF, property, price, ad or form writes.
+
+Preflight matched the two JPEGs byte-for-byte to the approved offline preview.
+The verified private backup is
+`/home/harmath2/codex-backups/christmas-qa-20261207-65d52e23405242dabae39b49e4137c4f`.
+Released source SHA-256:
+`bd7383fa77686cc42edcd44b06b353faa3ea78f0c3f3357b06f0b9d0076a0fb9`.
+PHP and language tests passed. Release verified 14 live routes, all 124
+search cards and identical native form and SEO contracts. Chrome verified
+1440, 390 and 320 px layouts, HU/ZH round trips, both official images and the
+desktop zoom opening and closing in the site's lightbox. No form was sent.
+
+Recovery: run `2026-12-07-deploy-christmas-qa.py --rollback <private backup>`
+to restore only the pre-question 1.1.0 file and purge cache. Do not use the
+earlier promotion removal command for a question-only rollback.

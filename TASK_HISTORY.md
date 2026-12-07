@@ -20,6 +20,11 @@ This file summarizes completed work, fixed issues, and known open items. It is n
   and holiday gross totals and comparable sales-area unit prices on the home
   and eligible details. The ground-floor prior indoor-area rate remains
   labelled separately. A2 standard listings and native sales flow unchanged.
+- Version 1.2.0 adds the confirmed HU/ZH buyer question and the two official
+  A1-1-L2 / A1-2-L2 plans on the homepage. The claim is suppressed if either
+  unit, price or quoted area no longer qualifies. Backup, 14-route comparison
+  and 1440/390/320 px Chrome verification passed; existing prices, PDFs, cards,
+  form contracts and advertising settings unchanged.
 
 ## 2026-12-02 - Literal ingatlan.com Inquiry Label
 

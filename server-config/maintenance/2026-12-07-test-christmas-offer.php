@@ -41,7 +41,7 @@ $expected = array(
 $fixture = array();
 foreach ($expected as $code => [$original, $offer, $area]) {
     $fixture[] = array('title' => $code, 'price' => $original, 'sales_area' => $area, 'rooms' => 2.0,
-        'status' => 'current', 'hide_price' => false);
+        'status' => 'current', 'hide_price' => false, 'area' => 49.46, 'outdoor' => 15.81);
 }
 check(!harmat_hco_active(strtotime('2026-12-06T22:59:59Z')), 'Do not show before Budapest start');
 check(harmat_hco_active(strtotime('2026-12-06T23:00:00Z')), 'Budapest inclusive start');
@@ -60,13 +60,31 @@ check(harmat_hco_unit_price(70995750, 5736) === 1237722 && harmat_hco_unit_price
 $raw = '<html><head></head><body><main id="harmat-home-family"><div class="hhf-apartment-grid" id="hhf-apartment-grid"></div></main></body></html>';
 $active = harmat_hco_inject($raw, $rows);
 check(substr_count($active, 'class="hco-card"') === 3 && substr_count($active, 'class="hco-offer"') === 6, 'Three totals and three offered rates');
-check(strpos($active, '<form') === false && strpos($active, 'floorplan') === false, 'Only reviewed public renderings and links');
+check(strpos($active, '<form') === false && strpos($active, '<iframe') === false, 'No forms or embeds in promotion');
+check(substr_count($active, 'id="hco-question-answer"') === 1 && substr_count($active, 'id="hco-qa-style"') === 1,
+    'Question and styles inserted once');
+check(strpos($active, 'id="hco-question-answer"') < strpos($active, 'class="hco-grid"'), 'Question appears before retained cards');
+check(substr_count($active, 'data-plan-full=""') === 2 && substr_count($active, 'data-plan="') === 2, 'Two clickable floor plans');
+foreach (array('A1-1-L2', 'A1-2-L2') as $unit) {
+    check(substr_count($active, '/uploads/2026/05/'.$unit.'-cn-floorplan-display.jpg') === 2, 'Official image and zoom for '.$unit);
+}
+check(substr_count($active, 'floorplan-display.jpg') === 4 && strpos($active, '.pdf') === false, 'No other plans or PDF changes');
+check(strpos($active, '在布达佩斯第十区，6,022.8万福林能买到怎样的带阳台新房？') !== false
+    && strpos($active, 'Milyen erkélyes új lakást lehet kapni Budapest X. kerületében bruttó 60 228 000 Ft-ért?') !== false,
+    'Approved hook in HU and ZH');
+foreach (array('status' => 'reserved', 'offer' => 60228001, 'interior_hundredths' => 4947, 'outdoor_hundredths' => 1580) as $field => $value) {
+    $changed = $rows;
+    $changed['A1-1-L2'][$field] = $value;
+    check(harmat_hco_question_answer($changed) === '', 'Suppress claims when '.$field.' changes');
+}
+check(harmat_hco_question_answer(array_diff_key($rows, array('A1-2-L2' => true))) === '', 'Suppress claims when listing is missing');
 check(strpos($active, 'datetime="2026-12-31"') !== false && strpos($active, '243&nbsp;619') !== false, 'Deadline and approved savings');
-check(strpos($active, '2026年12月31日（含）') !== false && strpos($active, '前完成认购') !== false, 'Inclusive Chinese reservation deadline');
-check(substr_count($active, '一室一厅') === 3 && substr_count($active, '销售面积 52.45 平方米') === 1
+check(substr_count($active, 'datetime="2026-12-31"') === 1 && strpos($active, '2026年12月31日（含）') !== false
+    && strpos($active, '须在当天或之前完成认购，提交询价不算认购。') !== false, 'Inclusive Chinese reservation deadline');
+check(substr_count($active, 'data-hco-zh="一室一厅"') === 3 && substr_count($active, '销售面积 52.45 平方米') === 1
     && substr_count($active, '销售面积 57.36 平方米') === 2, 'Chinese rooms and sale-area labels');
 foreach (array('地面层', '地面以上第 1 层', '地面以上第 2 层') as $floor) {
-    check(substr_count($active, 'data-hco-zh="'.$floor.'"') === 1, 'Chinese floor labels');
+    check(substr_count($active, 'data-hco-zh="'.$floor.'"') === ($floor === '地面层' ? 1 : 2), 'Chinese floor labels');
 }
 check(harmat_hco_inject($active, $rows) === $active, 'Cannot insert a second campaign');
 $other = str_replace('harmat-home-family', 'secondary-route', $raw);
@@ -85,6 +103,8 @@ foreach ($codes as $code) {
         .' m²</dd></div></dl><div class="harmat-property-hero-actions"><a href="#unaltered">Quote</a></div></section></body></html>';
     $addition = harmat_hco_detail($detail, $code, $row);
     check(substr_count($addition, 'id="harmat-christmas-detail"') === 1, 'Eligible details: '.$code);
+    check(strpos($addition, 'hco-qa-style') === false && strpos($addition, 'hco-question-answer') === false,
+        'Question does not affect details');
     check(substr_count($addition, 'data-hco-native-price') === ($ground ? 4 : 3)
         && strpos($addition, '<dd>'.$old_unit.' Ft / m²</dd>') !== false
         && strpos($addition, '<a href="#unaltered">Quote</a>') !== false, 'Native cells and actions preserved');
@@ -101,6 +121,8 @@ $fixture[0]['status'] = 'reserved';
 $fixture[1]['status'] = 'sold';
 $limited = harmat_hco_inject($raw, harmat_hco_rows());
 check(substr_count($limited, 'class="hco-card"') === 3 && substr_count($limited, 'class="hco-offer"') === 2, 'Do not offer reserved or sold homes');
+check(strpos($limited, 'hco-question-answer') === false && strpos($limited, '前完成认购') !== false,
+    'Unqualified question omitted, regular terms and cards retained');
 check(strpos($limited, '>Foglalva<') !== false && strpos($limited, '>Eladva<') !== false, 'Current public inventory states');
 $fixture[0]['price']--;
 $fixture[1]['sales_area']++;
