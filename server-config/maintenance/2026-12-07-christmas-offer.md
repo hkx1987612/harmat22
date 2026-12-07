@@ -50,6 +50,20 @@ on a stale unresolved PHP placeholder before executing form scenarios.
 
 Private hotfix backup:
 `/home/harmath2/codex-backups/christmas-language-20261207-51e75c2697fa4a84b0de6aa2c2fba534`.
-Current source SHA-256: `c96027382d6cefa3c537e7ac817e6e611934e36725b1ff4d11e322b9a4f05f3d`.
+Language hotfix SHA-256: `c96027382d6cefa3c537e7ac817e6e611934e36725b1ff4d11e322b9a4f05f3d`.
 WordPress cache was cleared. The initial rollback command is byte-pinned
 to 1.0.0 and must not be used to reinstall the known-broken language observer.
+
+## Chinese copy correction
+
+Version 1.0.2 corrects the Chinese presentation only. The six public room
+lists all show one bedroom and a separate living room. The copy explicitly
+labels the commercial area, distinguishes levels above the ground floor,
+identifies Budapest District X, and makes December 31 inclusive. Prices,
+availability, pictures, HU/EN text, language behavior and form contracts
+were unchanged across four public routes. Live Chrome confirmed the Chinese
+labels, narrow-width fit, and a switch back to Hungarian.
+
+Private backup:
+`/home/harmath2/codex-backups/christmas-zh-20261207-ce26f10efb1542ccb233773d1ea24d39`.
+Current source SHA-256: `88dac81e5807189be334a805dc0eb822d43f3a8aa072e47d8ba53c73dec17d57`.

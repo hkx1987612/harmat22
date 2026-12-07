@@ -58,6 +58,12 @@ $active = harmat_hco_inject($raw, $rows);
 check(substr_count($active, 'class="hco-card"') === 6 && substr_count($active, 'class="hco-offer"') === 6, 'All six current promos');
 check(strpos($active, '<form') === false && strpos($active, 'floorplan') === false, 'Only reviewed public renderings and links');
 check(strpos($active, 'datetime="2026-12-31"') !== false && strpos($active, '243&nbsp;619') !== false, 'Deadline and approved savings');
+check(strpos($active, '2026年12月31日（含）') !== false && strpos($active, '前完成认购') !== false, 'Inclusive Chinese reservation deadline');
+check(substr_count($active, '一室一厅') === 6 && substr_count($active, '销售面积 52.45 平方米') === 2
+    && substr_count($active, '销售面积 57.36 平方米') === 4, 'Chinese rooms and sale-area labels');
+foreach (array('地面层', '地面以上第 1 层', '地面以上第 2 层') as $floor) {
+    check(substr_count($active, 'data-hco-zh="'.$floor.'"') === 2, 'Chinese floor labels');
+}
 check(harmat_hco_inject($active, $rows) === $active, 'Cannot insert a second campaign');
 $other = str_replace('harmat-home-family', 'secondary-route', $raw);
 check(harmat_hco_inject($other, $rows) === $other, 'No injection on secondary routes');

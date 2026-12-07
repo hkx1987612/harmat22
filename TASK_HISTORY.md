@@ -14,6 +14,8 @@ This file summarizes completed work, fixed issues, and known open items. It is n
 - Follow-up 1.0.1 fixes the confirmed Chinese-switch feedback loop, not a stale
   dictionary. Source backed up and page cache cleared; actual Chrome buttons
   work at desktop and 390px. Prices, booking and quote forms unchanged.
+- Version 1.0.2 clarifies the Chinese district, one-bedroom layout, sales
+  area and inclusive reservation date; Hungarian and English copy unchanged.
 
 ## 2026-12-02 - Literal ingatlan.com Inquiry Label
 

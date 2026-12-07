@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Home Christmas Offer
  * Description: Home-only, time-limited 2026 holiday offer. Inventory is read-only.
- * Version: 1.0.1
+ * Version: 1.0.2
  */
 defined('ABSPATH') || exit;
 
@@ -64,12 +64,12 @@ function harmat_hco_markup(array $rows): string {
     $count = count($available);
     $heading = harmat_hco_copy('Karácsonyi lakásajánlat', '圣诞购房特惠', 'Christmas apartment offer');
     $lead = harmat_hco_copy($count.' kiválasztott új építésű lakás Kőbányán',
-        '科巴尼亚 '.$count.' 套精选新房', $count.' selected new-build apartments in Kőbánya');
-    $start = harmat_hco_copy('Bruttó', '含税', 'Gross from').' <strong>'.harmat_hco_money($min)
+        '布达佩斯第十区（Kőbánya）'.$count.' 套精选新房', $count.' selected new-build apartments in Kőbánya');
+    $start = harmat_hco_copy('Bruttó', '含税总价', 'Gross from').' <strong>'.harmat_hco_money($min)
         .'</strong>'.harmat_hco_copy('-tól', '起', '');
-    $date = '<time datetime="2026-12-31">'.harmat_hco_copy('2026. december 31.', '2026 年 12 月 31 日', '31 December 2026').'</time>';
-    $terms = harmat_hco_copy('A kedvezményhez a foglalást legkésőbb', '特惠适用于最迟在', 'To qualify, complete the reservation by')
-        .' <strong>'.$date.'</strong> '.harmat_hco_copy('napján véglegesíteni kell.', '当日完成认购的房源。', 'inclusive.')
+    $date = '<time datetime="2026-12-31">'.harmat_hco_copy('2026. december 31.', '2026年12月31日（含）', '31 December 2026').'</time>';
+    $terms = harmat_hco_copy('A kedvezményhez a foglalást legkésőbb', '', 'To qualify, complete the reservation by')
+        .' <strong>'.$date.'</strong> '.harmat_hco_copy('napján véglegesíteni kell.', '前完成认购，即可享受圣诞特惠。', 'inclusive.')
         .' '.harmat_hco_copy('Az érdeklődés elküldése önmagában nem minősül foglalásnak.',
             '仅提交询价不锁价。', 'Sending an inquiry does not count as a reservation.')
         .' '.harmat_hco_copy('A lakás adatlapján a kedvezmény nélküli ár szerepel.',
@@ -84,11 +84,12 @@ function harmat_hco_markup(array $rows): string {
             'sold' => array('Eladva', '已售出', 'Sold'),
         )[$row['status']];
         $floor = array(
-            'F' => array('Földszint', '底层', 'Ground floor'),
-            '1' => array('1. emelet', '1 楼', '1st floor'),
-            '2' => array('2. emelet', '2 楼', '2nd floor'),
+            'F' => array('Földszint', '地面层', 'Ground floor'),
+            '1' => array('1. emelet', '地面以上第 1 层', '1st floor'),
+            '2' => array('2. emelet', '地面以上第 2 层', '2nd floor'),
         )[explode('-', $code)[1]];
         $sale = $row['status'] === 'current';
+        $area = harmat_sai_format_area($row['area']);
         $original = harmat_hco_money($row['price']);
         $markup .= '<article class="hco-card" data-unit="'.esc_attr($code).'" data-status="'.esc_attr($row['status']).'">'
             .'<figure><img src="'.esc_url($row['image']).'" width="640" height="360" alt="'.esc_attr($row['alt'])
@@ -96,9 +97,9 @@ function harmat_hco_markup(array $rows): string {
                 '室内效果图 · 仅供参考', 'Interior rendering · illustration').'</figcaption></figure>'
             .'<div class="hco-card-content"><div class="hco-row"><h4>'.esc_html($code).'</h4>'
             .harmat_hco_copy($status[0], $status[1], $status[2], 'hco-status').'</div><p class="hco-facts">'
-            .harmat_hco_copy(...$floor).' · '.harmat_hco_copy('2 szoba', '2 室', '2 rooms').' · '
-            .esc_html(harmat_sai_format_area($row['area'])).'</p><dl>'
-            .'<div class="hco-row"><dt>'.($sale ? harmat_hco_copy('Korábbi bruttó ár', '原含税价', 'Original gross price')
+            .harmat_hco_copy(...$floor).' · '.harmat_hco_copy('2 szoba', '一室一厅', '2 rooms').' · '
+            .harmat_hco_copy($area, '销售面积 '.number_format($row['area'], 2, '.', '').' 平方米', $area).'</p><dl>'
+            .'<div class="hco-row"><dt>'.($sale ? harmat_hco_copy('Korábbi bruttó ár', '原含税总价', 'Original gross price')
                 : harmat_hco_copy('Bruttó ár', '含税价', 'Gross price')).'</dt><dd>'
             .($sale ? '<del>'.$original.'</del>' : $original).'</dd></div>';
         if ($sale) {
