@@ -112,10 +112,10 @@ def proof(old, new, rollback):
                 and (b'id="hco-question-answer"' in res.read()) == (not rollback), 'Fresh homepage no-store/visibility failed')
 
 
-def operate(previous, candidate, rollback):
+def operate(previous, candidate, rollback, *, prefix=PREFIX, check_before=preflight, check_after=proof):
     if rollback:
-        require(re.fullmatch(re.escape(PREFIX) + '[0-9a-f]{32}', rollback), 'Wrong private backup path')
-    backup = rollback or PREFIX + uuid.uuid4().hex
+        require(re.fullmatch(re.escape(prefix) + '[0-9a-f]{32}', rollback), 'Wrong private backup path')
+    backup = rollback or prefix + uuid.uuid4().hex
     remote = H.Remote()
     locked = attempted = False
     try:
@@ -134,7 +134,7 @@ def operate(previous, candidate, rollback):
         meta = Q.metadata(remote, TARGET, have)
         old = C['pages']()
         if not rollback:
-            preflight(old)
+            check_before(old)
             remote.mkdir(backup)
             remote.write_new(backup + '/original.php', original)
             remote.write_new(backup + '/candidate.php', updated)
@@ -144,7 +144,7 @@ def operate(previous, candidate, rollback):
         attempted = True
         Q.replace(remote, TARGET, have, want, meta)
         remote.purge()
-        proof(old, C['pages'](), bool(rollback))
+        check_after(old, C['pages'](), bool(rollback))
         require(remote.read(TARGET) == want, 'Unexpected live file after verification')
         print(json.dumps({'status':'ROLLED_BACK' if rollback else 'RELEASED', 'backup':backup,
                           'sha256':sha(want), 'routes':len(old), 'native_forms_and_prices_unchanged':True}), flush=True)

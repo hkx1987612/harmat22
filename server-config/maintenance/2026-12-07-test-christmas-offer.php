@@ -64,11 +64,18 @@ check(strpos($active, '<form') === false && strpos($active, '<iframe') === false
 check(substr_count($active, 'id="hco-question-answer"') === 1 && substr_count($active, 'id="hco-qa-style"') === 1,
     'Question and styles inserted once');
 check(strpos($active, 'id="hco-question-answer"') < strpos($active, 'class="hco-grid"'), 'Question appears before retained cards');
-check(substr_count($active, 'data-plan-full=""') === 2 && substr_count($active, 'data-plan="') === 2, 'Two clickable floor plans');
+$with_plans = !in_array('--without-qa-plans', $argv, true);
+check(substr_count($active, 'data-plan="') === 2 && substr_count($active, 'class="qa-details"') === 2,
+    'Both question cards and detail links retained');
+check(substr_count($active, 'data-plan-full=""') === ($with_plans ? 2 : 0), 'Question zoom link visibility');
 foreach (array('A1-1-L2', 'A1-2-L2') as $unit) {
-    check(substr_count($active, '/uploads/2026/05/'.$unit.'-cn-floorplan-display.jpg') === 2, 'Official image and zoom for '.$unit);
+    check(substr_count($active, '/uploads/2026/05/'.$unit.'-cn-floorplan-display.jpg') === ($with_plans ? 2 : 0),
+        'Question image and zoom visibility: '.$unit);
+    check(strpos($active, 'class="qa-details" href="'.$rows[$unit]['url'].'"') !== false, 'Question detail link: '.$unit);
 }
-check(substr_count($active, 'floorplan-display.jpg') === 4 && strpos($active, '.pdf') === false, 'No other plans or PDF changes');
+check(substr_count($active, '<img ') === ($with_plans ? 5 : 3)
+    && substr_count($active, 'floorplan-display.jpg') === ($with_plans ? 4 : 0)
+    && strpos($active, '.pdf') === false, 'Original interior images retained with no other plans or PDF changes');
 check(strpos($active, '在布达佩斯第十区，6,022.8万福林能买到怎样的带阳台新房？') !== false
     && strpos($active, 'Milyen erkélyes új lakást lehet kapni Budapest X. kerületében bruttó 60 228 000 Ft-ért?') !== false,
     'Approved hook in HU and ZH');

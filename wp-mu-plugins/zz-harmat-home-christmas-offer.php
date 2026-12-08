@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Home Christmas Offer
  * Description: Time-limited 2026 A1 offer on the homepage and eligible property details. Inventory is read-only.
- * Version: 1.2.0
+ * Version: 1.2.1
  */
 defined('ABSPATH') || exit;
 
@@ -141,16 +141,11 @@ function harmat_hco_question_answer(array $rows): string {
     foreach ($codes as $i => $code) {
         $n = $i + 1;
         $id = 'hco-qa-plan-'.$n;
-        $image = esc_url(content_url('/uploads/2026/05/'.$code.'-cn-floorplan-display.jpg'));
         $floor = harmat_hco_copy($n.'. emelet', '地面以上第 '.$n.' 层', $n === 1 ? '1st floor' : '2nd floor', 'qa-floor');
-        $zoom = harmat_hco_copy('Alaprajz nagyítása', '查看户型大图', 'View larger floor plan');
         $price = harmat_hco_copy('Karácsonyi bruttó vételár', '圣诞含税特惠总价', 'Christmas gross total');
         $details = harmat_hco_copy('Lakás adatlapja', '查看房源详情', 'Apartment details');
         $markup .= '<article data-plan="'.esc_attr($code).'" aria-labelledby="'.$id.'">'
             .'<div class="qa-plan-heading"><h5 id="'.$id.'">'.esc_html($code).'</h5>'.$floor.'</div>'
-            .'<figure><a href="'.$image.'" data-plan-full="" target="_blank" rel="noopener" aria-labelledby="'.$id.' '.$id.'-zoom">'
-            .'<img src="'.$image.'" alt="" width="640" height="844" loading="lazy" decoding="async">'
-            .'<span id="'.$id.'-zoom">'.$zoom.'</span></a></figure>'
             .'<p class="qa-price">'.$price.' <strong>'.harmat_hco_money($rows[$code]['offer']).'</strong></p>'
             .'<a class="qa-details" href="'.esc_url($rows[$code]['url']).'">'.$details.'<span aria-hidden="true">→</span></a></article>';
     }
@@ -170,8 +165,6 @@ function harmat_hco_qa_styles(): string {
 #hco-question-answer .qa-plan-heading{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:3px 12px;padding:12px 16px 8px}
 #hco-question-answer .qa-plan-heading h5{margin:0;font:700 18px/1.4 Arial,sans-serif;color:#143b34}
 #hco-question-answer .qa-floor{color:#4b5e58;font-size:14px}
-#hco-question-answer figure a{display:block;padding:4px 8px 8px;margin-inline:12px;text-align:center;background:#fff;color:#40574e;font-size:13px;text-decoration:underline;text-underline-offset:3px}
-#harmat-christmas-offer #hco-question-answer figure img{width:100%;aspect-ratio:1;height:auto;max-height:310px;object-fit:contain;border-radius:0;background:#fff}
 #harmat-christmas-offer .qa-price{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;padding:9px 16px;color:#435b51;font-size:14px}
 #hco-question-answer .qa-price strong{color:#782f2c;font-size:23px;font-variant-numeric:tabular-nums}
 #hco-question-answer .qa-details{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:8px;min-height:44px;margin:auto 16px 0;border-top:1px solid #d7dfd8;color:#143b34;font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:3px}

@@ -116,3 +116,16 @@ desktop zoom opening and closing in the site's lightbox. No form was sent.
 Recovery: run `2026-12-07-deploy-christmas-qa.py --rollback <private backup>`
 to restore only the pre-question 1.1.0 file and purge cache. Do not use the
 earlier promotion removal command for a question-only rollback.
+
+## Homepage floor-plan figures removed
+
+Version 1.2.1 removes only the two floor-plan figures and their zoom links
+from the homepage question. The question, reservation deadline, two prices,
+detail links, and three interior photos remain. Original detail-page floor
+plans and PDFs are untouched. PHP, language, and 14-route comparison checks
+passed, with a live desktop and narrow Chrome layout check.
+
+For source-only rollback, run
+`2026-12-08-remove-christmas-qa-plans.py --rollback <private backup>` with
+the verified backup at
+`/home/harmath2/codex-backups/christmas-qa-no-plans-20261208-7cd7d6f7a93f41ec9389a820dfd7e486`.
