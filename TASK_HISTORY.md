@@ -2,6 +2,16 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-08 - Price-led homepage Christmas offer
+
+- Promoted the verified gross 1,050,000 Ft/m² rate for A1-1-L2 and A1-2-L2 to
+  the Hungarian and Chinese homepage headline; clarified the sales-area basis
+  and linked both existing detail pages directly. Exact prices, three cards,
+  deadline, public property content and native inquiry forms remain unchanged.
+- Backed up the source; preview and live Chrome passed desktop and mobile
+  checks, language switching, both links and 14-route comparison. Both detail
+  URLs were already in the sitemap. No indexing request or ad changes.
+
 ## 2026-12-07 - Homepage Christmas offer
 
 - Backed up and released the approved six-card home promotion, with six distinct

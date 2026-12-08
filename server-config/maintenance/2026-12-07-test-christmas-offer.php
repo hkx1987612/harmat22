@@ -59,6 +59,7 @@ check(harmat_hco_unit_price(70995750, 5736) === 1237722 && harmat_hco_unit_price
     && harmat_hco_unit_price(60228000, 5736) === 1050000, 'Upper floor comparable rates');
 $raw = '<html><head></head><body><main id="harmat-home-family"><div class="hhf-apartment-grid" id="hhf-apartment-grid"></div></main></body></html>';
 $active = harmat_hco_inject($raw, $rows);
+$price_led = in_array('--price-led', $argv, true);
 check(substr_count($active, 'class="hco-card"') === 3 && substr_count($active, 'class="hco-offer"') === 6, 'Three totals and three offered rates');
 check(strpos($active, '<form') === false && strpos($active, '<iframe') === false, 'No forms or embeds in promotion');
 check(substr_count($active, 'id="hco-question-answer"') === 1 && substr_count($active, 'id="hco-qa-style"') === 1,
@@ -76,15 +77,31 @@ foreach (array('A1-1-L2', 'A1-2-L2') as $unit) {
 check(substr_count($active, '<img ') === ($with_plans ? 5 : 3)
     && substr_count($active, 'floorplan-display.jpg') === ($with_plans ? 4 : 0)
     && strpos($active, '.pdf') === false, 'Original interior images retained with no other plans or PDF changes');
-check(strpos($active, '在布达佩斯第十区，6,022.8万福林能买到怎样的带阳台新房？') !== false
-    && strpos($active, 'Milyen erkélyes új lakást lehet kapni Budapest X. kerületében bruttó 60 228 000 Ft-ért?') !== false,
-    'Approved hook in HU and ZH');
-foreach (array('status' => 'reserved', 'offer' => 60228001, 'interior_hundredths' => 4947, 'outdoor_hundredths' => 1580) as $field => $value) {
+if ($price_led) {
+    check(preg_match('~<h3 id="hco-title">(.*?)</h3>~s', $active, $head)
+        && str_contains($head[1], 'Két erkélyes új lakás Kőbányán, bruttó 1 050 000 Ft/m² áron')
+        && str_contains($head[1], '布达佩斯第十区：两套带阳台新房，含税 105 万福林/㎡'), 'Price leads in HU and ZH');
+    check(str_contains($active, '1,1 millió Ft/m² alatt') && str_contains($active, '57,36 m²-es értékesítési terület')
+        && str_contains($active, '含税单价低于 110 万福林/㎡') && str_contains($active, '57.36 ㎡销售面积'), 'Threshold and sale area basis');
+    foreach (array('A1-1-L2', 'A1-2-L2') as $unit) {
+        check(str_contains($active, '查看 '.$unit.' 详情') && str_contains($active, $unit.' adatlapja'), 'Named detail link: '.$unit);
+    }
+} else {
+    check(strpos($active, '在布达佩斯第十区，6,022.8万福林能买到怎样的带阳台新房？') !== false
+        && strpos($active, 'Milyen erkélyes új lakást lehet kapni Budapest X. kerületében bruttó 60 228 000 Ft-ért?') !== false,
+        'Approved hook in HU and ZH');
+}
+$changes = array('status' => 'reserved', 'offer' => 60228001, 'interior_hundredths' => 4947, 'outdoor_hundredths' => 1580);
+if ($price_led) $changes['area_hundredths'] = 5737;
+foreach ($changes as $field => $value) {
     $changed = $rows;
     $changed['A1-1-L2'][$field] = $value;
-    check(harmat_hco_question_answer($changed) === '', 'Suppress claims when '.$field.' changes');
+    $fallback = harmat_hco_inject($raw, $changed);
+    check(!str_contains($fallback, 'id="hco-question-answer"') && !str_contains($fallback, 'class="hco-intro hco-featured"'),
+        'Suppress claims when '.$field.' changes');
 }
-check(harmat_hco_question_answer(array_diff_key($rows, array('A1-2-L2' => true))) === '', 'Suppress claims when listing is missing');
+check(!str_contains(harmat_hco_inject($raw, array_diff_key($rows, array('A1-2-L2' => true))), 'id="hco-question-answer"'),
+    'Suppress claims when listing is missing');
 check(strpos($active, 'datetime="2026-12-31"') !== false && strpos($active, '243&nbsp;619') !== false, 'Deadline and approved savings');
 check(substr_count($active, 'datetime="2026-12-31"') === 1 && strpos($active, '2026年12月31日（含）') !== false
     && strpos($active, '须在当天或之前完成认购，提交询价不算认购。') !== false, 'Inclusive Chinese reservation deadline');
@@ -136,4 +153,5 @@ $fixture[1]['sales_area']++;
 $fixture[2]['hide_price'] = true;
 check(harmat_hco_rows() === array(), 'Hidden and changed price or area do not leak');
 check(harmat_hco_inject($raw, harmat_hco_rows()) === $raw, 'No campaign when none can be reserved');
-echo "Christmas offer: window, approved totals, inventory states, content boundary and fallback passed.\n";
+echo in_array('--render-fixture', $argv, true) ? $active
+    : "Christmas offer: window, approved totals, inventory states, content boundary and fallback passed.\n";

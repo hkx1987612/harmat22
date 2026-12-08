@@ -129,3 +129,23 @@ For source-only rollback, run
 `2026-12-08-remove-christmas-qa-plans.py --rollback <private backup>` with
 the verified backup at
 `/home/harmath2/codex-backups/christmas-qa-no-plans-20261208-7cd7d6f7a93f41ec9389a820dfd7e486`.
+
+## Price-led homepage offer
+
+Version 1.2.2 puts the gross 1,050,000 Ft/m² rate for A1-1-L2 and A1-2-L2
+in the homepage Christmas headline. The comparison with 1.1 million Ft/m²
+states the 57.36 m² sales-area basis. Both links are named and point directly
+to the existing detail pages. The original three promotion cards, prices,
+December 31 reservation deadline, PDFs and forms remain unchanged. The new
+headline falls back to the general banner when either listing no longer qualifies.
+
+Isolated preview and live Chrome passed at 1440, 390 and 320 px, including
+Hungarian/Chinese switching. Both links were opened on desktop and at 390 px,
+and both detail prices matched. Fourteen route comparisons, PHP tests and
+the language regression suite passed. Both links were already in the public
+property sitemap; no indexing request or ad change was made.
+
+Source-only rollback: `2026-12-08-deploy-christmas-price-lead.py --rollback <private backup>`.
+Verified backup:
+`/home/harmath2/codex-backups/christmas-price-lead-20261208-370e23d579644d9a8442784edfa74f95`.
+Release SHA-256: `0dc6767880d31a7cfdc029f9ed80f1846fb7f7c35f7aedac8a5f73a274411b0d`.
