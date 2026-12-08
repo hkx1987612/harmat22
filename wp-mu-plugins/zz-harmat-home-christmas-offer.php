@@ -2,9 +2,11 @@
 /**
  * Plugin Name: Harmat Home Christmas Offer
  * Description: Time-limited 2026 A1 offer on the homepage and eligible property details. Inventory is read-only.
- * Version: 1.2.2
+ * Version: 1.2.3
  */
 defined('ABSPATH') || exit;
+
+const HARMAT_HCO_CLICK_UNITS = array('A1-1-L2', 'A1-2-L2');
 
 function harmat_hco_end(): int {
     return (new DateTimeImmutable('2027-01-01 00:00:00', new DateTimeZone('Europe/Budapest')))->getTimestamp();
@@ -112,7 +114,7 @@ function harmat_hco_terms(): string {
 }
 
 function harmat_hco_featured_codes(array $rows): array {
-    $codes = array('A1-1-L2', 'A1-2-L2');
+    $codes = HARMAT_HCO_CLICK_UNITS;
     foreach ($codes as $code) {
         $row = $rows[$code] ?? array();
         if (($row['status'] ?? '') !== 'current' || ($row['offer'] ?? 0) !== 60228000
@@ -150,7 +152,8 @@ function harmat_hco_featured_offer(array $rows, array $codes): string {
         $markup .= '<article data-plan="'.esc_attr($code).'" aria-labelledby="'.$id.'">'
             .'<div class="qa-plan-heading"><h5 id="'.$id.'">'.esc_html($code).'</h5>'.$floor.'</div>'
             .'<p class="qa-price">'.$price.' <strong>'.harmat_hco_money($rows[$code]['offer']).'</strong></p>'
-            .'<a class="qa-details" href="'.esc_url($rows[$code]['url']).'">'.$details.'<span aria-hidden="true">→</span></a></article>';
+            .'<a class="qa-details" href="'.esc_url($rows[$code]['url']).'"'.harmat_hco_click_attr($code).'>'
+            .$details.'<span aria-hidden="true">→</span></a></article>';
     }
     return $markup.'</div></div>';
 }
@@ -205,7 +208,8 @@ function harmat_hco_markup(array $rows): string {
             .'<h3 id="hco-title">'.$title.'</h3><p class="hco-start">'.$total_label.' <strong>'
             .harmat_hco_money($rows[$featured[0]]['offer']).'</strong></p></div>';
     }
-    $markup = '<section id="harmat-christmas-offer" aria-labelledby="hco-title" data-language-protect="" lang="hu">'
+    $markup = '<section id="harmat-christmas-offer" aria-labelledby="hco-title" data-language-protect="" lang="hu"'
+        .' data-hco-click-endpoint="'.esc_url(rest_url('harmat-christmas/v1/click')).'">'
         .$intro.($featured ? harmat_hco_featured_offer($rows, $featured) : harmat_hco_terms()).'<div class="hco-grid">';
     foreach ($rows as $code => $row) {
         $status = array(
@@ -231,11 +235,83 @@ function harmat_hco_markup(array $rows): string {
             $markup .= '<p class="hco-saving">'.harmat_hco_copy('Megtakarítás:', '节省：', 'Save:')
                 .' '.harmat_hco_money($row['price'] - $row['offer']).'</p>';
         }
-        $markup .= '<a class="hco-detail" href="'.esc_url($row['url']).'">'
+        $markup .= '<a class="hco-detail" href="'.esc_url($row['url']).'"'.($sale ? harmat_hco_click_attr($code) : '').'>'
             .harmat_hco_copy('Lakás adatlapja', '查看房源详情', 'Apartment details')
             .'<span aria-hidden="true">→</span></a></div></article>';
     }
     return $markup.'</div></section>';
+}
+
+function harmat_hco_click_attr(string $code): string {
+    return in_array($code, HARMAT_HCO_CLICK_UNITS, true) ? ' data-hco-click="'.esc_attr($code).'"' : '';
+}
+
+function harmat_hco_click_key(string $day, string $code): string {
+    return 'harmat_hco_click_'.$day.'_'.$code;
+}
+
+function harmat_hco_click_totals(string $day): array {
+    global $wpdb;
+    $totals = array();
+    foreach (HARMAT_HCO_CLICK_UNITS as $code) {
+        $value = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s",
+            harmat_hco_click_key($day, $code)));
+        $totals[$code] = (int) $value;
+    }
+    return $totals;
+}
+
+function harmat_hco_record_click(WP_REST_Request $request, ?int $timestamp = null): WP_REST_Response {
+    $now = $timestamp ?? time();
+    $consent = $_COOKIE['harmat_cookie_consent_v1'] ?? '';
+    $consent = is_string($consent) ? json_decode(wp_unslash($consent), true) : null;
+    if (!harmat_hco_active($now) || ($consent['analytics'] ?? null) !== true
+        || $request->get_header('origin') !== 'https://harmat22.hu'
+        || !in_array($request->get_header('sec-fetch-site'), array(null, '', 'same-origin'), true)) {
+        return new WP_REST_Response(null, 204);
+    }
+    $code = $request->get_json_params()['unit'] ?? null;
+    if (!in_array($code, HARMAT_HCO_CLICK_UNITS, true) || !function_exists('harmat_sai_property_summary_data')) {
+        return new WP_REST_Response(null, 204);
+    }
+    $rows = harmat_hco_rows($code);
+    if (($rows[$code]['status'] ?? '') !== 'current') return new WP_REST_Response(null, 204);
+
+    global $wpdb;
+    $day = wp_date('Y-m-d', $now, new DateTimeZone('Europe/Budapest'));
+    // Keep counters atomic across concurrent clicks, without storing a visit or any identifier.
+    $ok = $wpdb->query($wpdb->prepare("INSERT INTO {$wpdb->options} (option_name, option_value, autoload)
+        VALUES (%s, '1', 'no') ON DUPLICATE KEY UPDATE option_value = CAST(option_value AS UNSIGNED) + 1",
+        harmat_hco_click_key($day, $code)));
+    return new WP_REST_Response(null, $ok === false ? 503 : 204);
+}
+
+function harmat_hco_click_resources(): string {
+    return <<<'HCO'
+<script id="hco-click-script">(()=>{
+function bind(){
+ const section=document.getElementById('harmat-christmas-offer');
+ if(!section?.dataset.hcoClickEndpoint)return;
+ const endpoint=new URL(section.dataset.hcoClickEndpoint,location.href);
+ if(endpoint.origin!==location.origin)return;
+ const prefix='harmat_cookie_consent_v1=';
+ const track=event=>{
+   if(!event.isTrusted||event.defaultPrevented||event.button!==(event.type==='auxclick'?1:0)
+     ||navigator.doNotTrack==='1'||window.doNotTrack==='1')return;
+   const link=event.target.closest?.('a[data-hco-click]');
+   if(!link||!section.contains(link))return;
+   const consent=document.cookie.split(/;\s*/).find(part=>part.startsWith(prefix));
+   try{if(!consent||JSON.parse(decodeURIComponent(consent.slice(prefix.length)))?.analytics!==true)return;}
+   catch{return;}
+   fetch(endpoint.href,{method:'POST',credentials:'same-origin',keepalive:true,
+     headers:{'Content-Type':'application/json'},body:JSON.stringify({unit:link.dataset.hcoClick})}).catch(()=>{});
+ };
+ section.addEventListener('click',track);
+ section.addEventListener('auxclick',track);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+})();</script>
+HCO;
 }
 
 function harmat_hco_detail(string $html, string $code, array $row): string {
@@ -374,7 +450,7 @@ function harmat_hco_inject(string $html, array $rows): string {
     if ($promo === '' || substr_count($html, $anchor) !== 1 || substr_count($html, '</head>') !== 1
         || strpos($html, 'id="harmat-home-family"') === false || strpos($html, 'id="harmat-christmas-offer"') !== false) return $html;
     $styles = strpos($promo, 'id="hco-question-answer"') === false ? '' : harmat_hco_qa_styles();
-    return str_replace(array('</head>', $anchor), array(harmat_hco_resources().$styles.'</head>', $promo.$anchor), $html);
+    return str_replace(array('</head>', $anchor), array(harmat_hco_resources().$styles.harmat_hco_click_resources().'</head>', $promo.$anchor), $html);
 }
 
 function harmat_hco_boot(): void {
@@ -407,3 +483,8 @@ function harmat_hco_boot(): void {
     });
 }
 add_action('template_redirect', 'harmat_hco_boot', -4100);
+add_action('rest_api_init', static function () {
+    register_rest_route('harmat-christmas/v1', '/click', array(
+        'methods' => 'POST', 'callback' => 'harmat_hco_record_click', 'permission_callback' => '__return_true',
+    ));
+});

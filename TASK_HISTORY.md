@@ -2,6 +2,15 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-08 - Homepage Christmas click counters
+
+- Added consented click totals by Budapest day for the A1-1-L2 and A1-2-L2
+  links inside the homepage promotion only. These totals count clicks, not
+  unique people or ad attribution. No price, form or advertising change.
+- Source backup, PHP and isolated Chromium checks, and 14-route production
+  proof passed without production test clicks. Added the read-only totals to
+  the existing December 9 review, separate from Google Ads metrics.
+
 ## 2026-12-08 - Price-led homepage Christmas offer
 
 - Promoted the verified gross 1,050,000 Ft/m² rate for A1-1-L2 and A1-2-L2 to

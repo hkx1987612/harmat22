@@ -6,6 +6,9 @@ function esc_attr($value): string { return htmlspecialchars($value, ENT_QUOTES, 
 function esc_html($value): string { return esc_attr($value); }
 function esc_url($value): string { return esc_attr($value); }
 function content_url($path): string { return 'https://harmat22.hu/wp-content'.$path; }
+function rest_url($path): string { return 'https://harmat22.hu/wp-json/'.$path; }
+function wp_unslash($value): string { return stripslashes($value); }
+function wp_date($format, $time, $zone): string { return (new DateTimeImmutable('@'.$time))->setTimezone($zone)->format($format); }
 function harmat_sai_format_area($area): string { return number_format($area, 2, ',').' m²'; }
 function get_permalink($id): string { return 'https://harmat22.hu/property/'.strtolower($GLOBALS['fixture'][$id]['title']).'/'; }
 function harmat_sai_property_summary_data($id): array { return $GLOBALS['fixture'][$id]; }
@@ -14,6 +17,14 @@ class WP_Post {
     public $post_status = 'publish';
     public $post_password = '';
     public $ID;
+}
+class WP_REST_Request {
+    public function __construct(private $unit, private $origin = 'https://harmat22.hu', private $site = 'same-origin') {}
+    public function get_header($header) { return $header === 'origin' ? $this->origin : $this->site; }
+    public function get_json_params() { return array('unit' => $this->unit); }
+}
+class WP_REST_Response {
+    public function __construct(public $data, public $status) {}
 }
 function get_page_by_path($slug, $format, $kind) {
     foreach ($GLOBALS['fixture'] as $id => $row) {
@@ -60,6 +71,48 @@ check(harmat_hco_unit_price(70995750, 5736) === 1237722 && harmat_hco_unit_price
 $raw = '<html><head></head><body><main id="harmat-home-family"><div class="hhf-apartment-grid" id="hhf-apartment-grid"></div></main></body></html>';
 $active = harmat_hco_inject($raw, $rows);
 $price_led = in_array('--price-led', $argv, true);
+if (in_array('--click-stats', $argv, true)) {
+    check(substr_count($active, 'id="hco-click-script"') === 1, 'Isolated homepage click script');
+    check(substr_count($active, 'data-hco-click="A1-1-L2"') === 2
+        && substr_count($active, 'data-hco-click="A1-2-L2"') === 2
+        && substr_count($active, 'data-hco-click="') === 4, 'Only the four intended links are tracked');
+    $wpdb = new class {
+        public $options = 'mock_options';
+        public $values = array();
+        public function prepare($sql, $key) { return array($sql, $key); }
+        public function query($args) {
+            check(str_contains($args[0], 'ON DUPLICATE KEY UPDATE'), 'Use an atomic counter');
+            $this->values[$args[1]] = ($this->values[$args[1]] ?? 0) + 1;
+            return 1;
+        }
+        public function get_var($args) { return $this->values[$args[1]] ?? null; }
+    };
+    $count = static fn($unit, $time, $origin = 'https://harmat22.hu', $site = 'same-origin') =>
+        harmat_hco_record_click(new WP_REST_Request($unit, $origin, $site), strtotime($time))->status;
+    $when = '2026-12-08T19:00:00Z';
+    $consent_cookie = 'harmat_cookie_consent_v1';
+    unset($_COOKIE[$consent_cookie]);
+    check($count('A1-1-L2', $when) === 204 && !$wpdb->values, 'Skip without consent');
+    $_COOKIE[$consent_cookie] = '{"analytics":false}';
+    check($count('A1-1-L2', $when) === 204 && !$wpdb->values, 'Skip denied analytics');
+    $_COOKIE[$consent_cookie] = '{"analytics":true}';
+    $count('A1-1-L2', $when, 'https://other.invalid');
+    $count('A1-1-L2', $when, 'https://harmat22.hu', 'cross-site');
+    $count('A1-F-L2', $when);
+    $count(array('A1-1-L2'), $when);
+    $count('A1-1-L2', '2026-12-31T23:00:00Z');
+    check(!$wpdb->values, 'Reject out-of-scope requests and expired dates');
+    check($count('A1-1-L2', $when) === 204 && $count('A1-1-L2', $when) === 204
+        && $count('A1-2-L2', $when) === 204, 'Accept each consented eligible click');
+    $count('A1-2-L2', '2026-12-08T23:00:00Z');
+    $fixture[1]['status'] = 'reserved';
+    $count('A1-1-L2', $when);
+    $fixture[1]['status'] = 'current';
+    check(harmat_hco_click_totals('2026-12-08') === array('A1-1-L2'=>2, 'A1-2-L2'=>1)
+        && harmat_hco_click_totals('2026-12-09') === array('A1-1-L2'=>0, 'A1-2-L2'=>1),
+        'Separate the units and Budapest days; skip a reserved unit');
+    unset($_COOKIE[$consent_cookie]);
+}
 check(substr_count($active, 'class="hco-card"') === 3 && substr_count($active, 'class="hco-offer"') === 6, 'Three totals and three offered rates');
 check(strpos($active, '<form') === false && strpos($active, '<iframe') === false, 'No forms or embeds in promotion');
 check(substr_count($active, 'id="hco-question-answer"') === 1 && substr_count($active, 'id="hco-qa-style"') === 1,

@@ -149,3 +149,23 @@ Source-only rollback: `2026-12-08-deploy-christmas-price-lead.py --rollback <pri
 Verified backup:
 `/home/harmath2/codex-backups/christmas-price-lead-20261208-370e23d579644d9a8442784edfa74f95`.
 Release SHA-256: `0dc6767880d31a7cfdc029f9ed80f1846fb7f7c35f7aedac8a5f73a274411b0d`.
+
+## First-party detail click counters
+
+Version 1.2.3 separately counts consented, trusted clicks on the two homepage
+Christmas links for each of A1-1-L2 and A1-2-L2. Both the featured and original
+promotion cards count toward the same unit. The third unit and links outside
+the promotion do not count. The request sends only the unit code and uses the
+existing analytics-consent cookie. Storage is an atomic total per Budapest
+date and unit; no user ID, source attribution or retroactive data is stored.
+
+Read totals with `2026-12-08-deploy-christmas-click-stats.py --read 2026-12-08 2026-12-09`.
+December 8 starts at release. The one-time December 9 review distinguishes these
+clicks from Google Ads clicks and pageviews. PHP and isolated desktop/mobile
+Chromium tests covered consent, routing and attribution to the correct unit.
+The 14-route production comparison and REST discovery passed with no test POST.
+
+Source-only rollback: `2026-12-08-deploy-christmas-click-stats.py --rollback <private backup>`.
+Verified backup:
+`/home/harmath2/codex-backups/christmas-click-stats-20261208-a944839a31444aa7ba2194a704e4e788`.
+Release SHA-256: `2def2f04db03af7633c17791aeb480297f1eb3979c0c42c725e0e2371243daf4`.
