@@ -589,6 +589,14 @@ public class MainActivity extends Activity {
                 .setPositiveButton(t("继续", "Folytatás"), guarded((d, w) -> { forget(); startLogin(); })));
         } else startLogin();
     }
+    private static final class LoginEntry {
+        PortalLoginForm form;
+        boolean ready, submitted;
+        String message = "";
+        final java.util.concurrent.atomic.AtomicReference<PortalLoginForm> entryDocument = new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicBoolean authorizedPost = new java.util.concurrent.atomic.AtomicBoolean();
+    }
+
     private void startLogin() {
         if (fixture) { cookie = "wordpress_logged_in_demo=synthetic-session"; fetch(true); return; }
         lock(); shell(false, false); loginPending = false;
@@ -596,15 +604,12 @@ public class MainActivity extends Activity {
         content.addView(text("https://harmat22.hu/sales/", 12, MUTED, false)); space(content, 7);
         TextView loginStatus = text(t("正在打开登录页…", "A belépési oldal betöltése…"), 13, INK, false);
         content.addView(loginStatus);
-        loginView = new WebView(this) {
-            // Do not hand the login form to an autofill provider that may submit it.
-            @Override public void onProvideAutofillVirtualStructure(android.view.ViewStructure structure, int flags) {}
-            @Override public void autofill(android.util.SparseArray<android.view.autofill.AutofillValue> values) {}
-        };
-        loginView.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        loginView = new WebView(this);
+        loginView.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
         WebView.setWebContentsDebuggingEnabled(false);
         final WebView target = loginView;
         final long operation = loginOwner.begin(target);
+        final LoginEntry entry = new LoginEntry();
         WebSettings settings = loginView.getSettings(); settings.setJavaScriptEnabled(false);
         settings.setDomStorageEnabled(false); settings.setAllowFileAccess(false); settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); settings.setSafeBrowsingEnabled(true);
@@ -616,6 +621,7 @@ public class MainActivity extends Activity {
 
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
                 if (!ownsLogin(v, operation)) return true;
+                if (!entry.submitted) return true;
                 PortalPolicy.LoginStep step = PortalPolicy.loginStep(request.getUrl().toString());
                 if (step == PortalPolicy.LoginStep.SALES || step == PortalPolicy.LoginStep.NOTICE) return false;
                 if (request.isForMainFrame()) {
@@ -628,8 +634,16 @@ public class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest request) {
                 String url = request.getUrl().toString();
+                PortalLoginForm fieldPage = entry.entryDocument.get();
+                if (request.isForMainFrame() && "GET".equals(request.getMethod()) && fieldPage != null
+                    && url.equals(fieldPage.url) && entry.entryDocument.compareAndSet(fieldPage, null)) {
+                    return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
+                        java.util.Collections.singletonMap("Cache-Control", "no-store"),
+                        new ByteArrayInputStream(fieldPage.entryHtml().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                }
                 if (!PortalPolicy.sameOrigin(url) || ("POST".equals(request.getMethod())
-                    && !(request.isForMainFrame() && PortalPolicy.loginNavigation(url)))) {
+                    && !(request.isForMainFrame() && PortalPolicy.loginStep(url) == PortalPolicy.LoginStep.SALES
+                        && entry.authorizedPost.compareAndSet(true, false)))) {
                     return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked",
                         java.util.Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
                 }
@@ -654,7 +668,19 @@ public class MainActivity extends Activity {
                 v.post(() -> {
                     if (!ownsLogin(v, operation) || page != navigation || failed || finished || !url.equals(v.getUrl())) return;
                     finished = true;
+                    if (!entry.submitted) {
+                        if (entry.form != null && url.equals(entry.form.url)) {
+                            entry.ready = true;
+                            loginStatus.setText(entry.message.isEmpty()
+                                ? t("填写后请点「登录」。", "Kitöltés után koppintson a „Belépés” gombra.") : entry.message);
+                        }
+                        return;
+                    }
                     PortalPolicy.LoginStep step = PortalPolicy.loginStep(url);
+                    if (step == PortalPolicy.LoginStep.NOTICE) {
+                        showLoginEntry(v, entry, t("登录未通过，请核对账号和密码。", "Sikertelen belépés. Ellenőrizze a fióknevét és jelszavát."));
+                        return;
+                    }
                     if (step != PortalPolicy.LoginStep.SALES) { loginStatus.setText(loginStepMessage(step)); return; }
                     readSettledLogin(v, page, url, 0);
                 });
@@ -665,8 +691,8 @@ public class MainActivity extends Activity {
                 if (attempt < 2) {
                     v.postDelayed(() -> readSettledLogin(v, page, url, attempt + 1), attempt == 0 ? 240 : 560);
                 } else {
-                    loginStatus.setText(t("请手动填写，再点「登录」。",
-                        "Töltse ki kézzel, majd koppintson a „Belépés” gombra."));
+                    showLoginEntry(v, entry, t("没有收到登录会话。可重试或用浏览器登录。",
+                        "A belépési munkamenet nem érkezett meg. Próbálja újra, vagy használjon böngészőt."));
                 }
             }
             @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse response) {
@@ -685,13 +711,70 @@ public class MainActivity extends Activity {
         });
         // The WebView owns scrolling; a parent ScrollView steals its login-form gestures.
         content.addView(loginView, new LinearLayout.LayoutParams(-1, 0, 1));
+        content.addView(command(t("登录", "Belépés"), () -> submitLogin(target, operation, entry, loginStatus), true));
         LinearLayout loginActions = row();
         loginActions.addView(command(t("浏览器打开", "Megnyitás böngészőben"), this::openOfficialLogin, false),
             new LinearLayout.LayoutParams(0, -2, 1));
         loginActions.addView(command(t("取消登录", "Belépés megszakítása"), () -> { closeLogin(); gate(""); }, false),
             new LinearLayout.LayoutParams(0, -2, 1));
         content.addView(loginActions);
-        cookies.removeAllCookies(ignored -> { if (ownsLogin(target, operation)) target.loadUrl(PortalPolicy.ORIGIN + "/sales/?wp_lang=" + (chinese ? "zh_CN" : "hu_HU")); });
+        final boolean zh = chinese;
+        cookies.removeAllCookies(ignored -> {
+            if (!ownsLogin(target, operation)) return;
+            executor.submit(() -> {
+                PortalLoginForm loaded;
+                try { loaded = PortalLoginForm.load(zh); } catch (Exception unavailable) { loaded = null; }
+                final PortalLoginForm form = loaded;
+                runOnUiThread(() -> {
+                    if (!ownsLogin(target, operation)) return;
+                    if (form == null) {
+                        loginStatus.setText(t("无法读取官网登录表单。请使用浏览器打开。", "A hivatalos belépési űrlap nem érhető el. Nyissa meg böngészőben."));
+                        return;
+                    }
+                    for (String cookie : form.cookies) cookies.setCookie(form.url, cookie);
+                    entry.form = form;
+                    showLoginEntry(target, entry, "");
+                });
+            });
+        });
+    }
+
+    private void showLoginEntry(WebView target, LoginEntry entry, String message) {
+        entry.ready = false; entry.submitted = false; entry.message = message;
+        entry.authorizedPost.set(false);
+        target.setVisibility(View.VISIBLE);
+        entry.entryDocument.set(entry.form);
+        target.loadUrl(entry.form.url);
+    }
+
+    private void submitLogin(WebView target, long operation, LoginEntry entry, TextView loginStatus) {
+        if (!ownsLogin(target, operation) || !entry.ready || !entry.form.url.equals(target.getUrl())) return;
+        entry.ready = false; // Reject repeated taps before the form is serialized.
+        // Only the app-created entry document gets script access, and only for this read.
+        target.getSettings().setJavaScriptEnabled(true);
+        target.evaluateJavascript("[document.getElementById('log').value,document.getElementById('pwd').value,document.getElementById('remember').checked]", result -> {
+            if (!ownsLogin(target, operation)) return;
+            target.getSettings().setJavaScriptEnabled(false);
+            byte[] body = null;
+            try {
+                if (result != null && result.length() <= 30000) {
+                    org.json.JSONArray fields = new org.json.JSONArray(result);
+                    if (fields.length() == 3) body = entry.form.encode(fields.getString(0), fields.getString(1), fields.getBoolean(2));
+                }
+            } catch (org.json.JSONException invalid) { /* Treat an unreadable form as empty. */ }
+            if (body == null) {
+                entry.ready = true;
+                loginStatus.setText(t("请确认账号和密码都已填写。", "Adja meg a fióknevet és a jelszót."));
+                return;
+            }
+            InputMethodManager keyboard = getSystemService(InputMethodManager.class);
+            if (keyboard != null) keyboard.hideSoftInputFromWindow(target.getWindowToken(), 0);
+            target.setVisibility(View.INVISIBLE);
+            entry.submitted = true;
+            entry.entryDocument.set(null);
+            entry.authorizedPost.set(true);
+            target.postUrl(entry.form.url, body);
+        });
     }
     private boolean ownsLogin(WebView target, long operation) {
         return foreground && loginView == target && loginOwner.matches(operation, target);

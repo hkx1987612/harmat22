@@ -3,8 +3,8 @@
 Native Android9/API28+ application, package `hu.harmat22.crm.mobile`.
 Separate from the existing offline preview and older maintenance app.
 
-Current internal test version: `1.0.5-test` (versionCode6). Same package and
-private signing identity as1.0.4-test; no saved-session format migration.
+Current internal test version: `1.0.6-test` (versionCode7). Same package and
+private signing identity as1.0.5-test; no saved-session format migration.
 The optional manager traffic breakdown needs the staged CRM web report to be
 enabled. Until then the installed app uses the existing daily traffic view.
 
@@ -25,15 +25,16 @@ It does not expose the CRM as an alleged read-only website wrapper. Authenticate
 cookies move to an in-memory native reader; the WebView is destroyed and its
 cookies/cache/storage cleared. Only the exact HTTPS harmat22.hu origin is used;
 no SSL-error override, arbitrary URLs, JS bridge, third-party auth or subresource
-cookies, or business navigation in the login view. No password is captured by
-native code. Initial password changes/security challenges unsupported by this
+cookies, or business navigation in the login view. Initial password changes/security challenges unsupported by this
 isolated login should be completed by the user in the official website first.
 The WebView identifies those redirects and offers the official login in the
 browser without transferring credentials. Native reads start only after an
 allowed sales-page load finishes and the first-party cookie is visible.
-Only the app's account-entry WebView opts out of Android Autofill. The user
-enters credentials and explicitly submits the official login form. Fingerprint
-unlock of an existing device session and Chrome settings are unchanged.
+Android Autofill sees the account and password fields on the official origin.
+The locally rendered form cannot submit. Only the native Login button serializes
+the fields to the official login POST with the server nonce. Credentials exist
+only transiently when encoding that request and are not logged or stored by the
+app. Fingerprint unlock and Chrome settings are unchanged.
 
 Native requests are fixed GETs for five allowlisted views, without automatic
 redirects, disk response caching or arbitrary query parameters. Existing
@@ -102,9 +103,9 @@ gradle :mobile:assembleDebug :mobile:assembleRelease :mobile:lintRelease --offli
 ./tests/EdgeSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-edge
 ./tests/BiometricSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-biometric
 ./tests/InquiryNoticeSmoke.ps1
-./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.5-test
+./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.6-test
 ./tests/ReleaseLoginSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-login
-./tests/ReleaseLoginSmoke.ps1 -Compact -NavigationFeedback -OutputDirectory C:/path/to/ignored/qa-login-compact
+./tests/ReleaseLoginSmoke.ps1 -Compact -AutofillFields -OutputDirectory C:/path/to/ignored/qa-login-compact
 ```
 
 The fixture generator uses the existing offline WP harness and CURRENT portal

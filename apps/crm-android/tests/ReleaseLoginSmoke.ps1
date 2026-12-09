@@ -4,6 +4,7 @@ param(
     [string]$Serial='emulator-5554',
     [switch]$Compact,
     [switch]$NavigationFeedback,
+    [switch]$AutofillFields,
     [Parameter(Mandatory=$true)][string]$OutputDirectory
 )
 $ErrorActionPreference='Stop'
@@ -73,6 +74,11 @@ try {
         }
     }
     if (-not $password) { throw 'Official login password field could not be scrolled into view' }
+    if ($AutofillFields) {
+        $explicit=$tree.SelectNodes('//node[@text="登录" and @clickable="true" and not(ancestor::node[@class="android.webkit.WebView"])]')
+        $webSubmit=$tree.SelectNodes('//node[@text="登录" and ancestor::node[@class="android.webkit.WebView"]]')
+        if ($explicit.Count -ne 1 -or $webSubmit.Count -ne 0) { throw 'Login submit is not separate from the autofill fields' }
+    }
     Tap $password
     $focused=Dump 'release-keyboard'
     if (-not ($focused.SelectNodes('//node') | Where-Object {$_.password -eq 'true' -and $_.focused -eq 'true'})) { throw 'Password field cannot receive focus' }

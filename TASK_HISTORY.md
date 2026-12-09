@@ -2,6 +2,17 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-09 - CRM Android 1.0.6 Autofill With Explicit Submit
+
+- Restored Android Autofill on official-origin account fields. The rendered
+  form cannot submit. Only the native Login command sends the official,
+  nonce-bearing sign-in request. WordPress and biometric code are unchanged.
+- Test-only Autofill provider on Android35 filled both synthetic fields.
+  Selection and Enter produced zero requests; one native tap produced one
+  POST, a redirect and one authenticated dashboard read on the local fixture.
+- Release checks use no official credentials or form submissions. No ads or
+  attribution features changed.
+
 ## 2026-12-09 - CRM Android 1.0.5 Manual Account Login
 
 - The user observed a jump immediately after the password provider filled the

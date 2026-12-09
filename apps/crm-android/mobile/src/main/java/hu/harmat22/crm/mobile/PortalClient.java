@@ -71,7 +71,7 @@ public final class PortalClient {
         return type != null && type.toLowerCase(java.util.Locale.ROOT).contains("text/html");
     }
 
-    private static String readBody(InputStream input, int limit) throws IOException {
+    static String readBody(InputStream input, int limit) throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         for (int count; (count = input.read(buffer)) != -1;) {
