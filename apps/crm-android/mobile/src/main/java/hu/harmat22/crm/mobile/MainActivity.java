@@ -592,13 +592,17 @@ public class MainActivity extends Activity {
     private void startLogin() {
         if (fixture) { cookie = "wordpress_logged_in_demo=synthetic-session"; fetch(true); return; }
         lock(); shell(false, false); loginPending = false;
-        content.addView(text(t("登录Harmat销售后台", "Belépés a Harmat értékesítésbe"), 23, INK, true)); space(content, 12);
-        content.addView(text("https://harmat22.hu/sales/", 13, MUTED, false)); space(content, 12);
-        content.addView(text(t("常用私人手机可在登录表单勾选「记住我」。", "Saját, rendszeresen használt telefonon választhatja az „Emlékezzen rám” lehetőséget."),
-            13, MUTED, false)); space(content, 10);
-        TextView loginStatus = text(t("正在打开登录页…", "A belépési oldal betöltése…"), 14, INK, false);
+        content.addView(text(t("登录Harmat销售后台", "Belépés a Harmat értékesítésbe"), 20, INK, true)); space(content, 5);
+        content.addView(text("https://harmat22.hu/sales/", 12, MUTED, false)); space(content, 7);
+        TextView loginStatus = text(t("正在打开登录页…", "A belépési oldal betöltése…"), 13, INK, false);
         content.addView(loginStatus);
-        loginView = new WebView(this); WebView.setWebContentsDebuggingEnabled(false);
+        loginView = new WebView(this) {
+            // Do not hand the login form to an autofill provider that may submit it.
+            @Override public void onProvideAutofillVirtualStructure(android.view.ViewStructure structure, int flags) {}
+            @Override public void autofill(android.util.SparseArray<android.view.autofill.AutofillValue> values) {}
+        };
+        loginView.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        WebView.setWebContentsDebuggingEnabled(false);
         final WebView target = loginView;
         final long operation = loginOwner.begin(target);
         WebSettings settings = loginView.getSettings(); settings.setJavaScriptEnabled(false);
@@ -661,8 +665,8 @@ public class MainActivity extends Activity {
                 if (attempt < 2) {
                     v.postDelayed(() -> readSettledLogin(v, page, url, attempt + 1), attempt == 0 ? 240 : 560);
                 } else {
-                    loginStatus.setText(t("请在下方登录。若提交后仍停在此页，可用浏览器对照。",
-                        "Jelentkezzen be lent. Ha az oldal nem lép tovább, próbálja meg böngészőben."));
+                    loginStatus.setText(t("请手动填写，再点「登录」。",
+                        "Töltse ki kézzel, majd koppintson a „Belépés” gombra."));
                 }
             }
             @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse response) {

@@ -2,6 +2,16 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-09 - CRM Android 1.0.5 Manual Account Login
+
+- The user observed a jump immediately after the password provider filled the
+  app login form, before tapping Login. Opted only that WebView out of Android
+  Autofill and compacted its heading for the keyboard. Existing fingerprint
+  unlock and website authentication are unchanged.
+- Isolated emulator with synthetic credentials: filling both fields caused no
+  POST; one tap produced one POST, a redirect and a native dashboard read.
+  No production credential or submission was used.
+
 ## 2026-12-09 - CRM Android 1.0.4 Login Redirect Handling
 
 - Defer native handoff until the allowed sales page finishes loading and the
