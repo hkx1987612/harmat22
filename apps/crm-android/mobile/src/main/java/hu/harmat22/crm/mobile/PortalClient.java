@@ -41,10 +41,17 @@ public final class PortalClient {
             connection.setRequestProperty("Cache-Control", "no-store");
             connection.setRequestProperty("User-Agent", "HarmatCRM/1.0 Android ReadOnly");
             int status = connection.getResponseCode();
-            if (status == 401 || status == 403 || (status >= 300 && status < 400)) throw new PortalPage.AuthRequired();
+            if (status >= 300 && status < 400 && PortalPolicy.requiresLoginRedirect(connection.getHeaderField("Location"))) {
+                throw new PortalPage.AuthRequired();
+            }
+            if (status == 401 || status == 403) {
+                try (InputStream input = connection.getErrorStream()) {
+                    if (input != null && isHtml(connection.getContentType())
+                        && PortalPage.confirmsAccessDenied(readBody(input, 128 * 1024))) throw new PortalPage.AuthRequired();
+                }
+            }
             if (status != 200) throw new IOException("Server unavailable");
-            String contentType = connection.getContentType();
-            if (contentType == null || !contentType.toLowerCase(java.util.Locale.ROOT).contains("text/html")) throw new PortalPage.SchemaChanged();
+            if (!isHtml(connection.getContentType())) throw new PortalPage.SchemaChanged();
             try (InputStream input = connection.getInputStream()) {
                 return PortalPage.parse(readBody(input), view);
             }
@@ -57,10 +64,18 @@ public final class PortalClient {
     }
 
     private static String readBody(InputStream input) throws IOException {
+        return readBody(input, MAX_BYTES);
+    }
+
+    private static boolean isHtml(String type) {
+        return type != null && type.toLowerCase(java.util.Locale.ROOT).contains("text/html");
+    }
+
+    private static String readBody(InputStream input, int limit) throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         for (int count; (count = input.read(buffer)) != -1;) {
-            if (output.size() + count > MAX_BYTES) throw new IOException("Response exceeds safe limit");
+            if (output.size() + count > limit) throw new IOException("Response exceeds safe limit");
             output.write(buffer, 0, count);
         }
         return new String(output.toByteArray(), StandardCharsets.UTF_8);

@@ -2,6 +2,19 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-09 - CRM Android fingerprint and inquiry alerts test build
+
+- The existing signed Android package now opens fingerprint verification on
+  foreground return. Temporary access/network failures preserve the sealed
+  session; confirmed server expiry or revocation still requires sign-in.
+- Added opt-in, manager-only website inquiry notifications. Android checks a
+  separate read-only cursor on a periodic schedule. Notifications carry no
+  customer details. The companion WordPress plugin is staged, not deployed.
+- Passed 843 parser/policy checks, 23 emulator fingerprint checks, Android
+  notification and offline server tests, plus signed upgrade from 1.0.1-test.
+  The signed 1.0.2-test APK is in the separate NAS release folder. No production
+  submissions, CRM data, forms, prices or advertising were changed.
+
 ## 2026-12-08 - Homepage Christmas click counters
 
 - Added consented click totals by Budapest day for the A1-1-L2 and A1-2-L2

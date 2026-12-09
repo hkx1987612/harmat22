@@ -57,10 +57,10 @@ Tap '取消'; Assert '公司销售后台' 'cancelled'
 if ((Dump 'cancelled-hidden').OuterXml.Contains('DEMO Deal')) { throw 'Private records visible after cancel' }; $script:checks++
 Tap '指纹解锁'; Assert 'Harmat CRM 指纹验证'; Finger $EnrolledId; Assert '销售概览' 'unlocked'
 [void](Run @('shell','input','keyevent','3')); [void](Dump 'home'); StartQa
-Assert '公司销售后台' 'background-locked'
+Assert 'Harmat CRM 指纹验证' 'background-auto-prompt'
+Tap '取消'; Assert '公司销售后台' 'background-still-locked-after-cancel'
 [void](Run @('shell','am','force-stop',$package)); StartQa
-Assert '公司销售后台'; Assert '指纹解锁' 'restart-locked'
-Tap '指纹解锁'; Assert 'Harmat CRM 指纹验证'; Finger $EnrolledId; Assert '销售概览'
+Assert 'Harmat CRM 指纹验证' 'restart-auto-prompt'; Finger $EnrolledId; Assert '销售概览'
 Tap '设置'; Tap '退出此设备'; Tap '清除'; Assert '公司销售后台' 'local-signout'
 if ((Dump 'no-saved-session').OuterXml.Contains('text="指纹解锁"')) { throw 'Saved biometric session survived signout' }; $script:checks++
 Write-Output "PASS $script:checks biometric CryptoObject, wrong-finger/cancel, encrypted-storage, restart and signout checks"

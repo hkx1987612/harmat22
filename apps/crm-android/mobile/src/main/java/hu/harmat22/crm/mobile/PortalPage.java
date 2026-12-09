@@ -42,11 +42,24 @@ public final class PortalPage {
 
     private PortalPage(String view, String user, String role) { this.view = view; this.user = user; this.role = role; }
 
+    private static boolean isLogin(Document document) {
+        return document.selectFirst("body.harmat-portal-login-sales form input[name=harmat_portal][value=sales]") != null
+            && document.selectFirst("form input[name=harmat_portal_action][value=login], form input[name=harmat_portal_action][value=change_initial_password]") != null;
+    }
+
+    public static boolean confirmsAccessDenied(String html) {
+        Document document = Jsoup.parse(html);
+        return isLogin(document) || ("Harmat Sales".equals(document.title())
+            && "Hozzáférés szükséges".equals(text(document.selectFirst("body h1")))
+            && document.selectFirst("body a[href*='action=logout']") != null);
+    }
+
     public static PortalPage parse(String html, String view) throws AuthRequired, SchemaChanged {
         if (!PortalPolicy.VIEWS.contains(view)) throw new SchemaChanged();
         Document document = Jsoup.parse(html);
         Element body = document.selectFirst("body.harmat-sales-portal-body");
-        if (body == null || body.selectFirst(".harmat-sales-user") == null) throw new AuthRequired();
+        if (isLogin(document)) throw new AuthRequired();
+        if (body == null || body.selectFirst(".harmat-sales-user") == null) throw new SchemaChanged();
         PortalPage page = new PortalPage(view, text(body.selectFirst(".harmat-sales-user > span")),
             text(body.selectFirst(".harmat-sales-role-badge")));
         if (view.equals("dashboard")) {

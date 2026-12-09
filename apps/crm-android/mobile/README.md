@@ -3,13 +3,14 @@
 Native Android9/API28+ application, package `hu.harmat22.crm.mobile`.
 Separate from the existing offline preview and older maintenance app.
 
-Current internal test version: `1.0.1-test` (versionCode2). Same package and
-private signing identity as1.0.0-test; no saved-session format migration.
+Current internal test version: `1.0.2-test` (versionCode3). Same package and
+private signing identity as1.0.1-test; no saved-session format migration.
 
 ## Connection
 
 The application reads the existing authenticated `/sales/` HTML using jsoup,
-not a new public/private API. No production PHP, database or permission edits.
+not a new CRM business-data API. The optional notification endpoint is staged
+separately under `server-config/mobile-notices`; it is not deployed.
 It displays only what the signed-in account's existing server-side object/role
 checks already return: overview/daily visits, enquiries, client files, sales
 deals and apartment inventory. The app has no business POST, edit, delete,
@@ -29,8 +30,10 @@ isolated login should be completed by the user in the official website first.
 Native requests are fixed GETs for five allowlisted views, without automatic
 redirects, disk response caching or arbitrary query parameters. Existing
 `sales_lang` selection uses the portal's normal language-preference behavior.
-An expired session or unauthorized role returns to sign-in. An unrecognized
-schema fails visibly rather than silently showing stale/demo/zero customer data.
+Confirmed session expiry or unauthorized role returns to sign-in. A network
+error, unexpected redirect, or generic access denial does not erase the sealed
+session. Unknown HTML fails visibly rather than silently showing stale/demo/zero
+customer data.
 HTML changes can require an app update; this adapter is not a stable API contract.
 List parsing pins the known HU/ZH semantic column order (including optional
 deal commission) and the exact empty-state panel/text for each view. Unknown
@@ -43,11 +46,14 @@ headers, misplaced empty widgets and empty placeholder tables fail closed.
   the system BiometricPrompt CryptoObject. No custom fingerprint collection.
 - App background/screen-off locks, clears decrypted native records/cookie and
   cancels pending reads; outstanding callbacks cannot reopen a locked page.
+  With a saved session, foreground return normally opens the system fingerprint
+  prompt. Cancellation leaves the app locked; it does not reopen the prompt.
 - All application dialogs are tracked/dismissed on lock; actions carry their
   screen generation. Login WebView and biometric callbacks also carry an owner
   identity/epoch so an old cancellation or error cannot finish a newer operation.
 - New biometric enrollment, key invalidation, missing keys or decryption failure
   require account sign-in again. Biometrics never bypass server session expiry.
+  The existing portal's optional Remember me setting can reduce sign-in frequency.
 - Switching accounts discards the previous local biometric session first.
 - No application-managed customer cache, plaintext saved native auth session,
   analytics SDK, cloud backup, device transfer or saved Activity/WebView state.
@@ -58,9 +64,19 @@ headers, misplaced empty widgets and empty placeholder tables fail closed.
   using FLAG_SECURE. The debug synthetic-data mode alone permits QA screenshots.
 - Local sign-out removes this device's stored session/key; it does not revoke
   other website sessions. Server role revocation/logout is honored by next read.
-- No background polling/notifications, phone contacts, location, microphone,
-  camera or external-storage permission. A network connection and an available
-  CRM server are required; this does not promise24/7 server availability.
+- No phone contacts, location, microphone, camera or external-storage permission.
+  A network connection and an available CRM server are required.
+
+## Optional Inquiry Alerts
+
+Only a signed-in sales manager may opt in. Android polls a dedicated endpoint
+on its periodic schedule (configured at 15 minutes; execution can be deferred).
+It uses a separate Keystore-encrypted token, not the CRM session. The response is
+an inquiry cursor only; notifications contain no customer details and open the
+locked inquiries view. Pairing is the sole notification POST, and does not
+create an inquiry or modify customer records. A later pairing replaces the
+earlier pairing for the same manager. When the bound session expires or is
+revoked, sign in and enable notifications again. This is not instant push.
 
 ## Build And Test
 
@@ -77,7 +93,8 @@ gradle :mobile:assembleDebug :mobile:assembleRelease :mobile:lintRelease --offli
 ./tests/MobileSmoke.ps1 -Compact -OutputDirectory C:/path/to/ignored/qa-compact
 ./tests/EdgeSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-edge
 ./tests/BiometricSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-biometric
-./BuildMobile.ps1
+./tests/InquiryNoticeSmoke.ps1
+./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.2-test
 ./tests/ReleaseLoginSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-login
 ./tests/ReleaseLoginSmoke.ps1 -Compact -OutputDirectory C:/path/to/ignored/qa-login-compact
 ```

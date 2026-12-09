@@ -56,7 +56,19 @@ public final class MobileParserTest {
         check(PortalPolicy.authCookies("wordpress_logged_in_abc=x\r\nInjected: y").isEmpty(), "header injection rejected");
         check(PortalPolicy.authCookies("wordpress_sec_abc=demo").isEmpty(), "logged-in cookie mandatory");
         check(PortalPolicy.authCookies("wordpress_logged_in_abc=").isEmpty(), "empty session rejected");
-        try { PortalPage.parse("<body><form><input name=pwd></form></body>", "dashboard"); throw new AssertionError("guest accepted"); } catch (PortalPage.AuthRequired expected) { count++; }
+        String expired = "<body class='harmat-portal-login-sales'><form><input name=harmat_portal value=sales><input name=harmat_portal_action value=login></form></body>";
+        try { PortalPage.parse(expired, "dashboard"); throw new AssertionError("guest accepted"); } catch (PortalPage.AuthRequired expected) { count++; }
+        try { PortalPage.parse("<html><title>Temporary challenge</title><body>Retry</body></html>", "dashboard");
+            throw new AssertionError("challenge accepted"); } catch (PortalPage.SchemaChanged expected) { count++; }
+        check(PortalPage.confirmsAccessDenied(expired), "recognize a real sales login page");
+        check(PortalPage.confirmsAccessDenied("<title>Harmat Sales</title><body><h1>Hozzáférés szükséges</h1><a href='/wp-login.php?action=logout'>Kilépés</a></body>"), "recognize known denied-role response");
+        check(!PortalPage.confirmsAccessDenied("<title>Forbidden</title><h1>Access denied</h1>"), "generic 403 must not delete vault");
+        check(PortalPolicy.requiresLoginRedirect("/wp-login.php?redirect_to=/sales/"), "known login redirect");
+        check(PortalPolicy.requiresLoginRedirect("?force_password_change=1"), "known change-password redirect");
+        check(PortalPolicy.requiresLoginRedirect("/agent/"), "known wrong CRM role redirect");
+        check(!PortalPolicy.requiresLoginRedirect("/sales/?lang=hu")
+            && !PortalPolicy.requiresLoginRedirect("https://different.invalid/wp-login.php")
+            && !PortalPolicy.requiresLoginRedirect("/challenge"), "unexpected redirects must not delete vault");
         try { PortalPage.parse("<body class=harmat-sales-portal-body><div class=harmat-sales-user><span>DEMO</span></div><table></table></body>", "clients"); throw new AssertionError("unknown schema silently empty"); } catch (PortalPage.SchemaChanged expected) { count++; }
         System.out.println("PASS " + count + " parser, role, total and URL/session policy checks");
     }

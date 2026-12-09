@@ -59,14 +59,18 @@ public class MainActivity extends Activity {
     private static final int MUTED = Color.rgb(91, 104, 98), BG = Color.rgb(239, 239, 234);
     private static final int SURFACE = Color.rgb(250, 250, 246), LINE = Color.rgb(209, 217, 208);
     private static final int SAGE = Color.rgb(224, 232, 223);
+    private static final int NOTICE_PERMISSION = 28;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private LinearLayout root, content, results;
     private PortalClient client;
     private SessionVault vault;
+    private InquiryNotices notices;
     private PortalPage page;
     private WebView loginView;
     private String cookie, view = "dashboard", query = "", status = "";
     private boolean chinese = true, fixture, foreground, loginPending, biometricPending;
+    private boolean promptOnResume = true;
+    private boolean pairingNotice, pairAfterUnlock;
     private int generation, visibleLimit = 40;
     private CancellationSignal cancellation;
     private final List<AlertDialog> dialogs = new ArrayList<>();
@@ -74,7 +78,7 @@ public class MainActivity extends Activity {
     private final CallbackOwner<WebView> loginOwner = new CallbackOwner<>();
     private Future<?> pendingRead;
     private final BroadcastReceiver screenLock = new BroadcastReceiver() {
-        @Override public void onReceive(Context context, Intent intent) { lock(); }
+        @Override public void onReceive(Context context, Intent intent) { promptOnResume = true; lock(); }
     };
 
     @Override public void onCreate(Bundle state) {
@@ -84,6 +88,8 @@ public class MainActivity extends Activity {
         chinese = getPreferences(MODE_PRIVATE).getBoolean("chinese", true);
         client = new PortalClient(this, fixture);
         vault = new SessionVault(this, fixture);
+        notices = new InquiryNotices(this);
+        if (InquiryNotices.OPEN.equals(getIntent().getAction())) view = "inquiries";
         CookieManager.getInstance().removeAllCookies(null);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenLock, new IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenLock, new IntentFilter(Intent.ACTION_SCREEN_OFF));
@@ -91,9 +97,23 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onStart() { super.onStart(); foreground = true; }
-    @Override protected void onResume() { super.onResume(); foreground = true; }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (!InquiryNotices.OPEN.equals(intent.getAction())) return;
+        if (foreground && cookie != null) navigate("inquiries"); else view = "inquiries";
+    }
+    @Override protected void onResume() {
+        super.onResume(); foreground = true;
+        if (!promptOnResume) return;
+        promptOnResume = false;
+        final int request = generation;
+        root.post(() -> {
+            if (foreground && request == generation && cookie == null && loginView == null
+                && vault.exists() && fingerprintAvailable()) biometric(false);
+        });
+    }
     @Override protected void onPause() { foreground = false; lock(); super.onPause(); }
-    @Override protected void onStop() { foreground = false; lock(); super.onStop(); }
+    @Override protected void onStop() { foreground = false; promptOnResume = true; lock(); super.onStop(); }
     @Override protected void onDestroy() {
         client.cancel(); executor.shutdownNow();
         unregisterReceiver(screenLock);
@@ -227,12 +247,13 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (!foreground || request != generation || cookie == null) return;
                     page = loaded; render();
-                    if (offerBiometric && !vault.exists()) offerBiometric();
+                    if (pairAfterUnlock) { pairAfterUnlock = false; pairNotice(); }
+                    else if (offerBiometric && !vault.exists()) offerBiometric();
                 });
             } catch (PortalPage.AuthRequired unauthorized) {
                 runOnUiThread(() -> {
                     if (!foreground || request != generation) return;
-                    forget(); gate(t("登录已失效，或当前账号没有销售后台权限。请重新登录。", "A belépés lejárt, vagy a fióknak nincs hozzáférése. Jelentkezzen be újra."));
+                    forget(); gate(t("服务器登录已失效，或账号权限已变更。请重新登录。", "A szerveres belépés lejárt, vagy megváltozott a hozzáférés. Jelentkezzen be újra."));
                 });
             } catch (Exception failed) {
                 runOnUiThread(() -> {
@@ -383,19 +404,74 @@ public class MainActivity extends Activity {
     private void settings() {
         String[] actions = cookie == null
             ? new String[]{"中文 / Magyar", t("手机指纹设置", "Ujjlenyomat beállítása"), t("清除此设备登录", "Belépés törlése erről az eszközről")}
-            : new String[]{"中文 / Magyar", t("启用指纹解锁", "Ujjlenyomatos feloldás"), t("退出此设备", "Kilépés ezen az eszközön")};
+            : new String[]{"中文 / Magyar", t("启用指纹解锁", "Ujjlenyomatos feloldás"), t("退出此设备", "Kilépés ezen az eszközön"),
+                notices.enabled() ? t("关闭官网询价提醒", "Webes értesítések kikapcsolása")
+                    : t("开启官网询价提醒", "Webes értesítések bekapcsolása")};
         showDialog(new AlertDialog.Builder(this).setTitle(t("设置", "Beállítások")).setItems(actions, guarded((dialog, which) -> {
             if (which == 0) {
                 chinese = !chinese; getPreferences(MODE_PRIVATE).edit().putBoolean("chinese", chinese).apply();
                 if (cookie == null) { closeLogin(); gate(""); } else load();
             } else if (which == 1) {
                 if (cookie == null) startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS)); else biometric(true);
-            } else {
+            } else if (which == 3) toggleNotices();
+            else {
                 showDialog(new AlertDialog.Builder(this).setTitle(t("清除此设备登录？", "Törli az eszköz belépését?"))
                     .setMessage(t("此设备保存的登录会话将被移除，其他设备不受影响。", "A helyi belépési adatok törlődnek. Más eszközök belépése változatlan."))
                     .setNegativeButton(t("取消", "Mégse"), null).setPositiveButton(t("清除", "Törlés"), guarded((d, w) -> { forget(); gate(""); })));
             }
         })));
+    }
+
+    private void toggleNotices() {
+        if (notices.enabled()) { notices.disable(); return; }
+        if (pairingNotice || cookie == null) return;
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTICE_PERMISSION);
+            return;
+        }
+        pairNotice();
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != NOTICE_PERMISSION || results.length != 1 || results[0] != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        if (foreground && cookie != null && page != null) pairNotice();
+        else {
+            pairAfterUnlock = true;
+            showMessage(t("登录后启用询价提醒。", "Belépés után bekapcsoljuk az értesítéseket."));
+        }
+    }
+
+    private void pairNotice() {
+        if (pairingNotice || cookie == null || page == null || !foreground) return;
+        if (!notices.permitted()) {
+            showMessage(t("手机未允许 Harmat CRM 通知。", "A Harmat CRM értesítései nincsenek engedélyezve.")); return;
+        }
+        pairingNotice = true;
+        final String session = cookie;
+        executor.submit(() -> {
+            InquiryNotices.Pairing pairing;
+            try { pairing = notices.pair(session, fixture); }
+            catch (Exception unavailable) { pairing = null; }
+            final InquiryNotices.Pairing result = pairing;
+            runOnUiThread(() -> {
+                pairingNotice = false;
+                if (!foreground || isFinishing() || cookie != session) return;
+                if (result != null) {
+                    try {
+                        notices.enable(result, chinese, fixture);
+                        showMessage(t("官网询价提醒已开启。", "A webes értesítések be vannak kapcsolva.")); return;
+                    } catch (Exception unavailable) { notices.disable(); }
+                }
+                showMessage(t("询价提醒暂不可用。需要销售管理员账号和已启用的后台提醒服务。",
+                    "Az értesítés nem elérhető. Értékesítési adminisztrátori fiók és aktív értesítési szolgáltatás szükséges."));
+            });
+        });
+    }
+
+    private void showMessage(String value) {
+        android.widget.Toast.makeText(this, value, android.widget.Toast.LENGTH_LONG).show();
     }
     private boolean fingerprintAvailable() {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -466,7 +542,7 @@ public class MainActivity extends Activity {
             showDialog(new AlertDialog.Builder(this).setTitle(t("使用账号重新登录？", "Új belépés fiókkal?"))
                 .setMessage(t("将清除此设备的旧指纹会话，登录后可重新启用。", "A korábbi helyi ujjlenyomatos belépés törlődik. Belépés után újra bekapcsolható."))
                 .setNegativeButton(t("取消", "Mégse"), null)
-                .setPositiveButton(t("继续", "Folytatás"), guarded((d, w) -> { vault.clear(); startLogin(); })));
+                .setPositiveButton(t("继续", "Folytatás"), guarded((d, w) -> { forget(); startLogin(); })));
         } else startLogin();
     }
     private void startLogin() {
@@ -474,6 +550,8 @@ public class MainActivity extends Activity {
         lock(); shell(false, false); loginPending = false;
         content.addView(text(t("登录Harmat销售后台", "Belépés a Harmat értékesítésbe"), 23, INK, true)); space(content, 12);
         content.addView(text("https://harmat22.hu/sales/", 13, MUTED, false)); space(content, 12);
+        content.addView(text(t("常用私人手机可在登录表单勾选「记住我」。", "Saját, rendszeresen használt telefonon választhatja az „Emlékezzen rám” lehetőséget."),
+            13, MUTED, false)); space(content, 10);
         loginView = new WebView(this); WebView.setWebContentsDebuggingEnabled(false);
         final WebView target = loginView;
         final long operation = loginOwner.begin(target);
@@ -534,7 +612,7 @@ public class MainActivity extends Activity {
         dismissDialogs();
         gate("");
     }
-    private void forget() { lock(); vault.clear(); }
+    private void forget() { pairAfterUnlock = false; notices.disable(); lock(); vault.clear(); }
     @Override public void onBackPressed() {
         if (loginView != null) { closeLogin(); gate(""); }
         else if (cookie != null && !view.equals("dashboard")) navigate("dashboard");

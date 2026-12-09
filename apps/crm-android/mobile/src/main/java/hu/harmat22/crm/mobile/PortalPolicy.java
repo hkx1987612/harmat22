@@ -41,6 +41,18 @@ public final class PortalPolicy {
         return true;
     }
 
+    public static boolean requiresLoginRedirect(String location) {
+        if (location == null || location.trim().isEmpty()) return false;
+        try {
+            URI target = URI.create(ORIGIN + "/sales/").resolve(location);
+            if (!sameOrigin(target.toString())) return false;
+            String path = target.getRawPath();
+            if ("/wp-login.php".equals(path) || "/agent/".equals(path)) return true;
+            return ("/sales/".equals(path) || "/sales".equals(path)) && target.getRawQuery() != null
+                && java.util.Arrays.stream(target.getRawQuery().split("&")).anyMatch(pair -> pair.equals("force_password_change=1"));
+        } catch (IllegalArgumentException invalid) { return false; }
+    }
+
     public static String authCookies(String header) {
         if (header == null || header.length() > 16384 || header.indexOf('\r') >= 0 || header.indexOf('\n') >= 0) return "";
         StringBuilder clean = new StringBuilder();
