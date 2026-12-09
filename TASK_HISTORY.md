@@ -2,6 +2,14 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-09 - CRM Android 1.0.3 Test Package
+
+- Delivered the signed traffic-source build to the private NAS as a separate
+  1.0.3-test APK (versionCode 4). Existing signature, package and session storage
+  are unchanged. Verified upgrade from 1.0.2 and compact login without submission.
+- The mobile panel is ready, but the live GA4 report and inquiry alert service
+  remain disabled. No website, CRM records or advertising changed.
+
 ## 2026-12-09 - Shared web and Android traffic sources preview
 
 - Added a staged manager-only report below daily visits in sales CRM, with an
