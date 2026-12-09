@@ -7,8 +7,8 @@ android {
         applicationId "hu.harmat22.crm.mobile"
         minSdk 28
         targetSdk 35
-        versionCode 4
-        versionName "1.0.3-test"
+        versionCode 5
+        versionName "1.0.4-test"
     }
     buildFeatures { buildConfig true }
     compileOptions {

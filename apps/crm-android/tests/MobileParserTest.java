@@ -57,6 +57,17 @@ public final class MobileParserTest {
         check(!PortalPolicy.loginNavigation("https://harmat22.hu/sales/?sales_export=deals_table"), "export excluded");
         check(!PortalPolicy.loginNavigation("https://harmat22.hu/wp-admin/"), "WP admin excluded");
         check(PortalPolicy.loginNavigation("https://harmat22.hu/sales/?wp_lang=zh_CN"), "official login language supported");
+        check(PortalPolicy.loginStep("https://harmat22.hu/sales/?wp_lang=zh_CN") == PortalPolicy.LoginStep.SALES, "eligible sales redirect");
+        check(PortalPolicy.loginStep("https://harmat22.hu/sales/?wp_lang=hu_HU&auth_error=failed") == PortalPolicy.LoginStep.NOTICE,
+            "rejected official login cannot start a native handoff");
+        check(PortalPolicy.loginStep("https://harmat22.hu/sales/?reset_notice=sent") == PortalPolicy.LoginStep.NOTICE, "reset is not a login");
+        check(PortalPolicy.loginStep("https://harmat22.hu/sales/?wp_lang=zh_CN&force_password_change=1") == PortalPolicy.LoginStep.PASSWORD_CHANGE,
+            "mandatory password change waits for the official browser");
+        check(PortalPolicy.loginStep("https://harmat22.hu/agent/") == PortalPolicy.LoginStep.AGENT, "agent redirect has explicit feedback");
+        check(PortalPolicy.loginStep("https://harmat22.hu/wp-login.php") == PortalPolicy.LoginStep.WEB_ONLY, "web verification stays in browser");
+        check(PortalPolicy.loginStep("https://external.invalid/agent/") == PortalPolicy.LoginStep.BLOCKED, "only trusted role redirects recognized");
+        check(PortalPolicy.loginStep("https://harmat22.hu/sales/?sales_export=deals_table") == PortalPolicy.LoginStep.BLOCKED, "export cannot hand off");
+        check(PortalPolicy.loginStep("https://harmat22.hu/sales/?view=deals") == PortalPolicy.LoginStep.BLOCKED, "CRM tabs cannot open inside login");
         for (String view : PortalPolicy.VIEWS) check(PortalPolicy.readUri(view, "zh").toString().equals("https://harmat22.hu/sales/?view=" + view + "&sales_lang=zh"), "fixed read URL");
         try { PortalPolicy.readUri("payments", "zh"); throw new AssertionError("write/payment view admitted"); } catch (IllegalArgumentException expected) { count++; }
         check(PortalPolicy.authCookies("other=secret; wordpress_logged_in_abc=demo; wordpress_sec_abc=demo2").equals("wordpress_logged_in_abc=demo; wordpress_sec_abc=demo2"), "keep only auth cookies");

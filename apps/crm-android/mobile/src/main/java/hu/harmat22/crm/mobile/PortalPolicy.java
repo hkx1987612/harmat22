@@ -41,6 +41,27 @@ public final class PortalPolicy {
         return true;
     }
 
+    enum LoginStep { SALES, NOTICE, PASSWORD_CHANGE, AGENT, WEB_ONLY, BLOCKED }
+
+    static LoginStep loginStep(String value) {
+        if (!sameOrigin(value)) return LoginStep.BLOCKED;
+        URI target = URI.create(value);
+        String path = target.getRawPath();
+        if ("/agent/".equals(path) || "/agent".equals(path)) return LoginStep.AGENT;
+        if ("/wp-login.php".equals(path)) return LoginStep.WEB_ONLY;
+        if (!loginNavigation(value)) return LoginStep.BLOCKED;
+        String query = target.getRawQuery();
+        if (query == null) return LoginStep.SALES;
+        for (String pair : query.split("&")) {
+            if (pair.equals("force_password_change=1")) return LoginStep.PASSWORD_CHANGE;
+        }
+        for (String pair : query.split("&")) {
+            if (pair.startsWith("auth_error=") || pair.startsWith("reset_notice=")
+                || pair.startsWith("password_error=")) return LoginStep.NOTICE;
+        }
+        return LoginStep.SALES;
+    }
+
     public static boolean requiresLoginRedirect(String location) {
         if (location == null || location.trim().isEmpty()) return false;
         try {

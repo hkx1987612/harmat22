@@ -3,8 +3,8 @@
 Native Android9/API28+ application, package `hu.harmat22.crm.mobile`.
 Separate from the existing offline preview and older maintenance app.
 
-Current internal test version: `1.0.3-test` (versionCode4). Same package and
-private signing identity as1.0.2-test; no saved-session format migration.
+Current internal test version: `1.0.4-test` (versionCode5). Same package and
+private signing identity as1.0.3-test; no saved-session format migration.
 The optional manager traffic breakdown needs the staged CRM web report to be
 enabled. Until then the installed app uses the existing daily traffic view.
 
@@ -28,6 +28,9 @@ no SSL-error override, arbitrary URLs, JS bridge, third-party auth or subresourc
 cookies, or business navigation in the login view. No password is captured by
 native code. Initial password changes/security challenges unsupported by this
 isolated login should be completed by the user in the official website first.
+The WebView identifies those redirects and offers the official login in the
+browser without transferring credentials. Native reads start only after an
+allowed sales-page load finishes and the first-party cookie is visible.
 
 Native requests are fixed GETs for five allowlisted views, without automatic
 redirects, disk response caching or arbitrary query parameters. Existing
@@ -96,9 +99,9 @@ gradle :mobile:assembleDebug :mobile:assembleRelease :mobile:lintRelease --offli
 ./tests/EdgeSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-edge
 ./tests/BiometricSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-biometric
 ./tests/InquiryNoticeSmoke.ps1
-./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.3-test
+./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.4-test
 ./tests/ReleaseLoginSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-login
-./tests/ReleaseLoginSmoke.ps1 -Compact -OutputDirectory C:/path/to/ignored/qa-login-compact
+./tests/ReleaseLoginSmoke.ps1 -Compact -NavigationFeedback -OutputDirectory C:/path/to/ignored/qa-login-compact
 ```
 
 The fixture generator uses the existing offline WP harness and CURRENT portal

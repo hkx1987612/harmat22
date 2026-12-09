@@ -3,6 +3,7 @@ param(
     [string]$Adb='C:/Android/Sdk/platform-tools/adb.exe',
     [string]$Serial='emulator-5554',
     [switch]$Compact,
+    [switch]$NavigationFeedback,
     [Parameter(Mandatory=$true)][string]$OutputDirectory
 )
 $ErrorActionPreference='Stop'
@@ -44,6 +45,19 @@ try {
     $gate=Dump 'release-gate'; $nodes=$gate.SelectNodes('//node')
     if ($gate.OuterXml.Contains('测试数据') -or $gate.OuterXml.Contains('text="指纹解锁"')) { throw 'Requires a fresh release profile, without saved real sessions' }
     Tap ($nodes | Where-Object {$_.text -eq '账号登录'} | Select-Object -First 1)
+    if ($NavigationFeedback) {
+        $brand=$null
+        for ($attempt=0; $attempt -lt 7 -and !$brand; $attempt++) {
+            $tree=Dump 'navigation-before'
+            $brand=$tree.SelectNodes('//node') | Where-Object { $_.'content-desc' -match '^Harmat HARMAT LAKÓPARK$' -and $_.clickable -eq 'true' } | Select-Object -First 1
+        }
+        Tap $brand
+        $tree=Dump 'navigation-blocked'
+        if (!$tree.OuterXml.Contains('App 只打开官方销售登录页。') -or !$tree.OuterXml.Contains('浏览器打开')) {
+            throw 'Blocked link gave no feedback or official browser option'
+        }
+        Write-Output 'PASS unexpected navigation leaves an explanation and fixed official browser action'
+    }
     $password=$null
     for ($attempt=0; $attempt -lt 10; $attempt++) {
         $tree=Dump 'release-form'; $nodes=$tree.SelectNodes('//node')

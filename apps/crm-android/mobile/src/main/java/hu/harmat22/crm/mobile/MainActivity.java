@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
                     content.addView(text(failed instanceof PortalPage.SchemaChanged
                         ? t("页面结构有变化，暂时无法读取。未显示旧数据。", "Az oldal szerkezete megváltozott. Régi adatokat nem jelenítünk meg.")
                         : t("暂时无法连接CRM，请检查网络后重试。", "A CRM nem érhető el. Ellenőrizze a hálózatot, majd próbálja újra."), 16, MUTED, false));
-                    space(content, 22); content.addView(command(t("重试", "Újra"), this::load, true));
+                    space(content, 22); content.addView(command(t("重试", "Újra"), () -> fetch(offerBiometric), true));
                 });
             }
         });
@@ -596,6 +596,8 @@ public class MainActivity extends Activity {
         content.addView(text("https://harmat22.hu/sales/", 13, MUTED, false)); space(content, 12);
         content.addView(text(t("常用私人手机可在登录表单勾选「记住我」。", "Saját, rendszeresen használt telefonon választhatja az „Emlékezzen rám” lehetőséget."),
             13, MUTED, false)); space(content, 10);
+        TextView loginStatus = text(t("正在打开登录页…", "A belépési oldal betöltése…"), 14, INK, false);
+        content.addView(loginStatus);
         loginView = new WebView(this); WebView.setWebContentsDebuggingEnabled(false);
         final WebView target = loginView;
         final long operation = loginOwner.begin(target);
@@ -605,15 +607,70 @@ public class MainActivity extends Activity {
         settings.setSaveFormData(false); settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         CookieManager cookies = CookieManager.getInstance(); cookies.setAcceptCookie(true); cookies.setAcceptThirdPartyCookies(loginView, false);
         loginView.setWebViewClient(new WebViewClient() {
+            private long navigation;
+            private boolean finished, failed;
+
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
-                return !ownsLogin(v, operation) || !PortalPolicy.loginNavigation(request.getUrl().toString());
+                if (!ownsLogin(v, operation)) return true;
+                PortalPolicy.LoginStep step = PortalPolicy.loginStep(request.getUrl().toString());
+                if (step == PortalPolicy.LoginStep.SALES || step == PortalPolicy.LoginStep.NOTICE) return false;
+                if (request.isForMainFrame()) {
+                    if (request.isRedirect() || step != PortalPolicy.LoginStep.BLOCKED) {
+                        failed = true; finished = true; navigation++;
+                    }
+                    loginStatus.setText(loginStepMessage(step));
+                }
+                return true;
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest request) {
-                if (!PortalPolicy.sameOrigin(request.getUrl().toString())) return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", java.util.Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+                String url = request.getUrl().toString();
+                if (!PortalPolicy.sameOrigin(url) || ("POST".equals(request.getMethod())
+                    && !(request.isForMainFrame() && PortalPolicy.loginNavigation(url)))) {
+                    return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked",
+                        java.util.Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+                }
                 return null;
             }
-            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) { captureLogin(v, operation); }
-            @Override public void onPageFinished(WebView v, String url) { captureLogin(v, operation); }
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) {
+                if (!ownsLogin(v, operation)) return;
+                long page = ++navigation;
+                finished = false; failed = false;
+                loginStatus.setText(t("正在连接销售后台…", "Kapcsolódás az értékesítési felülethez…"));
+                v.postDelayed(() -> {
+                    if (!ownsLogin(v, operation) || page != navigation || finished) return;
+                    failed = true; finished = true;
+                    v.stopLoading();
+                    loginStatus.setText(t("页面响应超时。可在浏览器打开官网登录页。",
+                        "A betöltés túllépte az időkorlátot. Nyissa meg a hivatalos oldalt böngészőben."));
+                }, 18000);
+            }
+            @Override public void onPageFinished(WebView v, String url) {
+                if (!ownsLogin(v, operation) || failed || finished) return;
+                long page = navigation;
+                v.post(() -> {
+                    if (!ownsLogin(v, operation) || page != navigation || failed || finished || !url.equals(v.getUrl())) return;
+                    finished = true;
+                    PortalPolicy.LoginStep step = PortalPolicy.loginStep(url);
+                    if (step != PortalPolicy.LoginStep.SALES) { loginStatus.setText(loginStepMessage(step)); return; }
+                    readSettledLogin(v, page, url, 0);
+                });
+            }
+            private void readSettledLogin(WebView v, long page, String url, int attempt) {
+                if (!ownsLogin(v, operation) || page != navigation || failed || !url.equals(v.getUrl())) return;
+                if (captureLogin(v, operation)) return;
+                if (attempt < 2) {
+                    v.postDelayed(() -> readSettledLogin(v, page, url, attempt + 1), attempt == 0 ? 240 : 560);
+                } else {
+                    loginStatus.setText(t("请在下方登录。若提交后仍停在此页，可用浏览器对照。",
+                        "Jelentkezzen be lent. Ha az oldal nem lép tovább, próbálja meg böngészőben."));
+                }
+            }
+            @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse response) {
+                if (!r.isForMainFrame() || !ownsLogin(v, operation)) return;
+                failed = true; finished = true; navigation++;
+                loginStatus.setText(t("登录页返回错误（", "A belépési oldal hibát jelzett (") + response.getStatusCode()
+                    + t("）。可在浏览器打开官网登录页。", "). Nyissa meg a hivatalos oldalt böngészőben."));
+            }
             @Override public void onReceivedSslError(WebView v, SslErrorHandler handler, SslError error) {
                 handler.cancel();
                 if (ownsLogin(v, operation)) { closeLogin(); gate(t("安全连接失败，已停止连接。", "A biztonságos kapcsolat sikertelen. A kapcsolat leállt.")); }
@@ -624,17 +681,44 @@ public class MainActivity extends Activity {
         });
         // The WebView owns scrolling; a parent ScrollView steals its login-form gestures.
         content.addView(loginView, new LinearLayout.LayoutParams(-1, 0, 1));
-        content.addView(command(t("取消登录", "Belépés megszakítása"), () -> { closeLogin(); gate(""); }, false));
+        LinearLayout loginActions = row();
+        loginActions.addView(command(t("浏览器打开", "Megnyitás böngészőben"), this::openOfficialLogin, false),
+            new LinearLayout.LayoutParams(0, -2, 1));
+        loginActions.addView(command(t("取消登录", "Belépés megszakítása"), () -> { closeLogin(); gate(""); }, false),
+            new LinearLayout.LayoutParams(0, -2, 1));
+        content.addView(loginActions);
         cookies.removeAllCookies(ignored -> { if (ownsLogin(target, operation)) target.loadUrl(PortalPolicy.ORIGIN + "/sales/?wp_lang=" + (chinese ? "zh_CN" : "hu_HU")); });
     }
     private boolean ownsLogin(WebView target, long operation) {
         return foreground && loginView == target && loginOwner.matches(operation, target);
     }
-    private void captureLogin(WebView target, long operation) {
-        if (!ownsLogin(target, operation) || loginPending) return;
+    private String loginStepMessage(PortalPolicy.LoginStep step) {
+        return switch (step) {
+            case PASSWORD_CHANGE -> t("需先在官网浏览器完成首次密码更改，再回 App 登录。",
+                "Az első jelszócserét a böngészőben végezze el, majd jelentkezzen be újra.");
+            case AGENT -> t("官网把此账号转到代理入口。App 需要销售后台账号。",
+                "Ez a fiók a közvetítői felületre került. Az apphoz értékesítési fiók kell.");
+            case WEB_ONLY -> t("官网要求在浏览器继续验证。完成后再回 App 登录。",
+                "A webhely böngészős ellenőrzést kér. Utána próbálja újra az appban.");
+            case NOTICE -> t("请查看下方官网提示，再继续登录。", "A folytatáshoz olvassa el az oldal alábbi üzenetét.");
+            default -> t("App 只打开官方销售登录页。其他页面请在浏览器查看。",
+                "Az app csak a hivatalos értékesítési belépést nyitja meg.");
+        };
+    }
+    private void openOfficialLogin() {
+        Intent browser = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+            PortalPolicy.ORIGIN + "/sales/?wp_lang=" + (chinese ? "zh_CN" : "hu_HU")));
+        try { startActivity(browser); }
+        catch (android.content.ActivityNotFoundException missing) {
+            showMessage(t("找不到可打开官网的浏览器。", "Nincs böngésző a hivatalos oldal megnyitásához."));
+        }
+    }
+    private boolean captureLogin(WebView target, long operation) {
+        if (!ownsLogin(target, operation) || loginPending) return false;
         String captured = PortalPolicy.authCookies(CookieManager.getInstance().getCookie(PortalPolicy.ORIGIN + "/sales/"));
-        if (captured.isEmpty()) return;
+        if (captured.isEmpty()) return false;
         loginPending = true; closeLogin(); cookie = captured; view = "dashboard"; fetch(true);
+        return true;
     }
     private void closeLogin() {
         loginOwner.invalidate();

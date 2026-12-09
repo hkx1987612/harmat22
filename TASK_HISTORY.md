@@ -2,6 +2,15 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-09 - CRM Android 1.0.4 Login Redirect Handling
+
+- Defer native handoff until the allowed sales page finishes loading and the
+  first-party cookie is visible. Unsupported redirects and HTTP errors now show
+  a message and a fixed official browser action. Server auth is unchanged.
+- Passed 860 parser/policy and 23 callback ownership checks, original-signed
+  upgrade, and compact emulator login/navigation smoke. Live checks were
+  logged out; an actual phone and authorized login remain unverified.
+
 ## 2026-12-09 - CRM Android 1.0.3 Test Package
 
 - Delivered the signed traffic-source build to the private NAS as a separate
