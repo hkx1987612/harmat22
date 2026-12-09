@@ -30,11 +30,21 @@ $properties[] = (object) array('ID' => 501, 'post_title' => 'DEMO-A1-01', 'post_
 $post_meta[501] = array('property_status' => 'current', 'property_address_street' => 'DEMO A1',
     'property_address_street_number' => '1', 'property_rooms' => '2', 'property_building_area' => '58.5',
     'property_land_area' => '12', '_harmat_hide_front_price' => 'yes');
+require $root . '/server-config/traffic-sources/fixture.php';
+$preview = $root . '/outputs/crm-traffic-sources-preview';
+if (!is_dir($preview)) mkdir($preview, 0700, true);
 foreach (array('manager', 'staff') as $mode) foreach (array('zh', 'hu') as $lang) {
     foreach (array('dashboard', 'inquiries', 'clients', 'deals', 'properties') as $view) {
         $html = rendered($view, $lang);
         file_put_contents("$out/$mode-$lang-$view.html", $html);
         if ($mode === 'manager') file_put_contents("$assets/$lang-$view.html", $html);
+        if ($mode === 'manager' && $view === 'dashboard') {
+            $preview_html = preg_replace('/(<body[^>]*>)/', '$1' . ($lang === 'hu'
+                ? '<aside style="padding:10px 24px;font-weight:bold">Előnézet · Tesztadatok</aside>'
+                : '<aside style="padding:10px 24px;font-weight:bold">预览 · 模拟数据</aside>'), $html, 1);
+            $preview_html = str_replace('<details class="harmat-sales-source-panel"', '<details open class="harmat-sales-source-panel"', $preview_html);
+            file_put_contents("$preview/$lang.html", $preview_html);
+        }
     }
 }
 echo "PASS: 20 current-renderer role/language fixtures, synthetic only.\n";

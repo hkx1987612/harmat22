@@ -29,6 +29,13 @@ public final class MobileParserTest {
                     check(page.days.size() == 7, "seven daily rows");
                     check(page.days.get(0).get(0).equals("2026-11-04"), "latest day first");
                     check(page.days.get(0).get(5).equals(role.equals("manager") ? "4" : "-"), "total and manager-only scope");
+                    if (role.equals("manager")) {
+                        check(page.trafficSources != null && page.trafficSources.periods.size() == 3, "three shared GA4 ranges");
+                        TrafficSources.Period week = page.trafficSources.periods.get(1);
+                        check(week.rows.size() == 9 && week.summary.endsWith("440"), "same channel and session total as web");
+                        check(week.rows.get(0).get(1).equals("144") && week.rows.get(0).get(2).equals(lang.equals("zh") ? "32.7%" : "32,7%"),
+                            "Android preserves website session count and share");
+                    } else check(page.trafficSources == null, "traffic sources are manager-only");
                 } else {
                     check(!page.records.isEmpty(), role + " " + lang + " " + view + " has records");
                     if (!view.equals("properties")) check(page.records.size() == (role.equals("manager") ? (view.equals("inquiries") ? 4 : 2) : (view.equals("inquiries") ? 2 : 1)), "exact role-filtered record count");

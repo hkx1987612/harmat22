@@ -2,6 +2,16 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-09 - Shared web and Android traffic sources preview
+
+- Added a staged manager-only report below daily visits in sales CRM, with an
+  optional native display of the same snapshot. GA4 sessions, share, explicit
+  unknown sources, and 1/7/30-day Budapest ranges; no new public endpoint.
+- PHP validation and dry-run, 851 native parser checks, Android emulator period
+  switching, and Chrome 1440/390/320 px checks passed on synthetic data.
+  Production and the signed APK are unchanged. Authorized GA4 property and
+  web stream verification, credentials and publication remain pending.
+
 ## 2026-12-09 - CRM Android fingerprint and inquiry alerts test build
 
 - The existing signed Android package now opens fingerprint verification on

@@ -38,6 +38,7 @@ public final class PortalPage {
     public final List<Field> metrics = new ArrayList<>();
     public final List<List<String>> days = new ArrayList<>();
     public final List<Record> records = new ArrayList<>();
+    TrafficSources trafficSources;
     public final long fetchedAt = System.currentTimeMillis();
 
     private PortalPage(String view, String user, String role) { this.view = view; this.user = user; this.role = role; }
@@ -63,6 +64,7 @@ public final class PortalPage {
         PortalPage page = new PortalPage(view, text(body.selectFirst(".harmat-sales-user > span")),
             text(body.selectFirst(".harmat-sales-role-badge")));
         if (view.equals("dashboard")) {
+            page.trafficSources = TrafficSources.parse(body);
             for (Element metric : body.select(".harmat-sales-traffic-strip > span")) {
                 page.metrics.add(new Field(text(metric.selectFirst("small")), text(metric.selectFirst("strong"))));
             }

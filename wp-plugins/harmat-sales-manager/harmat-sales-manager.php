@@ -8013,6 +8013,9 @@ final class Harmat_Sales_Manager {
         echo '</div>';
 
         $this->render_sales_traffic_seven_day_table($stats['daily'] ?? array(), $can_manage);
+        if ($can_manage) {
+            echo apply_filters('harmat_sales_traffic_sources_html', '', $this->active_sales_language());
+        }
         echo '</section>';
     }
 
@@ -8586,6 +8589,9 @@ final class Harmat_Sales_Manager {
         echo '<section class="harmat-sales-panel"><div class="harmat-sales-panel-head"><h2>' . esc_html($hu ? 'Napi látogatottság' : '每日访问') . '</h2><a href="' . esc_url($this->sales_portal_url(array('view' => 'traffic'))) . '">' . esc_html($hu ? 'Részletek' : '访问详情') . '</a></div>';
         echo '<p>' . esc_html($hu ? 'Csak a statisztikai sütikhez hozzájáruló látogatások; nem a teljes webhelyforgalom.' : '仅统计同意统计 Cookie 的访问，不代表全站总流量。') . '</p>';
         $this->render_sales_traffic_seven_day_table(array_reverse($stats['daily']), $this->is_sales_manager_user());
+        if ($this->is_sales_manager_user()) {
+            echo apply_filters('harmat_sales_traffic_sources_html', '', $lang);
+        }
         echo '</section>';
         echo '<section class="harmat-sales-panel"><div class="harmat-sales-panel-head"><h2>' . esc_html($hu ? 'Legújabb érdeklődések' : '最近询价') . '</h2><a href="' . esc_url($this->sales_portal_url(array('view' => 'inquiries'))) . '">' . esc_html($hu ? 'Összes érdeklődés' : '全部询价') . '</a></div>';
         if (!$rows) {
@@ -18367,6 +18373,14 @@ body.harmat-sales-portal-body[data-sales-lang] :is(.harmat-sales-table th,.harma
 body.harmat-sales-portal-body[data-sales-lang] :is(.harmat-sales-table td,.harmat-sales-traffic-day-table td) {border-color:#d5d8cd;color:var(--crm-ink);font-variant-numeric:tabular-nums}
 body.harmat-sales-portal-body[data-sales-lang] :is(.harmat-sales-table tbody tr:nth-child(even),.harmat-sales-traffic-day-table tbody tr:nth-child(even)) {background:#eceedf}
 body.harmat-sales-portal-body[data-sales-lang] :is(.harmat-sales-table tbody tr:hover,.harmat-sales-traffic-day-table tbody tr:hover) {background:#e0e7db}
+.harmat-sales-source-panel {margin-top:18px;border-top:1px solid var(--crm-line);padding-top:12px}
+.harmat-sales-source-panel summary {cursor:pointer;padding:9px 0}
+.harmat-sales-source-range {border-bottom:1px solid var(--crm-line)}
+.harmat-sales-source-table table {width:100%;border-collapse:collapse;table-layout:fixed;margin:4px 0 12px}
+.harmat-sales-source-table :is(th,td) {text-align:right;padding:8px 6px;border-bottom:1px solid var(--crm-line);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.harmat-sales-source-table tr > :first-child {width:52%;text-align:left}
+.harmat-sales-source-table thead {background:#dce4da;color:#405347}
+.harmat-sales-source-table tbody th {font-weight:500}
 body.harmat-sales-portal-body[data-sales-lang] :is(.harmat-sales-rule-list span,.harmat-sales-empty) {background:var(--crm-surface);border-color:var(--crm-line);color:var(--crm-muted);border-radius:6px}
 body.harmat-sales-portal-body[data-sales-lang] :is(.harmat-sales-form,.harmat-sales-search,.harmat-sales-inline-form,.harmat-sales-inquiry-tools-controls) :is(input:not([type=submit]):not([type=checkbox]):not([type=radio]),select,textarea) {background:var(--crm-field);border-color:#b9c3b5;color:var(--crm-ink);font-size:14px;font-weight:400;border-radius:5px;box-shadow:none}
 body.harmat-sales-portal-body[data-sales-lang] input[readonly] {background:#e3e5dd!important;color:var(--crm-muted)}

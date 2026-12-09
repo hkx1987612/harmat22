@@ -17,7 +17,10 @@ function register_activation_hook(...$args) {}
 function register_deactivation_hook(...$args) {}
 function add_action(...$args) {}
 function add_filter(...$args) {}
-function apply_filters($tag, $value, ...$args) { return $value; }
+function apply_filters($tag, $value, ...$args) {
+    $callback = $GLOBALS['fixture_filters'][$tag] ?? null;
+    return $callback ? $callback($value, ...$args) : $value;
+}
 function esc_html($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); }
 function esc_attr($v) { return esc_html($v); }
 function esc_textarea($v) { return esc_html($v); }

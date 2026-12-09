@@ -344,9 +344,53 @@ public class MainActivity extends Activity {
                 + " · " + t("询价 ", "érdeklődés ") + (website + walkin), 14, GREEN, true));
         }
         space(content, 12); content.addView(text(t("仅含同意统计Cookie的访问。询价总计不含经纪人；访客数不跨日相加。", "Csak statisztikai hozzájárulással mért forgalom. A közvetítői érdeklődés nincs az összegben; a napi látogatók nem összegezhetők."), 12, MUTED, false));
+        if (page.trafficSources != null) {
+            space(content, 16);
+            content.addView(command(t("访客来源", "Forgalmi források"), () -> showTrafficSources(page.trafficSources), false));
+        }
         space(content, 26); content.addView(text(t("最近询价", "Legújabb érdeklődések"), 20, INK, true)); space(content, 14);
         for (PortalPage.Record record : page.records) addRecord(content, record);
         space(content, 8); content.addView(command(t("全部询价", "Összes érdeklődés"), () -> navigate("inquiries"), false));
+    }
+
+    private void showTrafficSources(TrafficSources report) {
+        LinearLayout panel = column();
+        panel.setPadding(dp(20), dp(12), dp(20), dp(12));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(panel);
+        if (report.periods.isEmpty()) {
+            panel.addView(text(t("暂无当天更新的 GA4 数据。", "Nincs friss GA4-adat."), 15, MUTED, false));
+        } else {
+            panel.addView(text(report.date, 13, MUTED, false));
+            Spinner ranges = new Spinner(this);
+            ranges.setContentDescription(t("统计期间", "Időszak"));
+            List<String> options = new ArrayList<>();
+            for (TrafficSources.Period period : report.periods) options.add(period.label);
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, options);
+            ranges.setAdapter(adapter);
+            panel.addView(ranges, new LinearLayout.LayoutParams(-1, dp(48)));
+            LinearLayout rows = column(); panel.addView(rows);
+            ranges.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+                public void onItemSelected(android.widget.AdapterView<?> parent, View child, int index, long id) {
+                    TrafficSources.Period period = report.periods.get(index);
+                    rows.removeAllViews();
+                    rows.addView(text(period.summary.isEmpty() ? t("暂无可核实数据。", "Nincs ellenőrizhető adat.") : period.summary, 15, GREEN, true));
+                    for (List<String> data : period.rows) {
+                        line(rows);
+                        LinearLayout entry = row(); entry.setPadding(0, dp(8), 0, dp(8));
+                        entry.addView(text(data.get(0), 15, INK, false), new LinearLayout.LayoutParams(0, -2, 1));
+                        TextView counts = text(data.get(1) + " · " + data.get(2), 14, INK, true);
+                        counts.setGravity(Gravity.END); counts.setPadding(dp(8), 0, 0, 0);
+                        entry.addView(counts, new LinearLayout.LayoutParams(dp(104), -2));
+                        rows.addView(entry);
+                    }
+                }
+            });
+            ranges.setSelection(Math.min(1, options.size() - 1));
+        }
+        showDialog(new AlertDialog.Builder(this).setTitle(t("访客来源", "Forgalmi források"))
+            .setView(scroll).setPositiveButton(t("关闭", "Bezárás"), null));
     }
 
     private void updateRecords() {
