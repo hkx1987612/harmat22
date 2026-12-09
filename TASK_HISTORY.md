@@ -2,6 +2,18 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-09 - Mobile Inquiry Alerts Backend Enabled
+
+- Installed only the opt-in manager notice MU plugin with a verified release
+  and rollback record. Read-only preflight matched the actual website inquiry
+  cursor independently. Anonymous/foreign requests denied with no-store;
+  sales login, home, apartment search and a public detail page returned 200.
+- Current Android APK can enable the alerts without an update. Phone opt-in
+  and a real delivery are still pending. No test inquiry, app login changes,
+  GA4 publication, advertising, quotes or bookings were made.
+- Supermetrics GA4 connection was unauthenticated. The visitor-source report
+  remains staged; no estimated or synthetic data were published.
+
 ## 2026-12-09 - CRM Android 1.0.6 Autofill With Explicit Submit
 
 - Restored Android Autofill on official-origin account fields. The rendered

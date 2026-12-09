@@ -11,8 +11,8 @@ enabled. Until then the installed app uses the existing daily traffic view.
 ## Connection
 
 The application reads the existing authenticated `/sales/` HTML using jsoup,
-not a new CRM business-data API. The optional notification endpoint is staged
-separately under `server-config/mobile-notices`; it is not deployed.
+not a new CRM business-data API. The optional notification endpoint is
+maintained separately under `server-config/mobile-notices`.
 It displays only what the signed-in account's existing server-side object/role
 checks already return: overview/daily visits, enquiries, client files, sales
 deals and apartment inventory. The app has no business POST, edit, delete,
@@ -77,6 +77,11 @@ headers, misplaced empty widgets and empty placeholder tables fail closed.
   A network connection and an available CRM server are required.
 
 ## Optional Inquiry Alerts
+
+The official site now serves the opt-in notice endpoint. No app upgrade is
+necessary to turn it on from settings; allow the Android notification prompt.
+The production server is checked, but first real delivery must be confirmed on
+the opted-in phone.
 
 Only a signed-in sales manager may opt in. Android polls a dedicated endpoint
 on its periodic schedule (configured at 15 minutes; execution can be deferred).
