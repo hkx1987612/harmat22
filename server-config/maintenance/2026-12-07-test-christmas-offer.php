@@ -172,12 +172,17 @@ check(harmat_hco_inject($drift, $rows) === $drift, 'Missing anchor is safe');
 foreach ($codes as $code) {
     $row = $rows[$code];
     $ground = $code === 'A1-F-L2';
+    $current_price = ' Az aktuális vételár '.number_format($row['price'], 0, ',', ' ').' Ft.';
+    $outdoor = $ground ? '' : ' A lakáshoz 15,81 m²-es terasz / erkély kapcsolódik.';
+    $overview = '<section class="harmat-search-summary" data-harmat-property-search-summary="1"><h2>'.$code
+        .' lakás röviden</h2><p>Az '.$code.' lakás elérhető.'.$outdoor.$current_price.'</p></section>';
     $old_unit = $ground ? '1 575 828' : ($code === 'A1-1-L2' ? '1 237 722' : '1 257 730');
     $detail = '<html><head></head><body><section class="harmat-property-hero harmat-property-hero-current"><h1>'.$code
         .'</h1><dl class="harmat-property-hero-grid"><div class="highlight"><dt>Árinformáció</dt><dd>'
         .number_format($row['price'], 0, ',', ' ').' Ft</dd></div><div class=""><dt>Egységár</dt><dd>'.$old_unit
         .' Ft / m²</dd></div><div class=""><dt>Eladási terület</dt><dd>'.($ground ? '49,46' : '57,36')
-        .' m²</dd></div></dl><div class="harmat-property-hero-actions"><a href="#unaltered">Quote</a></div></section></body></html>';
+        .' m²</dd></div></dl><div class="harmat-property-hero-actions"><a href="#unaltered">Quote</a></div></section>'
+        .$overview.'<aside><p>Az '.$code.' lakás elérhető.'.$current_price.'</p></aside></body></html>';
     $addition = harmat_hco_detail($detail, $code, $row);
     check(substr_count($addition, 'id="harmat-christmas-detail"') === 1, 'Eligible details: '.$code);
     check(strpos($addition, 'hco-qa-style') === false && strpos($addition, 'hco-question-answer') === false,
@@ -187,7 +192,19 @@ foreach ($codes as $code) {
         && strpos($addition, '<a href="#unaltered">Quote</a>') !== false, 'Native cells and actions preserved');
     check(strpos($addition, 'data-hco-price="offer-unit"') !== false
         && (strpos($addition, '原价按室内面积') !== false) === $ground, 'Comparable unit prices and separate ground floor reference');
+    $expected_overview = str_replace(array($current_price, 'terasz / erkély kapcsolódik.'), array('', 'erkély tartozik.'), $overview);
+    check(str_contains($addition, $expected_overview), 'Promoted detail drops duplicate price and names confirmed balcony');
+    check(substr_count($addition, $current_price) === 1 && str_contains($addition, '<aside>'), 'Matching text outside the public overview untouched');
+    $unexpected_summary = str_replace($overview, str_replace($current_price,
+        ' Az aktuális vételár 1 Ft.', $overview), $detail);
+    check(str_contains(harmat_hco_detail($unexpected_summary, $code, $row), 'Az aktuális vételár 1 Ft.'), 'Refuse an unexpected summary price');
     check(harmat_hco_detail($addition, $code, $row) === $addition, 'Detail does not duplicate');
+    if ($ground) {
+        $relabeled = str_replace('<dt>Eladási terület</dt>', '<dt>Értékesítési terület</dt>', $detail);
+        $relabeled_offer = harmat_hco_detail($relabeled, $code, $row);
+        check(str_contains($relabeled_offer, 'data-hco-native-price class=""><dt>Értékesítési terület</dt><dd>49,46 m²</dd>'),
+            'Legacy ground floor number stays protected after a label-only change');
+    }
     check(harmat_hco_detail($detail, 'A2-F-L2', $row) === $detail, 'A2 detail untouched');
     check(harmat_hco_detail($detail, $code, array_replace($row, array('status'=>'reserved'))) === $detail, 'Reserved detail shows no promo');
     $drift = str_replace($old_unit, 'different', $detail);

@@ -69,7 +69,7 @@ function harmat_cu_registry(): array {
         'file' => '2026-11-27-harmat-epitkezes-hu', 'duration' => 168.9,
         'title' => array('hu' => 'Az építkezéstől a bemutatóteremig', 'zh' => '从施工现场到售楼部展厅'),
         'summary' => array(
-            'hu' => 'Helyszíni felvételek a falak, pillérek és födémek építéséről, majd egy rövid körkép a bemutatóterem burkolatmintáiról és fürdőszobai kiállítási darabjairól.',
+            'hu' => 'A videó a falak, pillérek és födémek építését mutatja be. A végén a bemutatóterem burkolatmintái és fürdőszobai mintadarabjai láthatók.',
             'zh' => '先看墙柱和楼板的施工实拍，再到售楼部展厅看饰面材料和卫浴样品。',
         ),
         'note' => array(

@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
 const {chromium} = require(path.join(process.env.USERPROFILE, '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
 const live = process.argv.includes('--live');
+const huDraft = process.argv.includes('--hu-draft');
 const out = path.join(root, 'outputs/2026-12-10-zh-copy-release');
 const backup = path.join(root, 'outputs/2026-12-10-zh-sales-copy-preview/backup');
 const locale = path.join(root, 'wp-mu-plugins/harmat-internal-language');
@@ -32,8 +33,53 @@ function staged(data, route) {
   const config = /(<script[^>]+id="harmat-internal-language-config"[^>]*>)([^<]+)(<\/script>)/;
   const bootstrap = /<script[^>]+id="harmat-internal-language-boot-js"[^>]*>/;
   assert.ok(config.test(data) && bootstrap.test(data), route);
+  if (huDraft) data = replayHungarianCopy(data, route);
   return data.replace(config, (_, a, json, b) => a + JSON.stringify({...JSON.parse(json), reviewedOffer: offer}) + b)
     .replace(bootstrap, opening => '<script src="https://harmat22.hu/wp-content/mu-plugins/harmat-internal-language/reviewed-copy.js"></script>' + opening);
+}
+
+function replayHungarianCopy(data, route) {
+  if (!route.startsWith('/property/') && !['/lakaskereso/', '/epitesi-naplo/'].includes(route)) return data;
+  const {JSDOM} = require(path.join(root, 'outputs/2026-10-17-chinese-switch/node_modules/jsdom'));
+  const view = new JSDOM(data);
+  try {
+    const doc = view.window.document;
+    const areas = {'Eladási terület': 'Értékesítési terület', 'Alapterület': 'Belső alapterület'};
+    const rename = (nodes, words) => nodes.forEach(node => {
+      const current = tidy(node.textContent);
+      if (Object.hasOwn(words, current)) node.textContent = words[current];
+    });
+    if (route.startsWith('/property/')) {
+      const grid = doc.querySelector('.harmat-property-hero-grid');
+      const balcony = ['/property/a1-1-l2/', '/property/a1-2-l2/'].includes(route);
+      rename(grid.querySelectorAll('dt'), balcony ? {...areas, 'Terasz / erkély': 'Erkély'} : areas);
+      rename(doc.querySelectorAll('.harmat-property-room-total > span'), {'Értékesített alapterület': 'Értékesítési terület'});
+      const overview = doc.querySelector('.harmat-search-summary p');
+      const value = Number(tidy(doc.querySelector('[data-hco-price="original-total"] dd')?.textContent || '').replace(/[^0-9]/g, ''));
+      if (overview && value) {
+        const duplicate = ' Az aktuális vételár ' + value.toLocaleString('hu-HU').replace(/\s/gu, ' ') + ' Ft.';
+        if (overview.textContent.endsWith(duplicate)) overview.textContent = overview.textContent.slice(0, -duplicate.length);
+        if (balcony) overview.textContent = overview.textContent.replace('15,81 m²-es terasz / erkély kapcsolódik.', '15,81 m²-es erkély tartozik.');
+      }
+    } else if (route === '/lakaskereso/') {
+      rename(doc.querySelectorAll('.hm-lakas-facts small'), areas);
+      rename(doc.querySelectorAll('article[data-query="a1-1-l2"] .hm-lakas-facts small, article[data-query="a1-2-l2"] .hm-lakas-facts small'), {'Terasz / kert': 'Erkély'});
+      rename(doc.querySelectorAll('.hm-lakas-range-field > span'), {'m² ár tartomány': 'Négyzetméterár (Ft/m²)'});
+    } else {
+      const old = 'Helyszíni felvételek a falak, pillérek és födémek építéséről, majd egy rövid körkép a bemutatóterem burkolatmintáiról és fürdőszobai kiállítási darabjairól.';
+      const replacement = 'A videó a falak, pillérek és födémek építését mutatja be. A végén a bemutatóterem burkolatmintái és fürdőszobai mintadarabjai láthatók.';
+      for (const node of doc.querySelectorAll('[data-hcu-hu]')) {
+        if (node.getAttribute('data-hcu-hu') !== old) continue;
+        node.setAttribute('data-hcu-hu', replacement);
+        node.textContent = replacement;
+      }
+      const title = 'A megtámasztott munkatér kialakítása';
+      for (const node of doc.querySelectorAll('main span, main figcaption')) {
+        if (node.childElementCount === 0 && node.textContent.trim() === title) node.textContent = 'A munkagödör megtámasztása';
+      }
+    }
+    return view.serialize();
+  } finally { view.window.close(); }
 }
 
 async function switchTo(page, language) {
@@ -64,6 +110,7 @@ async function health(page, route) {
     assert.equal(await card.getAttribute('data-price'), '70995750');
     assert.equal(await card.locator('.hm-lakas-price small').textContent(), '原含税总价 · 圣诞特惠见详情');
     assert.match(await card.innerText(), /一室一厅/);
+    if (huDraft) assert.match(tidy(await card.locator('.hm-lakas-facts').innerText()), /销售计价面积.*室内面积.*阳台面积/u);
     assert.equal(await page.locator('.hm-lakas-price small').filter({hasText: '圣诞特惠见详情'}).count(), 3);
     await page.locator('input[data-filter="query"]').fill('A1-1-L2');
     await card.waitFor({state: 'visible'});
@@ -80,7 +127,7 @@ async function health(page, route) {
     }
   } else if (route === '/epitesi-naplo/') {
     const text = tidy(await page.locator('body').innerText());
-    for (const phrase of ['地下室支模施工', '基坑支护及作业面布置', '楼板支模、楼板钢筋施工和楼板混凝土浇筑', '基础底板钢筋施工已完成40%']) {
+    for (const phrase of ['地下室支模施工', huDraft ? '基坑支护' : '基坑支护及作业面布置', '楼板支模、楼板钢筋施工和楼板混凝土浇筑', '基础底板钢筋施工已完成40%']) {
       assert.ok(text.includes(phrase), 'Journal missing: ' + phrase);
     }
     assert.doesNotMatch(text, /地下室层模板施工|设置支护作业空间/);
@@ -91,6 +138,24 @@ async function health(page, route) {
     assert.match(await page.locator('body').innerText(), /第一期：选择楼栋/);
   }
   return {route, overflow: over, pass: true};
+}
+
+async function checkHungarianCopy(page, route) {
+  if (!huDraft || (!['/lakaskereso/', '/epitesi-naplo/'].includes(route) && !route.startsWith('/property/'))) return;
+  await switchTo(page, 'hu');
+  if (route === '/lakaskereso/') {
+    const card = page.locator('article[data-query="a1-1-l2"]');
+    assert.match(tidy(await card.locator('.hm-lakas-facts').innerText()), /Értékesítési terület.*Belső alapterület.*Erkély/iu);
+    assert.equal(await page.locator('.hm-lakas-range-field > span').textContent(), 'Négyzetméterár (Ft/m²)');
+  } else if (route === '/epitesi-naplo/') {
+    const text = tidy(await page.locator('main').innerText());
+    assert.match(text, /A munkagödör megtámasztása/u);
+    assert.match(text, /fürdőszobai mintadarabjai/u);
+    assert.doesNotMatch(text, /A megtámasztott munkatér kialakítása|fürdőszobai kiállítási darabjairól/u);
+  } else {
+    assert.match(await page.locator('.harmat-property-hero-grid').innerText(), /Belső alapterület/iu);
+  }
+  await switchTo(page, 'zh-Hans');
 }
 
 async function main() {
@@ -116,13 +181,20 @@ async function main() {
       const page = await context.newPage();
       try {
         for (const route of paths) {
-          observations.push({mobile, ...await health(page, route)});
+          const result = await health(page, route);
+          await checkHungarianCopy(page, route);
+          observations.push({mobile, ...result});
           console.log(mobile ? '390px' : '1440px', route, 'PASS');
         }
         await health(page, '/property/a1-1-l2/');
         await switchTo(page, 'hu');
         const overview = page.locator('.harmat-search-summary p');
-        assert.match(await overview.innerText(), /Az aktuális vételár 70 995 750 Ft/);
+        const hungarian = await overview.innerText();
+        if (huDraft) {
+          assert.doesNotMatch(hungarian, /Az aktuális vételár|70 995 750 Ft/);
+          assert.match(hungarian, /15,81 m²-es erkély tartozik/);
+          assert.match(await page.locator('.harmat-property-hero-grid').innerText(), /Belső alapterület/iu);
+        } else assert.match(hungarian, /Az aktuális vételár 70 995 750 Ft/);
         await switchTo(page, 'zh-Hans');
         assert.doesNotMatch(await overview.innerText(), /当前售价|70 995 750/);
         await page.locator('.harmat-property-hero-actions a').filter({hasText: '索取报价'}).first().click();
@@ -140,6 +212,7 @@ async function main() {
     }
   } finally { await browser.close(); }
   fs.mkdirSync(out, {recursive: true});
-  fs.writeFileSync(path.join(out, live ? 'live-browser.json' : 'local-browser.json'), JSON.stringify(observations, null, 2));
+  const receipt = huDraft ? (live ? 'hu-live-browser.json' : 'hu-local-browser.json') : (live ? 'live-browser.json' : 'local-browser.json');
+  fs.writeFileSync(path.join(out, receipt), JSON.stringify(observations, null, 2));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

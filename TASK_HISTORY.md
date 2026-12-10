@@ -2,6 +2,17 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-10 - Hungarian Wording and Chinese Parity Released
+
+- Removed the duplicate regular-price sentence from the active Christmas
+  property overview; both authorized totals and all pricing data remain.
+- Clarified sale/interior areas, the two confirmed balconies, and Hungarian
+  journal wording. Synchronized the Chinese labels and journal captions.
+- Verified source backup, preserved all 124 search-card filter records and
+  passed 24 live page/viewport checks on 12 routes. No price, milestone,
+  media, PDF or form change and no inquiry submitted. Recovery:
+  `server-config/maintenance/2026-12-10-hungarian-copy.md`.
+
 ## 2026-12-10 - Reviewed Chinese Public Copy Released
 
 - Rescanned 145 public pages and released the approved Christmas, apartment

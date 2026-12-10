@@ -410,7 +410,7 @@ function hm_migrated_property_sample_detail_html($source_html, $floorplan_overri
             $html .= '<div class="harmat-property-room-row"><span>' . esc_html($row['code']) . '</span><strong>' . esc_html($row['name']) . '</strong><em>' . esc_html(hm_migrated_format_room_size($row['size'])) . '</em></div>';
         }
         if ($total_label !== '' && $total_size !== '') {
-            $safe_total_label = html_entity_decode('&Eacute;rt&eacute;kes&iacute;tett alapter&uuml;let', ENT_QUOTES, 'UTF-8');
+            $safe_total_label = 'Értékesítési terület';
             $html .= '<div class="harmat-property-room-total"><span>' . esc_html($safe_total_label) . '</span><strong>' . esc_html(hm_migrated_format_room_size($total_size)) . '</strong></div>';
         }
         $html .= '</div></div>';
@@ -457,17 +457,18 @@ function hm_migrated_property_hero_html($floorplan_override = '') {
     $floorplan_url = $floorplan_override !== '' ? $floorplan_override : get_post_meta($post_id, 'property_floorplan', true);
     list($status_label, $status_key) = hm_migrated_property_status_label($post_id);
     $unit_price = (!$price_hidden && $price > 0 && $sale_area > 0) ? round($price / $sale_area) : 0;
-    $outdoor_label = $is_ground_floor ? 'Kert / terasz' : 'Terasz / erkély';
+    $verified_balcony = in_array($title, array('A1-1-L2', 'A1-2-L2'), true);
+    $outdoor_label = $verified_balcony ? 'Erkély' : ($is_ground_floor ? 'Kert / terasz' : 'Terasz / erkély');
 
     $facts = array(
         array('Státusz', $status_label, 'status'),
         array('Árinformáció', (!$price_hidden && $price > 0) ? hm_migrated_format_huf($price) : 'Ár egyeztetés alapján', 'highlight'),
-        array('Eladási terület', $sale_area > 0 ? hm_migrated_format_square_meter($sale_area) : '', ''),
+        array('Értékesítési terület', $sale_area > 0 ? hm_migrated_format_square_meter($sale_area) : '', ''),
         array('Egységár', $unit_price > 0 ? hm_migrated_format_huf($unit_price) . ' / m²' : 'Értékesítési egyeztetés alapján', ''),
         array('Épület', $building, ''),
         array('Emelet', $floor, ''),
         array('Szoba', $rooms ? $rooms . ' szoba' : '', ''),
-        array('Alapterület', $area > 0 ? hm_migrated_format_square_meter($area) : '', ''),
+        array('Belső alapterület', $area > 0 ? hm_migrated_format_square_meter($area) : '', ''),
         array($outdoor_label, $outdoor > 0 ? hm_migrated_format_square_meter($outdoor) : '', ''),
     );
 

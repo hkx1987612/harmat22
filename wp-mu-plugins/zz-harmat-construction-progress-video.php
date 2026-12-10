@@ -65,7 +65,7 @@ function harmat_construction_gallery_groups(): array
                 array('date' => '2026-07-31', 'date_label' => '2026. július 31.', 'slug' => '2026-07-31-oldalfal-megerosites', 'caption' => 'Oldalfali megerősítés az A1 területén', 'alt' => 'Az A1 épület munkagödrének oldalfali megerősítése'),
                 array('date' => '2026-07-30', 'date_label' => '2026. július 30.', 'slug' => '2026-07-30-tomorites-a1', 'caption' => 'Tereprendezés és tömörítés az A1 épületnél', 'alt' => 'Úthenger dolgozik az A1 épület előkészített munkagödrében'),
                 array('date' => '2026-07-28', 'date_label' => '2026. július 28.', 'slug' => '2026-07-28-parhuzamos-foldmunka', 'caption' => 'Párhuzamos földmunka az A1 épületnél', 'alt' => 'Két munkagép végez földmunkát az A1 épület területén'),
-                array('date' => '2026-07-22', 'date_label' => '2026. július 22.', 'slug' => '2026-07-22-munkater-megtamasztasa', 'caption' => 'A megtámasztott munkatér kialakítása', 'alt' => 'Megtámasztott munkagödör a Harmat Lakópark építési területén'),
+                array('date' => '2026-07-22', 'date_label' => '2026. július 22.', 'slug' => '2026-07-22-munkater-megtamasztasa', 'caption' => 'A munkagödör megtámasztása', 'alt' => 'Megtámasztott munkagödör a Harmat Lakópark építési területén'),
                 array('date' => '2026-07-21', 'date_label' => '2026. július 21.', 'slug' => '2026-07-21-a1-munkaterulet', 'caption' => 'Az A1 épület munkaterületének kialakítása', 'alt' => 'Az A1 épület munkagödre és az oldalfali kialakítás részlete'),
             ),
         ),

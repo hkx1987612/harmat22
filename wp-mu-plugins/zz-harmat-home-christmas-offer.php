@@ -340,7 +340,13 @@ function harmat_hco_detail(string $html, string $code, array $row): string {
         $cell('highlight', 'Árinformáció', $money($row['price'])),
         $cell('', 'Egységár', $money($native_unit).' / m²'),
     );
-    if ($legacy) $old_cells[] = $cell('', 'Eladási terület', harmat_sai_format_area($native_area / 100));
+    if ($legacy) {
+        $formatted = harmat_sai_format_area($native_area / 100);
+        $area_cells = array($cell('', 'Értékesítési terület', $formatted), $cell('', 'Eladási terület', $formatted));
+        $matching = array_values(array_filter($area_cells, static fn($area_cell) => str_contains($facts, $area_cell)));
+        if (count($matching) !== 1) return $html;
+        $old_cells[] = $matching[0];
+    }
     foreach ($old_cells as $old) {
         if (substr_count($facts, $old) !== 1) return $html;
         $facts = str_replace($old, str_replace('<div ', '<div data-hco-native-price ', $old), $facts);
@@ -358,6 +364,18 @@ function harmat_hco_detail(string $html, string $code, array $row): string {
     }
     $section .= harmat_hco_terms().'</section>';
     $updated = substr_replace($html, $section.$facts, $pos, $end_pos - $pos);
+    // The promotion already displays both prices. Keep the matching overview factual but price-neutral.
+    $summary = '~(<section class="harmat-search-summary"[^>]*>\s*<h2[^>]*>[^<]*</h2>\s*<p>)(Az '
+        .preg_quote(esc_html($code), '~').' [^<]*)(</p>)~u';
+    $updated = preg_replace_callback($summary, static function ($match) use ($code, $money, $row) {
+        $copy = $match[2];
+        $duplicate = ' Az aktuális vételár '.esc_html($money($row['price'])).'.';
+        if (str_ends_with($copy, $duplicate)) $copy = substr($copy, 0, -strlen($duplicate));
+        if (in_array($code, HARMAT_HCO_CLICK_UNITS, true) && ($row['outdoor_hundredths'] ?? 0) === 1581) {
+            $copy = str_replace('15,81 m²-es terasz / erkély kapcsolódik.', '15,81 m²-es erkély tartozik.', $copy);
+        }
+        return $match[1].$copy.$match[3];
+    }, $updated, 1) ?? $updated;
     return str_replace('</head>', harmat_hco_resources().'</head>', $updated);
 }
 

@@ -55,6 +55,7 @@
       if (zh) changes[source] = zh;
     }
     if (doc.location.pathname === '/epitesi-naplo/') {
+      changes['A munkagödör megtámasztása'] = '基坑支护';
       for (const node of doc.querySelectorAll('[data-hcu-zh]')) {
         const zh = wording.get(node.getAttribute('data-hcu-zh'));
         if (zh) node.setAttribute('data-hcu-zh', zh);
@@ -113,7 +114,8 @@
 
     const common = {
       'Lakáskereső': '查找房源', 'LAKÁSKERESŐ': '查找房源',
-      'Eladási terület': '销售计价面积', 'Alapterület': '室内面积',
+      'Eladási terület': '销售计价面积', 'Értékesítési terület': '销售计价面积',
+      'Alapterület': '室内面积', 'Belső alapterület': '室内面积', 'Erkély': '阳台面积',
       'Szoba': '户型', 'Árinformáció': '房屋总价', 'Egységár': '每平方米单价',
       'Megnézem': '查看详情', 'Vissza a lakáskeresőhöz': '返回房源列表',
       'Helyiséglista': '空间明细', 'Helyiségek és méretek': '各空间及面积',
@@ -147,7 +149,8 @@
         }
       }
       const toolbar = doc.querySelector('.hm-lakas-toolbar');
-      exact(toolbar, 'label > span, .hm-lakas-range-field > span', {'Szoba': '房间数（含客厅）', 'Lakás száma': '房号', 'm² ár tartomány': '每平方米单价范围'});
+      exact(toolbar, 'label > span, .hm-lakas-range-field > span', {'Szoba': '房间数（含客厅）', 'Lakás száma': '房号',
+        'm² ár tartomány': '每平方米单价范围', 'Négyzetméterár (Ft/m²)': '每平方米单价范围'});
       for (const node of toolbar?.querySelectorAll('select[data-filter="rooms"] option[value]:not([value=""])') || []) {
         if (/^[1-5]$/u.test(node.value)) set(node, formatRoom(node.value));
       }
@@ -170,7 +173,7 @@
     const match = path.match(/^\/property\/(a[1-4]-(?:f|[1-4])-l\d+)\/$/u);
     if (match) {
       const code = match[1];
-      exact(doc, '.harmat-property-hero-grid dt, .harmat-property-hero-actions a, h2, h3', common);
+      exact(doc, '.harmat-property-hero-grid dt, .harmat-property-room-total > span, .harmat-property-hero-actions a, h2, h3', common);
       for (const pair of doc.querySelectorAll('.harmat-property-hero-grid > div')) {
         const label = pair.querySelector('dt'), value = pair.querySelector('dd');
         const native = simplify(value?.textContent);
@@ -185,7 +188,7 @@
       if (promo && activeOffer(code)) {
         const overview = doc.querySelector('.harmat-search-summary p');
         const native = simplify(overview?.textContent);
-        if (code === 'a1-1-l2' && /49,46 m².*15,81 m².*57,36 m².*70 995 750 Ft\.$/u.test(native)) {
+        if (code === 'a1-1-l2' && /49,46 m².*15,81 m².*57,36 m².*(?:elérhető|70 995 750 Ft)\.$/u.test(native)) {
           const facts = 'A1-1-L2 位于 A1 栋首层上一层（1. emelet），为一室一厅。室内面积 49.46 ㎡，另有 15.81 ㎡阳台，销售计价面积 57.36 ㎡。';
           set(overview, facts + '含税总价及特惠条件见上方价格区。', facts + '房屋总价见上方价格区。');
         }

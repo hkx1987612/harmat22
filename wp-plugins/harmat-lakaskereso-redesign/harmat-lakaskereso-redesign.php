@@ -58,11 +58,12 @@ add_action('wp_footer', function () {
 
 
 function harmat_lakas_redesign_cache_key() {
-    return 'harmat_lakas_redesign_markup_v16';
+    return 'harmat_lakas_redesign_markup_v17';
 }
 
 function harmat_lakas_redesign_clear_cache() {
     delete_transient(harmat_lakas_redesign_cache_key());
+    delete_transient('harmat_lakas_redesign_markup_v16');
     delete_transient('harmat_lakas_redesign_markup_v15');
     delete_transient('harmat_lakas_redesign_markup_v14');
     delete_transient('harmat_lakas_redesign_markup_v13');
@@ -241,6 +242,10 @@ function harmat_lakas_redesign_unique($items, $key) {
     return array_values($values);
 }
 
+function harmat_lakas_redesign_outdoor_label($title) {
+    return in_array($title, array('A1-1-L2', 'A1-2-L2'), true) ? 'Erkély' : 'Terasz / kert';
+}
+
 function harmat_lakas_redesign_card_markup($item, $index = 0) {
     $status = isset($item['status']) ? (string) $item['status'] : 'current';
     $title = isset($item['title']) ? (string) $item['title'] : '';
@@ -283,9 +288,9 @@ function harmat_lakas_redesign_card_markup($item, $index = 0) {
                 <div><small>Épület</small><strong><?php echo esc_html($building ?: '-'); ?></strong></div>
                 <div><small>Emelet</small><strong><?php echo esc_html($floor ?: '-'); ?></strong></div>
                 <div><small>Szoba</small><strong><?php echo esc_html($rooms_value ?: '-'); ?></strong></div>
-                <div><small>Eladási terület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($area)); ?></strong></div>
-                <div><small>Alapterület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($net)); ?></strong></div>
-                <div><small>Terasz / kert</small><strong><?php echo esc_html(harmat_lakas_redesign_area($terrace)); ?></strong></div>
+                <div><small>Értékesítési terület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($area)); ?></strong></div>
+                <div><small>Belső alapterület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($net)); ?></strong></div>
+                <div><small><?php echo esc_html(harmat_lakas_redesign_outdoor_label($title)); ?></small><strong><?php echo esc_html(harmat_lakas_redesign_area($terrace)); ?></strong></div>
             </div>
             <div class="hm-lakas-actions">
                 <a href="<?php echo esc_url($url); ?>">Megnézem</a>
@@ -452,7 +457,7 @@ function harmat_lakas_redesign_render() {
                 </select>
             </label>
             <div class="hm-lakas-range-field" data-sqm-range>
-                <span>m² ár tartomány</span>
+                <span>Négyzetméterár (Ft/m²)</span>
                 <div class="hm-lakas-range-box">
                     <strong data-sqm-summary>Mind</strong>
                     <div class="hm-lakas-range-slider" data-range-slider>
@@ -518,9 +523,9 @@ function harmat_lakas_redesign_render() {
                             <div><small>Épület</small><strong><?php echo esc_html($building ?: '-'); ?></strong></div>
                             <div><small>Emelet</small><strong><?php echo esc_html($floor ?: '-'); ?></strong></div>
                             <div><small>Szoba</small><strong><?php echo esc_html($rooms_value ?: '-'); ?></strong></div>
-                            <div><small>Eladási terület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($area)); ?></strong></div>
-                            <div><small>Alapterület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($net)); ?></strong></div>
-                            <div><small>Terasz / kert</small><strong><?php echo esc_html(harmat_lakas_redesign_area($terrace)); ?></strong></div>
+                            <div><small>Értékesítési terület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($area)); ?></strong></div>
+                            <div><small>Belső alapterület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($net)); ?></strong></div>
+                            <div><small><?php echo esc_html(harmat_lakas_redesign_outdoor_label($title)); ?></small><strong><?php echo esc_html(harmat_lakas_redesign_area($terrace)); ?></strong></div>
                         </div>
                         <div class="hm-lakas-actions">
                             <a href="<?php echo esc_url($url); ?>">Megnézem</a>
