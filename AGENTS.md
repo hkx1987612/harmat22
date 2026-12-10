@@ -26,6 +26,7 @@ Use ASCII in internal notes when possible. Public Hungarian website text must ke
 - Do not invent public prices. If price is hidden, use the public-site equivalent of "Ar egyeztetes alapjan".
 - Sales, agent, client, and WordPress backend login flows must remain separate.
 - Public Hungarian text must not contain Chinese, English placeholders, mojibake, or template leftovers.
+- For every public website content change, review the corresponding Chinese view. Update its copy, labels, links, or media captions in the same change if needed; do not assume the runtime translates newly written Hungarian text. Treat HU/ZH consistency as a release gate. If no Chinese update is needed, record what was checked and why.
 
 ## Sensitive Areas
 
@@ -52,6 +53,7 @@ For public-facing changes, check:
 - Cookie banner and privacy links
 - No horizontal scrolling or broken layout on mobile
 - No obvious cache showing stale UI
+- Check the affected content in Hungarian and Chinese on desktop and mobile before release, then repeat against the live pages. Confirm both languages agree on facts, dates, terms, units and status; verify language switching and spot untranslated or stale copy.
 
 ## Deployment Notes
 
