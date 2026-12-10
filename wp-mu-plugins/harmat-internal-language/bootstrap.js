@@ -207,8 +207,11 @@
             if (!response.ok) throw new Error('Local dictionary unavailable');
             return response.json();
           });
-        const dictionary = await loading;
+        let dictionary = await loading;
         if (!translator) {
+          if (window.HarmatReviewedChineseCopy) {
+            dictionary = window.HarmatReviewedChineseCopy.revise(dictionary, document, config.reviewedOffer || {prices: {}, end: 0});
+          }
           translator = window.HarmatInternalLanguage.create(document, dictionary, {
             enabled: true,
             translateDynamic: window.HarmatLanguagePatterns && window.HarmatLanguagePatterns.translate

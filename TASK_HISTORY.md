@@ -2,6 +2,18 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-10 - Reviewed Chinese Public Copy Released
+
+- Rescanned 145 public pages and released the approved Christmas, apartment
+  search and property copy, plus reviewed journal and other public wording.
+- Updated Chinese price labels, area terminology, layout and the inclusive
+  December 31 reservation deadline. Clarified journal construction terms
+  without altering the underlying dates, milestones, or media.
+- Verified private source backup and rollback. Live Chromium at 1440 and
+  390 px passed 12 routes per viewport. The native blank quote opened/closed
+  without sending; original prices, payment, PDFs, SEO, and form contracts
+  were preserved. Recovery: `server-config/maintenance/2026-12-10-reviewed-chinese-copy.md`.
+
 ## 2026-12-09 - Mobile Inquiry Alerts Backend Enabled
 
 - Installed only the opt-in manager notice MU plugin with a verified release

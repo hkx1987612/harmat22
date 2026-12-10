@@ -152,7 +152,8 @@ function h22_case($label, $changes, $expected) {
             h22_check($GLOBALS['h22_enqueues'] === array(), $label . ': no denied assets');
             h22_check($controls === '', $label . ': no denied controls/config');
         } else {
-            h22_check(count($GLOBALS['h22_enqueues']) === 4, $label . ': four pinned assets');
+            $reviewed = isset(harmat_internal_language_assets()['reviewed-copy.js']);
+            h22_check(count($GLOBALS['h22_enqueues']) === ($reviewed ? 5 : 4), $label . ': all pinned assets');
             h22_check(strpos($controls, 'id="harmat-internal-language"') !== false,
                 $label . ': preview controls present');
         }
