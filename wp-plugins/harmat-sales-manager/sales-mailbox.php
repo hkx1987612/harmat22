@@ -6,6 +6,7 @@ namespace Harmat\SalesMailbox;
 defined('ABSPATH') || exit;
 require_once __DIR__.'/sales-mailbox-transport.php';
 require_once __DIR__.'/mailbox-translation.php';
+require_once __DIR__.'/mailbox-web.php';
 
 final class Gateway {
     public function __construct(
@@ -94,6 +95,9 @@ final class Portal {
             self::preview($method, $account);
             return false;
         }
+        if (array_key_exists('mail_index', $_GET)) {
+            MailboxWeb::indexResponse($account, $method);
+        }
         if ($account === 'julia' && $method !== 'GET' && $method !== 'HEAD') {
             header('Allow: GET, HEAD');
             status_header(405);
@@ -138,9 +142,6 @@ final class Portal {
         $account = $_GET['account'] ?? 'sales';
         if ($account !== 'sales' && $account !== 'julia') return;
         if ($account === 'julia' && !in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true)) return;
-        echo '<nav class="harmat-sales-nav" aria-label="'.$tr('邮箱','Postafiókok').'">'
-            .'<a href="'.esc_url(self::url()).'"'.($account==='sales' ? ' aria-current="page"' : '').'>'.$tr('销售邮箱','Értékesítési levelezés').'</a>'
-            .'<a href="'.esc_url(self::url(['account'=>'julia'])).'"'.($account==='julia' ? ' aria-current="page"' : '').'>'.$tr('Júlia 邮箱（只读）','Júlia postafiókja (csak olvasás)').'</a></nav>';
         if ($account === 'julia') {
             require_once __DIR__.'/julia-mailbox.php';
             JuliaMailbox::render($tr, $lang);
@@ -157,49 +158,51 @@ final class Portal {
             'denied'=>['发送请求已失效。','A küldési kérelem érvénytelen.'],
             'repeated'=>['发送请求已处理或正在处理，请勿重复提交。','A küldési kérelem feldolgozás alatt áll vagy már lezárult.'],
         ];
-        echo '<section class="harmat-sales-panel"><div class="harmat-sales-panel-head"><h2>'.$tr('销售邮箱','Értékesítési levelezés').'</h2><span>'.esc_html(EncryptedMailbox::ADDRESS).'</span></div>';
+        MailboxWeb::open('sales', $folder, EncryptedMailbox::ADDRESS, $tr);
         if (isset($messages[$status])) echo '<p role="status">'.$tr(...$messages[$status]).'</p>';
         $transport = EncryptedMailbox::configured();
-        if (!$transport) { echo '<p>'.$tr('邮箱尚未连接。','A postafiók nincs csatlakoztatva.').'</p></section>'; return; }
-        echo '<div class="harmat-sales-nav"><a href="'.esc_url(self::url()).'"'.($folder==='inbox' ? ' aria-current="page"' : '').'>'.$tr('收件箱','Beérkezett').'</a>'
-            .'<a href="'.esc_url(self::url(['folder'=>'sent'])).'"'.($folder==='sent' ? ' aria-current="page"' : '').'>'.$tr('已发送','Elküldött').'</a>'
-            .'<a href="'.esc_url(self::url(['compose'=>'1'])).'">'.$tr('写邮件','Új üzenet').'</a></div>';
+        if (!$transport) { echo '<p>'.$tr('邮箱尚未连接。','A postafiók nincs csatlakoztatva.').'</p>'; MailboxWeb::close(); return; }
         $compose = ($_GET['compose'] ?? '') === '1';
         $reply = ($_GET['reply'] ?? '') === '1' && $folder === 'inbox';
         if ($compose) self::form($tr);
         try {
             [, $data] = self::managerGateway($transport)->read($folder, $uid);
         } catch (\Throwable $e) {
-            echo '<p>'.$tr('暂时无法读取邮箱。','A postafiók jelenleg nem olvasható.').'</p></section>';
+            echo '<p>'.$tr('暂时无法读取邮箱。','A postafiók jelenleg nem olvasható.').'</p>';
+            MailboxWeb::close();
             return;
         }
-        echo '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px;overflow-wrap:anywhere"><div>';
+        echo '<div data-hmb-split><div class="hmb-list">';
         if (!$data['rows']) echo '<p>'.$tr('没有邮件。','Nincs levél.').'</p>';
         foreach ($data['rows'] as $row) {
             $link = self::url(['folder'=>$folder,'mail_uid'=>$row['uid']]);
-            echo '<p><a href="'.esc_url($link).'">'.($row['subject'] !== '' ? esc_html($row['subject']) : $tr('无主题','(Nincs tárgy)')).'</a><br><small>'.esc_html(($folder==='inbox' ? $row['from'] : $row['to']).' · '.$row['date']).'</small></p>';
+            MailboxWeb::row($row, $link, $folder, $uid===$row['uid'], $tr);
         }
-        echo '</div><div>';
+        echo '</div><div class="hmb-reader">';
         $mail = $data['message'];
         if ($mail) {
             echo '<article><h3>'.esc_html($mail['subject']).'</h3><p>'.esc_html($mail['from'].' · '.$mail['date']).'</p>';
-            MailboxAttachments::render($mail['attachments'] ?? [], 'sales', $folder, (string)$uid, 1, $tr);
             if (is_string($mail['body']) && trim($mail['body']) !== '') MailboxTranslation::render($lang, $tr);
             echo '<p data-mail-original style="white-space:pre-wrap;overflow-wrap:anywhere">'
-                .($mail['body']===null ? $tr('此邮件无可显示的纯文本。','A levélnek nincs megjeleníthető egyszerű szövege.') : esc_html($mail['body'])).'</p></article>';
+                .($mail['body']===null ? $tr('此邮件无可显示的纯文本。','A levélnek nincs megjeleníthető egyszerű szövege.') : esc_html($mail['body'])).'</p>';
+            MailboxAttachments::render($mail['attachments'] ?? [], 'sales', $folder, (string)$uid, 1, $tr);
+            echo '</article>';
             if ($folder==='inbox' && $mail['reply_to'] !== '') {
                 if ($reply) self::form($tr, $mail);
-                else echo '<a href="'.esc_url(self::url(['mail_uid'=>$uid,'reply'=>'1'])).'">'.$tr('回复','Válasz').'</a>';
+                else echo '<a class="hmb-reply" href="'.esc_url(self::url(['mail_uid'=>$uid,'reply'=>'1'])).'">'.$tr('回复','Válasz').'</a>';
             }
+        } else {
+            echo '<p class="hmb-empty">'.$tr('未选中邮件','Nincs kiválasztott levél').'</p>';
         }
-        echo '</div></div></section>';
+        echo '</div></div>';
+        MailboxWeb::close();
     }
 
     private static function form(callable $tr, array $reply = []): void {
         $token = bin2hex(random_bytes(16));
         $from = $tr('发件人','Feladó');
         $subject = $reply ? 'Re: '.preg_replace('/^Re:\s*/i', '', $reply['subject']) : '';
-        echo '<form method="post" action="'.esc_url(self::url()).'" style="display:grid;max-width:640px;gap:8px;margin:12px 0">';
+        echo '<form class="hmb-compose" method="post" action="'.esc_url(self::url()).'" style="display:grid;max-width:640px;gap:8px;margin:12px 0">';
         echo '<p>'.$from.'：'.esc_html(EncryptedMailbox::ADDRESS).'</p>';
         echo '<input type="hidden" name="mail_token" value="'.esc_attr($token).'"><input type="hidden" name="mail_nonce" value="'.esc_attr(wp_create_nonce('harmat-mail-send:'.$token)).'">';
         echo '<input type="hidden" name="mail_reply" value="'.esc_attr((string)($reply['uid'] ?? 0)).'">';

@@ -100,8 +100,14 @@ final class MailboxAttachments {
             status_header(404);
             return;
         }
+        // Binary previews leave the portal's HTML response buffer before sending bytes.
+        while (ob_get_level() > 0) {
+            $buffer = ob_get_status();
+            if (!(($buffer['flags'] ?? 0) & PHP_OUTPUT_HANDLER_REMOVABLE) || !ob_end_clean()) break;
+        }
         header('Content-Type: '.$type, true);
         header('Content-Disposition: inline; filename="mail-attachment.'.self::TYPES[$type].'"', true);
+        header('Content-Length: '.(string)strlen($bytes), true);
         header('X-Content-Type-Options: nosniff', true);
         header('Cross-Origin-Resource-Policy: same-origin', true);
         header("Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'", true);

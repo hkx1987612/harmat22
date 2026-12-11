@@ -2,6 +2,16 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-11 - Web-only CRM mailbox layout and search
+
+- Released the approved sidebar/list/reader layout and separate sender, subject
+  and Budapest date searches. Search reads at most 300 recent headers from the
+  selected folder, manager-only. Julia read-only and sales compose preserved.
+- Existing local translation is above the body. Fixed HTTP attachment streaming
+  without changing file-type checks or permissions. Verified signed-in ZH/HU
+  desktop/mobile widths, actual image/PDF previews, and unchanged forwarding.
+  No live mail was sent. See `server-config/maintenance/2026-12-11-mailbox-web.md`.
+
 ## 2026-12-11 - Android 1.0.9 private in-app updates
 
 - Added Check for updates to signed-in Android settings. The private CRM

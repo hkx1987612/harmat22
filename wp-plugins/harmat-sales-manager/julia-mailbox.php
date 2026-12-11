@@ -23,7 +23,7 @@ final class JuliaMailbox {
             [0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','w']], $pipes);
         if (!is_resource($process)) return null;
         // The helper has its own wall-clock deadline; keep a hard output cap as well.
-        $limit = $part === '' ? 524288 : MailboxAttachments::MAX_BYTES + 64;
+        $limit = $part === '--index' ? 2097152 : ($part === '' ? 524288 : MailboxAttachments::MAX_BYTES + 64);
         $output = stream_get_contents($pipes[1], $limit);
         fclose($pipes[1]);
         if ($output === false || strlen($output) >= $limit) proc_terminate($process);
@@ -36,6 +36,14 @@ final class JuliaMailbox {
         if ($json === null) return null;
         $data = json_decode($json, true);
         return is_array($data) && isset($data['rows']) ? $data : null;
+    }
+
+    public static function searchHeaders(string $folder): ?array {
+        if (!Portal::allowed() || !in_array($folder, ['inbox','sent'], true)) return null;
+        $json = self::run($folder, '', 1, '--index');
+        if ($json === null) return null;
+        $data = json_decode($json, true);
+        return is_array($data['rows'] ?? null) ? ['rows'=>$data['rows'], 'limited'=>!empty($data['has_next'])] : null;
     }
 
     public static function preview(string $folder, string $ref, int $page, string $part): ?array {
@@ -53,21 +61,15 @@ final class JuliaMailbox {
         $ref = $_GET['mail_ref'] ?? '';
         if (!is_string($ref) || !preg_match('/^[a-f0-9]{64}$/D', $ref)) $ref = '';
         $page = filter_var($_GET['mail_page'] ?? 1, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>400]]) ?: 1;
-        echo '<section class="harmat-sales-panel"><div class="harmat-sales-panel-head"><h2>'
-            .$tr('Júlia 邮箱（只读）','Júlia postafiókja (csak olvasás)')
-            .'</h2><span>julia@harmat22.hu</span></div>';
-        echo '<div class="harmat-sales-nav"><a href="'.esc_url(self::url()).'"'.($folder==='inbox' ? ' aria-current="page"' : '').'>'.$tr('收件箱','Beérkezett').'</a>'
-            .'<a href="'.esc_url(self::url(['folder'=>'sent'])).'"'.($folder==='sent' ? ' aria-current="page"' : '').'>'.$tr('已发送','Elküldött').'</a></div>';
+        MailboxWeb::open('julia', $folder, 'julia@harmat22.hu', $tr);
         $data = self::read($folder, $ref, $page);
-        if ($data === null) { echo '<p role="status">'.$tr('暂时无法读取邮箱。','A postafiók jelenleg nem olvasható.').'</p></section>'; return; }
+        if ($data === null) { echo '<p role="status">'.$tr('暂时无法读取邮箱。','A postafiók jelenleg nem olvasható.').'</p>'; MailboxWeb::close(); return; }
         $base = ['folder'=>$folder];
-        echo '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px;overflow-wrap:anywhere"><div>';
+        echo '<div data-hmb-split><div class="hmb-list">';
         if (!$data['rows']) echo '<p>'.$tr('没有邮件。','Nincs levél.').'</p>';
         foreach ($data['rows'] as $row) {
             $link = self::url($base+['mail_page'=>$page,'mail_ref'=>$row['ref']]);
-            echo '<p><a href="'.esc_url($link).'"'.($ref===$row['ref'] ? ' aria-current="page"' : '').'>'
-                .($row['subject'] !== '' ? esc_html($row['subject']) : $tr('无主题','(Nincs tárgy)')).'</a><br><small>'
-                .esc_html(($folder==='inbox' ? $row['from'] : $row['to']).' · '.$row['date']).'</small></p>';
+            MailboxWeb::row($row, $link, $folder, $ref===$row['ref'], $tr);
         }
         if ($page > 1 || $data['has_next']) {
             echo '<div class="harmat-sales-nav">';
@@ -75,20 +77,23 @@ final class JuliaMailbox {
             if ($data['has_next']) echo '<a href="'.esc_url(self::url($base+['mail_page'=>$page+1])).'">'.$tr('下一页','Következő oldal').'</a>';
             echo '</div>';
         }
-        echo '</div><div>';
+        echo '</div><div class="hmb-reader">';
         if ($data['message']) {
             $mail = $data['message'];
             echo '<article><h3>'.($mail['subject'] !== '' ? esc_html($mail['subject']) : $tr('无主题','(Nincs tárgy)')).'</h3><p>'
                 .esc_html($mail['from'].' → '.$mail['to'].' · '.$mail['date']).'</p>';
-            MailboxAttachments::render($mail['attachments'] ?? [], 'julia', $folder, $ref, $page, $tr);
             if (is_string($mail['body']) && trim($mail['body']) !== '') MailboxTranslation::render($lang, $tr);
             echo '<p data-mail-original style="white-space:pre-wrap;overflow-wrap:anywhere">'
                 .($mail['body']===null ? $tr('这封邮件没有可显示的正文，或超出查看大小。','Nincs megjeleníthető üzenetszöveg, vagy a levél túl nagy.') : esc_html($mail['body'])).'</p>';
             if ($mail['truncated']) echo '<p>'.$tr('正文过长，仅显示部分。','Az üzenet hosszúsága miatt csak az eleje látható.').'</p>';
+            MailboxAttachments::render($mail['attachments'] ?? [], 'julia', $folder, $ref, $page, $tr);
             echo '</article>';
         } elseif ($ref !== '') {
             echo '<p role="status">'.$tr('这封邮件不在当前页，请刷新列表后再查看。','A levél nincs ezen az oldalon. Frissítse a listát.') .'</p>';
+        } else {
+            echo '<p class="hmb-empty">'.$tr('未选中邮件','Nincs kiválasztott levél').'</p>';
         }
-        echo '</div></div></section>';
+        echo '</div></div>';
+        MailboxWeb::close();
     }
 }

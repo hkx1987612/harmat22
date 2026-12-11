@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 
 ROOT = "/home/harmath2/mail/harmat22.hu/julia"
 PAGE_SIZE = 30
+INDEX_LIMIT = 300
 MAX_FILES = 12000
 MAX_HEADER = 65536
 MAX_MAIL = 12 * 1024 * 1024
@@ -159,13 +160,15 @@ def preview_parts(message):
     return parts
 
 
-def scan(folder, ref, page, root=ROOT, attachment=""):
+def scan(folder, ref, page, root=ROOT, attachment="", headers_only=False):
     if folder not in ("inbox", "sent") or not 1 <= page <= 400:
         raise ValueError("invalid view")
     if ref and not re.fullmatch(r"[a-f0-9]{64}", ref):
         raise ValueError("invalid reference")
     if attachment and (not ref or not re.fullmatch(r"[1-9][0-9]?(?:\.[1-9][0-9]?){0,7}", attachment)):
         raise ValueError("invalid attachment")
+    if headers_only and (ref or page != 1 or attachment):
+        raise ValueError("invalid header index")
     with ExitStack() as stack:
         root_fd = directory(stack, root)
         if folder == "sent":
@@ -175,10 +178,11 @@ def scan(folder, ref, page, root=ROOT, attachment=""):
         seen = [0]
         dirs = [(sub, directory(stack, sub, base_fd)) for sub in ("cur", "new")]
         entries = (item for sub, fd in dirs for item in candidates(os.path.join(base, sub), fd, seen))
-        limit = page * PAGE_SIZE
+        limit = INDEX_LIMIT if headers_only else page * PAGE_SIZE
         latest = heapq.nlargest(limit + 1, entries)
         result = {"rows": [], "message": None, "has_next": len(latest) > limit}
-        for _, name, fd in latest[limit - PAGE_SIZE:limit]:
+        start = 0 if headers_only else limit - PAGE_SIZE
+        for position, (_, name, fd) in enumerate(latest[start:limit], start=start):
             key = hashlib.sha256(os.fsencode(name.split(":2,", 1)[0])).hexdigest()
             if attachment and key != ref:
                 continue
@@ -187,6 +191,8 @@ def scan(folder, ref, page, root=ROOT, attachment=""):
                     header = read_header(stream)
                     row = {"ref": key, "subject": field(header, "Subject"), "from": field(header, "From"),
                            "to": field(header, "To"), "date": field(header, "Date")}
+                    if headers_only:
+                        row["page"] = position // PAGE_SIZE + 1
                     result["rows"].append(row)
                     if key == ref:
                         parts = {}
@@ -219,14 +225,20 @@ if __name__ == "__main__":
     if len(sys.argv) not in (4, 5):
         sys.exit(1)
     try:
-        attachment = sys.argv[4] if len(sys.argv) == 5 else ""
-        result = scan(sys.argv[1], sys.argv[2], int(sys.argv[3]), attachment=attachment)
+        option = sys.argv[4] if len(sys.argv) == 5 else ""
+        headers_only = option == "--index"
+        attachment = "" if headers_only else option
+        result = scan(sys.argv[1], sys.argv[2], int(sys.argv[3]), attachment=attachment,
+                      headers_only=headers_only)
         if attachment:
             if result is None:
                 sys.exit(1)
             mime, data = result
             sys.stdout.buffer.write(mime.encode("ascii") + b"\n" + data)
         else:
-            sys.stdout.write(json.dumps(result, ensure_ascii=True))
+            if headers_only:
+                sys.stdout.buffer.write(json.dumps(result, ensure_ascii=False).encode("utf-8", "replace"))
+            else:
+                sys.stdout.write(json.dumps(result, ensure_ascii=True))
     except Exception:
         sys.exit(1)

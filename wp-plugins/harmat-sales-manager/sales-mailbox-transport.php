@@ -86,6 +86,18 @@ final class EncryptedMailbox implements Transport {
         });
     }
 
+    public function searchHeaders(string $folder): array {
+        return $this->inFolder($folder, static function ($link): array {
+            $count = imap_num_msg($link);
+            if ($count === false) throw new \RuntimeException('message count unavailable');
+            if ($count === 0) return ['rows'=>[], 'limited'=>false];
+            $limit = MailboxWeb::INDEX_LIMIT;
+            $rows = @imap_fetch_overview($link, max(1, $count - $limit + 1).':'.$count);
+            if ($rows === false) throw new \RuntimeException('message list unavailable');
+            return ['rows'=>array_map([self::class,'summary'], array_reverse($rows)), 'limited'=>$count > $limit];
+        });
+    }
+
     private static function plainPart(object $part, string $subtype, string $index = '1', int $depth = 0): ?array {
         if ($depth > 8 || strtoupper((string)($part->disposition ?? '')) === 'ATTACHMENT') return null;
         if ((int)($part->type ?? -1) === 0 && strtoupper((string)($part->subtype ?? '')) === $subtype) {
