@@ -2,6 +2,17 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-11 - Web CRM mail translation
+
+- Added user-initiated on-device text translation in both manager mailboxes,
+  with HU/ZH/EN selectors and an original/translation toggle. HTML-only Sales
+  mail is reduced to escaped visible text, without loading remote content.
+- Verified real HU to ZH and ZH to HU with synthetic messages; repinned the
+  staff/guest gates and read-only Julia/sales compose in production. Old Chrome
+  136 preserves the original and shows the compatibility notice.
+- No Android update, attachment changes, outbound email, or forwarding edits.
+  Rollback: `server-config/maintenance/2026-12-11-mailbox-translation.md`.
+
 ## 2026-12-11 - Manager-only Android mailboxes (1.0.7-test)
 
 - Added the overview mailbox entry using the existing server authorization:

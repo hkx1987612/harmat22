@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Harmat\SalesMailbox;
 
 defined('ABSPATH') || exit;
+require_once __DIR__.'/mailbox-translation.php';
 
 final class JuliaMailbox {
     private static function url(array $query = []): string {
@@ -29,7 +30,7 @@ final class JuliaMailbox {
         return is_array($data) && isset($data['rows']) ? $data : null;
     }
 
-    public static function render(callable $tr): void {
+    public static function render(callable $tr, string $lang = 'zh'): void {
         if (!Portal::allowed() || !in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true)) return;
         $folder = ($_GET['folder'] ?? '') === 'sent' ? 'sent' : 'inbox';
         $ref = $_GET['mail_ref'] ?? '';
@@ -61,7 +62,9 @@ final class JuliaMailbox {
         if ($data['message']) {
             $mail = $data['message'];
             echo '<article><h3>'.($mail['subject'] !== '' ? esc_html($mail['subject']) : $tr('无主题','(Nincs tárgy)')).'</h3><p>'
-                .esc_html($mail['from'].' → '.$mail['to'].' · '.$mail['date']).'</p><p style="white-space:pre-wrap">'
+                .esc_html($mail['from'].' → '.$mail['to'].' · '.$mail['date']).'</p>';
+            if (is_string($mail['body']) && trim($mail['body']) !== '') MailboxTranslation::render($lang, $tr);
+            echo '<p data-mail-original style="white-space:pre-wrap;overflow-wrap:anywhere">'
                 .($mail['body']===null ? $tr('这封邮件没有可显示的正文，或超出查看大小。','Nincs megjeleníthető üzenetszöveg, vagy a levél túl nagy.') : esc_html($mail['body'])).'</p>';
             if ($mail['truncated']) echo '<p>'.$tr('正文过长，仅显示部分。','Az üzenet hosszúsága miatt csak az eleje látható.').'</p>';
             echo '</article>';

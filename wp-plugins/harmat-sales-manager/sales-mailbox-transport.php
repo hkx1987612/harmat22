@@ -85,15 +85,15 @@ final class EncryptedMailbox implements Transport {
         });
     }
 
-    private static function plainPart(object $part, string $index = '1', int $depth = 0): ?array {
+    private static function plainPart(object $part, string $subtype, string $index = '1', int $depth = 0): ?array {
         if ($depth > 8 || strtoupper((string)($part->disposition ?? '')) === 'ATTACHMENT') return null;
-        if ((int)($part->type ?? -1) === 0 && strtoupper((string)($part->subtype ?? '')) === 'PLAIN') {
+        if ((int)($part->type ?? -1) === 0 && strtoupper((string)($part->subtype ?? '')) === $subtype) {
             return [(object)$part, $index];
         }
         if ((int)($part->type ?? -1) !== 1) return null;
         foreach (array_slice((array)($part->parts ?? []), 0, 50) as $j => $child) {
             $next = $depth === 0 ? (string)($j + 1) : $index.'.'.($j + 1);
-            $candidate = self::plainPart($child, $next, $depth + 1);
+            $candidate = self::plainPart($child, $subtype, $next, $depth + 1);
             if ($candidate !== null) return $candidate;
         }
         return null;
@@ -101,7 +101,7 @@ final class EncryptedMailbox implements Transport {
 
     private static function plainText($link, int $uid): ?string {
         $tree = @imap_fetchstructure($link, $uid, FT_UID);
-        $found = $tree ? self::plainPart($tree) : null;
+        $found = $tree ? (self::plainPart($tree, 'PLAIN') ?? self::plainPart($tree, 'HTML')) : null;
         if ($found === null) return null;
         [$part, $section] = $found;
         if (!isset($part->bytes) || $part->bytes > self::BODY_LIMIT) return null;
@@ -119,7 +119,14 @@ final class EncryptedMailbox implements Transport {
             }
         }
         $text = @iconv($charset, 'UTF-8//IGNORE', $decoded);
-        return is_string($text) ? str_replace("\0", '', $text) : null;
+        if (!is_string($text)) return null;
+        $text = str_replace("\0", '', $text);
+        return strtoupper((string)($part->subtype ?? '')) === 'HTML' ? self::htmlText($text) : $text;
+    }
+
+    private static function htmlText(string $html): string {
+        $html = preg_replace('~</?(?:br|p|div|li|tr|h[1-6])\b[^>]*>~i', "\n", $html) ?? '';
+        return trim(html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     private static function replyAddress(string $from): string {

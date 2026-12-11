@@ -5,6 +5,7 @@ namespace Harmat\SalesMailbox;
 
 defined('ABSPATH') || exit;
 require_once __DIR__.'/sales-mailbox-transport.php';
+require_once __DIR__.'/mailbox-translation.php';
 
 final class Gateway {
     public function __construct(
@@ -116,7 +117,7 @@ final class Portal {
             .'<a href="'.esc_url(self::url(['account'=>'julia'])).'"'.($account==='julia' ? ' aria-current="page"' : '').'>'.$tr('Júlia 邮箱（只读）','Júlia postafiókja (csak olvasás)').'</a></nav>';
         if ($account === 'julia') {
             require_once __DIR__.'/julia-mailbox.php';
-            JuliaMailbox::render($tr);
+            JuliaMailbox::render($tr, $lang);
             return;
         }
         $folder = ($_GET['folder'] ?? '') === 'sent' ? 'sent' : 'inbox';
@@ -155,7 +156,9 @@ final class Portal {
         echo '</div><div>';
         $mail = $data['message'];
         if ($mail) {
-            echo '<article><h3>'.esc_html($mail['subject']).'</h3><p>'.esc_html($mail['from'].' · '.$mail['date']).'</p><p style="white-space:pre-wrap">'
+            echo '<article><h3>'.esc_html($mail['subject']).'</h3><p>'.esc_html($mail['from'].' · '.$mail['date']).'</p>';
+            if (is_string($mail['body']) && trim($mail['body']) !== '') MailboxTranslation::render($lang, $tr);
+            echo '<p data-mail-original style="white-space:pre-wrap;overflow-wrap:anywhere">'
                 .($mail['body']===null ? $tr('此邮件无可显示的纯文本。','A levélnek nincs megjeleníthető egyszerű szövege.') : esc_html($mail['body'])).'</p></article>';
             if ($folder==='inbox' && $mail['reply_to'] !== '') {
                 if ($reply) self::form($tr, $mail);
