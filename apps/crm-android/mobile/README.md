@@ -3,8 +3,10 @@
 Native Android9/API28+ application, package `hu.harmat22.crm.mobile`.
 Separate from the existing offline preview and older maintenance app.
 
-Current internal test version: `1.0.7-test` (versionCode8). Same package and
-private signing identity as1.0.6-test; no saved-session format migration.
+Current internal test version: `1.0.8-test` (versionCode9). Same package and
+private signing identity as1.0.7-test. The existing biometric vault is retained.
+The first successful fingerprint unlock after upgrade creates the local
+seven-day inactivity record.
 The optional manager traffic breakdown needs the staged CRM web report to be
 enabled. Until then the installed app uses the existing daily traffic view.
 
@@ -41,7 +43,7 @@ Android Autofill sees the account and password fields on the official origin.
 The locally rendered form cannot submit. Only the native Login button serializes
 the fields to the official login POST with the server nonce. Credentials exist
 only transiently when encoding that request and are not logged or stored by the
-app. Fingerprint unlock and Chrome settings are unchanged.
+app. Chrome settings are unchanged.
 
 Native requests are fixed GETs for five CRM views and the two allowlisted
 mailbox readers, without automatic redirects, disk response caching or arbitrary query parameters. Existing
@@ -57,13 +59,19 @@ headers, misplaced empty widgets and empty placeholder tables fail closed.
 
 ## Fingerprint And Privacy
 
-- Optional device session saving uses Android Keystore AES256/GCM with an
-  auth-per-use Class3 biometric key; each save/decrypt operation is attached to
-  the system BiometricPrompt CryptoObject. No custom fingerprint collection.
-- App background/screen-off locks, clears decrypted native records/cookie and
-  cancels pending reads; outstanding callbacks cannot reopen a locked page.
-  With a saved session, foreground return normally opens the system fingerprint
-  prompt. Cancellation leaves the app locked; it does not reopen the prompt.
+- The optional recovery vault uses an auth-per-use Class3 biometric AES256/GCM
+  key and the system BiometricPrompt CryptoObject. No app fingerprint collection.
+  Successful authorized CRM use also refreshes an encrypted recent-session
+  record tied to that vault and to the unlocked phone. Returning before seven
+  days of inactivity normally rechecks the server without an app fingerprint
+  prompt. The device must have a secure lock screen. If the device key cannot
+  be used (including some OEM/OS lock configurations), fingerprint is required.
+- App background/screen-off clears decrypted records and cookies, dismisses
+  dialogs, and cancels pending reads. The foreground can only restore via a
+  fresh trusted record and another server read, or explicit authentication.
+  After seven idle days or manual lock, use the fingerprint recovery path.
+  Cancellation stays locked. Clock rollback or inconsistent boot metadata
+  blocks automatic restore; server expiry still requires normal sign-in.
 - All application dialogs are tracked/dismissed on lock; actions carry their
   screen generation. Login WebView and biometric callbacks also carry an owner
   identity/epoch so an old cancellation or error cannot finish a newer operation.
@@ -76,8 +84,12 @@ headers, misplaced empty widgets and empty placeholder tables fail closed.
   Android's WebView can temporarily write login cookies in its private sandbox;
   they are cleared on login completion/cancel and app startup. Do not claim a
   forensic guarantee that the system WebView never writes plaintext internally.
-- Production window/dialog screenshots and recent-task previews are protected
-  using FLAG_SECURE. The debug synthetic-data mode alone permits QA screenshots.
+- Production screenshots are off by default. Choose Settings > Screenshot
+  settings while signed in to permit system capture of open CRM pages.
+  Screen recording may also become possible while capture is enabled; the app
+  does not take or store screenshots itself. Sign-out resets this preference.
+  Lock and background reapply FLAG_SECURE; Android13+ separately disables the
+  recent-task screenshot. Device or enterprise restrictions still apply.
 - Local sign-out removes this device's stored session/key; it does not revoke
   other website sessions. Server role revocation/logout is honored by next read.
 - No phone contacts, location, microphone, camera or external-storage permission.
@@ -115,7 +127,7 @@ gradle :mobile:assembleDebug :mobile:assembleRelease :mobile:lintRelease --offli
 ./tests/EdgeSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-edge
 ./tests/BiometricSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-biometric
 ./tests/InquiryNoticeSmoke.ps1
-./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.7-test
+./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.8-test
 ./tests/ReleaseLoginSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-login
 ./tests/ReleaseLoginSmoke.ps1 -Compact -AutofillFields -OutputDirectory C:/path/to/ignored/qa-login-compact
 ```
@@ -128,7 +140,10 @@ Debug fixture assets are generated/ignored; release excludes them. Debug package
 `MobileParserTest.java` tests schema, role output, totals and URL/cookie policy
 against those fixtures. Native UI tests require an emulator, never a real phone.
 BiometricSmoke assumes a disposable emulator with a synthetic fingerprint already
-enrolled (ID1 by default). Restore its original PIN/enrollment after testing.
+enrolled (ID1 by default). It exercises return and restart within the window,
+synthetic seven-day expiration, explicit lock, capture settings and sign-out.
+Restore the original emulator PIN/enrollment after testing. SessionIdleTest can
+check timestamp boundaries and rollback independently of Android.
 ReleaseLoginSmoke requires a fresh installed release profile without saved real
 sessions; it checks the public login page/scroll/focus/cancel without entering
 credentials or submitting a form. The WebView alone owns login-page scrolling.

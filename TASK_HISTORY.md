@@ -2,6 +2,21 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-11 - Android 1.0.8 trusted return and screenshot setting
+
+- Keeps the existing biometric vault. On a securely unlocked phone an
+  encrypted, device-bound record permits return before seven idle days;
+  every return still reads the server. Manual lock and inactivity require
+  biometrics; sign-out removes both saved sessions.
+- Screenshot permission is device-local and off by default. Lock,
+  background, and unauthenticated screens stay protected. No app storage
+  permission or CRM server changes.
+- Passed 13 time boundary checks, 23 callback checks, and 32 emulator
+  biometric/weekly return/capture checks. Actual test screenshots omit the
+  app when blocked or locked and show it when enabled and unlocked.
+  Same-certificate upgrade from 1.0.7 passed; verified the private NAS copy.
+  No physical Samsung test.
+
 ## 2026-12-11 - Web CRM mail image and PDF previews
 
 - Added click-to-view images and browser PDF viewing in Sales and Julia.

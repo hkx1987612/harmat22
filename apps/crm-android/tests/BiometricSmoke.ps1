@@ -36,7 +36,27 @@ function Assert([string]$Text,[string]$Name='assert') {
     $script:checks++
 }
 function Finger([int]$Id) { [void](Run @('emu','finger','touch',"$Id")); [void](Run @('emu','finger','remove')) }
-function StartQa { [void](Run @('shell','am','start','-W','-n',"$package/hu.harmat22.crm.mobile.MainActivity",'--ez','demo','true')) }
+function StartQa([long]$Age=0) {
+    [void](Run @('shell','am','start','-W','-n',"$package/hu.harmat22.crm.mobile.MainActivity",
+        '--ez','demo','true','--ez','secureCaptureQa','true','--el','qaIdleElapsedMs',"$Age"))
+}
+function AssertCapture([bool]$Blocked) {
+    for ($i=0; $i -lt 12; $i++) {
+        $dump=(Run @('shell','dumpsys','window','windows')) -join "`n"
+        $block=([regex]::Split($dump,'(?m)^\s*Window #\d+ ')) | Where-Object {
+            $_ -match '^Window\{[^\r\n]*hu\.harmat22\.crm\.mobile\.qa/hu\.harmat22\.crm\.mobile\.MainActivity'
+        } | Select-Object -First 1
+        if ($block) {
+            $attrs=[regex]::Match($block,'(?m)^\s*fl=([^\r\n]+)')
+            if ($attrs.Success -and ($attrs.Groups[1].Value -match '\bSECURE\b') -eq $Blocked) {
+                $script:checks++
+                return
+            }
+        }
+        Start-Sleep -Milliseconds 180
+    }
+    throw "Unexpected secure flag ($Blocked expected)"
+}
 [void](Run @('shell','am','force-stop',$package)); [void](Run @('shell','pm','clear',$package)); StartQa
 Assert '公司销售后台'
 Tap '账号登录'; Assert '启用指纹解锁？'
@@ -50,17 +70,29 @@ Finger $EnrolledId; Assert '销售概览' 'saved'
 $prefs=(Run @('shell','run-as',$package,'cat','shared_prefs/session_v1_fixture.xml')) -join ''
 if (!$prefs.Contains('ciphertext') -or !$prefs.Contains('iv') -or $prefs.Contains('synthetic-session') -or $prefs.Contains('wordpress_logged_in')) { throw 'Session was not stored as ciphertext only' }
 $script:checks++
+$quick=(Run @('shell','run-as',$package,'cat','shared_prefs/quick_session_v1_fixture.xml')) -join ''
+if (!$quick.Contains('ciphertext') -or !$quick.Contains('iv') -or $quick.Contains('synthetic-session') -or $quick.Contains('wordpress_logged_in')) { throw 'Trusted session contains plaintext' }
+$script:checks++
+AssertCapture $true
+Tap '设置'; Tap '截图设置'; Tap '允许截图'; Tap '保存'; AssertCapture $false
 Tap '锁定'; Assert '公司销售后台'; Assert '指纹解锁'
+AssertCapture $true
 Tap '指纹解锁'; Assert 'Harmat CRM 指纹验证' 'unlock-prompt'
 Finger $WrongId; Assert 'Harmat CRM 指纹验证' 'wrong-unlock-finger'
 Tap '取消'; Assert '公司销售后台' 'cancelled'
 if ((Dump 'cancelled-hidden').OuterXml.Contains('DEMO Deal')) { throw 'Private records visible after cancel' }; $script:checks++
 Tap '指纹解锁'; Assert 'Harmat CRM 指纹验证'; Finger $EnrolledId; Assert '销售概览' 'unlocked'
 [void](Run @('shell','input','keyevent','3')); [void](Dump 'home'); StartQa
-Assert 'Harmat CRM 指纹验证' 'background-auto-prompt'
-Tap '取消'; Assert '公司销售后台' 'background-still-locked-after-cancel'
+Assert '销售概览' 'background-no-prompt'
+AssertCapture $false
 [void](Run @('shell','am','force-stop',$package)); StartQa
-Assert 'Harmat CRM 指纹验证' 'restart-auto-prompt'; Finger $EnrolledId; Assert '销售概览'
+Assert '销售概览' 'restart-no-prompt'
+[void](Run @('shell','am','force-stop',$package)); StartQa (7L*24*60*60*1000)
+Assert 'Harmat CRM 指纹验证' 'expired-weekly-prompt'
+Tap '取消'; Assert '公司销售后台' 'expired-still-locked-after-cancel'
+AssertCapture $true
+Tap '指纹解锁'; Assert 'Harmat CRM 指纹验证'; Finger $EnrolledId; Assert '销售概览' 'expired-restored'
+Tap '设置'; Tap '截图设置'; Tap '允许截图'; Tap '保存'; AssertCapture $true
 Tap '设置'; Tap '退出此设备'; Tap '清除'; Assert '公司销售后台' 'local-signout'
 if ((Dump 'no-saved-session').OuterXml.Contains('text="指纹解锁"')) { throw 'Saved biometric session survived signout' }; $script:checks++
-Write-Output "PASS $script:checks biometric CryptoObject, wrong-finger/cancel, encrypted-storage, restart and signout checks"
+Write-Output "PASS $script:checks biometric, weekly resume, ciphertext, capture policy, and signout checks"

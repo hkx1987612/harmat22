@@ -27,6 +27,8 @@ public final class SessionVault {
 
     public boolean exists() { return preferences.contains("ciphertext") && preferences.contains("iv"); }
 
+    String binding() { return exists() ? preferences.getString("ciphertext", "") : ""; }
+
     public Cipher encryptionCipher() throws Exception {
         KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
         KeyGenParameterSpec.Builder spec = new KeyGenParameterSpec.Builder(alias,

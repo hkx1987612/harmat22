@@ -16,6 +16,7 @@ import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -64,6 +65,7 @@ public class MainActivity extends Activity {
     private LinearLayout root, content, results;
     private PortalClient client;
     private SessionVault vault;
+    private QuickSession quickSession;
     private InquiryNotices notices;
     private PortalPage page;
     private Mailbox.Request mailRequest;
@@ -71,6 +73,8 @@ public class MainActivity extends Activity {
     private String cookie, view = "dashboard", query = "", status = "";
     private boolean chinese = true, fixture, foreground, loginPending, biometricPending;
     private boolean promptOnResume = true;
+    private boolean protectCapture, allowScreenshots;
+    private long quickRenewed = -1;
     private boolean pairingNotice, pairAfterUnlock;
     private int generation, visibleLimit = 40;
     private CancellationSignal cancellation;
@@ -85,10 +89,14 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         fixture = BuildConfig.DEBUG && getIntent().getBooleanExtra("demo", false);
-        if (!fixture) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        protectCapture = !fixture || getIntent().getBooleanExtra("secureCaptureQa", false);
+        allowScreenshots = getPreferences(MODE_PRIVATE).getBoolean("allowScreenshots", false);
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+        applyCapturePolicy();
         chinese = getPreferences(MODE_PRIVATE).getBoolean("chinese", true);
         client = new PortalClient(this, fixture);
         vault = new SessionVault(this, fixture);
+        quickSession = new QuickSession(this, fixture);
         notices = new InquiryNotices(this);
         if (InquiryNotices.OPEN.equals(getIntent().getAction())) view = "inquiries";
         CookieManager.getInstance().removeAllCookies(null);
@@ -110,7 +118,7 @@ public class MainActivity extends Activity {
         final int request = generation;
         root.post(() -> {
             if (foreground && request == generation && cookie == null && loginView == null
-                && vault.exists() && fingerprintAvailable()) biometric(false);
+                && vault.exists() && fingerprintAvailable() && !resumeTrusted()) biometric(false);
         });
     }
     @Override protected void onPause() { foreground = false; lock(); super.onPause(); }
@@ -127,6 +135,15 @@ public class MainActivity extends Activity {
 
     private String t(String zh, String hu) { return chinese ? zh : hu; }
     private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private boolean captureAllowed() { return !protectCapture || (allowScreenshots && foreground && cookie != null && page != null); }
+    private void applyCapturePolicy() {
+        int secure = WindowManager.LayoutParams.FLAG_SECURE;
+        if (captureAllowed()) getWindow().clearFlags(secure); else getWindow().addFlags(secure);
+        for (AlertDialog dialog : dialogs) {
+            if (dialog.getWindow() == null) continue;
+            if (captureAllowed()) dialog.getWindow().clearFlags(secure); else dialog.getWindow().addFlags(secure);
+        }
+    }
     private LinearLayout column() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); return v; }
     private LinearLayout row() { LinearLayout v = new LinearLayout(this); v.setGravity(Gravity.CENTER_VERTICAL); return v; }
     private TextView text(String value, int size, int color, boolean bold) {
@@ -155,6 +172,7 @@ public class MainActivity extends Activity {
 
     private void shell(boolean navigation) { shell(navigation, true); }
     private void shell(boolean navigation, boolean scrollable) {
+        applyCapturePolicy();
         root = column(); root.setBackgroundColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -171,7 +189,7 @@ public class MainActivity extends Activity {
         top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
         if (navigation) {
             icon(top, android.R.drawable.ic_popup_sync, t("刷新", "Frissítés"), this::load);
-            icon(top, android.R.drawable.ic_lock_lock, t("锁定", "Zárolás"), this::lock);
+            icon(top, android.R.drawable.ic_lock_lock, t("锁定", "Zárolás"), this::lockManually);
         }
         icon(top, android.R.drawable.ic_menu_preferences, t("设置", "Beállítások"), this::settings);
         root.addView(top); line(root);
@@ -256,6 +274,7 @@ public class MainActivity extends Activity {
                     : client.readMailbox(requestedMail, language, session);
                 runOnUiThread(() -> {
                     if (!foreground || request != generation || cookie == null) return;
+                    renewTrustedSession(session);
                     page = loaded; render();
                     if (pairAfterUnlock) { pairAfterUnlock = false; pairNotice(); }
                     else if (offerBiometric && !vault.exists()) offerBiometric();
@@ -513,8 +532,8 @@ public class MainActivity extends Activity {
     private void showDialog(AlertDialog.Builder builder) {
         if (!foreground || isFinishing()) return;
         AlertDialog dialog = builder.create();
-        if (!fixture) dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialogs.add(dialog);
+        applyCapturePolicy();
         dialog.setOnDismissListener(ignored -> dialogs.remove(dialog));
         dialog.show();
     }
@@ -534,7 +553,7 @@ public class MainActivity extends Activity {
             ? new String[]{"中文 / Magyar", t("手机指纹设置", "Ujjlenyomat beállítása"), t("清除此设备登录", "Belépés törlése erről az eszközről")}
             : new String[]{"中文 / Magyar", t("启用指纹解锁", "Ujjlenyomatos feloldás"), t("退出此设备", "Kilépés ezen az eszközön"),
                 notices.enabled() ? t("关闭官网询价提醒", "Webes értesítések kikapcsolása")
-                    : t("开启官网询价提醒", "Webes értesítések bekapcsolása")};
+                    : t("开启官网询价提醒", "Webes értesítések bekapcsolása"), t("截图设置", "Képernyőkép beállítása")};
         showDialog(new AlertDialog.Builder(this).setTitle(t("设置", "Beállítások")).setItems(actions, guarded((dialog, which) -> {
             if (which == 0) {
                 chinese = !chinese; getPreferences(MODE_PRIVATE).edit().putBoolean("chinese", chinese).apply();
@@ -542,12 +561,32 @@ public class MainActivity extends Activity {
             } else if (which == 1) {
                 if (cookie == null) startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS)); else biometric(true);
             } else if (which == 3) toggleNotices();
+            else if (which == 4) screenshotSettings();
             else {
                 showDialog(new AlertDialog.Builder(this).setTitle(t("清除此设备登录？", "Törli az eszköz belépését?"))
                     .setMessage(t("此设备保存的登录会话将被移除，其他设备不受影响。", "A helyi belépési adatok törlődnek. Más eszközök belépése változatlan."))
                     .setNegativeButton(t("取消", "Mégse"), null).setPositiveButton(t("清除", "Törlés"), guarded((d, w) -> { forget(); gate(""); })));
             }
         })));
+    }
+
+    private void screenshotSettings() {
+        if (cookie == null || page == null) return;
+        LinearLayout panel = column();
+        panel.setPadding(dp(22), dp(8), dp(22), 0);
+        android.widget.Switch toggle = new android.widget.Switch(this);
+        toggle.setText(t("允许截图", "Képernyőkép engedélyezése"));
+        toggle.setChecked(allowScreenshots);
+        toggle.setMinimumHeight(dp(48));
+        panel.addView(toggle);
+        showDialog(new AlertDialog.Builder(this).setTitle(t("截图设置", "Képernyőkép beállítása"))
+            .setMessage(t("开启后，截图或录屏可能包含客户资料。请在需要时开启。", "Bekapcsolva a képernyőkép vagy a felvétel ügyféladatokat tartalmazhat. Csak szükség esetén engedélyezze."))
+            .setView(panel).setNegativeButton(t("取消", "Mégse"), null)
+            .setPositiveButton(t("保存", "Mentés"), guarded((d,w) -> {
+                allowScreenshots = toggle.isChecked();
+                getPreferences(MODE_PRIVATE).edit().putBoolean("allowScreenshots", allowScreenshots).apply();
+                applyCapturePolicy();
+            })));
     }
 
     private void toggleNotices() {
@@ -610,14 +649,39 @@ public class MainActivity extends Activity {
         FingerprintManager manager = getSystemService(FingerprintManager.class);
         return manager != null && manager.isHardwareDetected() && manager.hasEnrolledFingerprints();
     }
+    private boolean resumeTrusted() {
+        long testIdle = fixture ? getIntent().getLongExtra("qaIdleElapsedMs", 0) : 0;
+        String restored = quickSession.restore(vault.binding(), testIdle);
+        if (restored == null) return false;
+        try {
+            // Initializing the existing biometric key detects enrollment invalidation without a prompt.
+            vault.decryptionCipher();
+        } catch (Exception invalidBiometric) {
+            quickSession.clear();
+            return false;
+        }
+        cookie = restored;
+        load(); // The server still checks the account and permissions on every return.
+        return true;
+    }
+
+    private void renewTrustedSession(String session) {
+        if (!vault.exists()) return;
+        long time = SystemClock.elapsedRealtime();
+        if (quickRenewed < 0 || time - quickRenewed >= 60000) {
+            quickSession.remember(session, vault.binding());
+            quickRenewed = time;
+        }
+    }
+
     private void offerBiometric() {
         if (!fingerprintAvailable()) return;
         showDialog(new AlertDialog.Builder(this).setTitle(t("启用指纹解锁？", "Bekapcsolja az ujjlenyomatos feloldást?"))
-            .setMessage(t("登录会话仅加密保存在这台手机。服务器登录过期后仍需重新登录。", "A belépés titkosítva, csak ezen a telefonon marad. Lejárt szerveres munkamenetnél új belépés szükséges."))
+            .setMessage(t("已解锁的手机上，7天内使用无需重复按指纹。登录会话仅加密保存在这台手机。", "A feloldott telefonon 7 napon belül nem kell ismét ujjlenyomat. A belépés titkosítva, csak ezen a telefonon marad."))
             .setNegativeButton(t("暂不", "Most nem"), null).setPositiveButton(t("启用", "Bekapcsolás"), guarded((d, w) -> biometric(true))));
     }
     private void biometric(boolean save) {
-        if (!foreground || biometricPending || (save && cookie == null)) return;
+        if (!foreground || biometricPending || (save && (cookie == null || page == null))) return;
         if (save && vault.exists()) {
             showDialog(new AlertDialog.Builder(this).setMessage(t("此设备已启用指纹解锁。", "Az ujjlenyomatos feloldás már be van kapcsolva."))
                 .setPositiveButton(t("知道了", "Rendben"), null)); return;
@@ -646,6 +710,8 @@ public class MainActivity extends Activity {
                         Cipher authenticated = result.getCryptoObject().getCipher();
                         if (save) {
                             vault.save(authenticated, sessionToSave);
+                            quickRenewed = -1;
+                            renewTrustedSession(sessionToSave);
                             android.widget.Toast.makeText(MainActivity.this, t("指纹解锁已启用", "Ujjlenyomatos feloldás bekapcsolva"), android.widget.Toast.LENGTH_SHORT).show();
                         }
                         else { cookie = vault.unlock(authenticated); load(); }
@@ -907,12 +973,23 @@ public class MainActivity extends Activity {
         CancellationSignal previous = cancellation; cancellation = null;
         if (previous != null) previous.cancel();
         biometricPending = false; cookie = null; page = null; results = null;
+        quickRenewed = -1;
+        applyCapturePolicy();
         if (mailRequest != null) { mailRequest = null; view = "dashboard"; }
         query = ""; status = ""; closeLogin();
         dismissDialogs();
         gate("");
     }
-    private void forget() { pairAfterUnlock = false; notices.disable(); lock(); vault.clear(); }
+    private void lockManually() { quickSession.clear(); lock(); }
+    private void forget() {
+        pairAfterUnlock = false;
+        notices.disable();
+        allowScreenshots = false;
+        getPreferences(MODE_PRIVATE).edit().remove("allowScreenshots").apply();
+        quickSession.clear();
+        vault.clear();
+        lock();
+    }
     @Override public void onBackPressed() {
         if (loginView != null) { closeLogin(); gate(""); }
         else if (cookie != null && page != null && mailRequest != null && !mailRequest.id().isEmpty()) {
