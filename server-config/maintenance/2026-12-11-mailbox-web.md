@@ -38,3 +38,18 @@ response has separate private snapshots `mailbox-preview-response-20261211-18324
 buffer fix). For a separate attachment rollback, verify the live file hash
 against the latter receipt and restore the original from the first snapshot,
 preserving file permissions. No mail or forwarding data needs restoring.
+
+## Larger Type and Flat Layout
+
+Only `mailbox-web.css` was changed on the server. It is rendered inline on
+private, non-cacheable mailbox pages, so no shared cache purge was needed.
+Live signed-in checks covered ZH/HU desktop and phone-width layouts, including
+reader type, column stacking and the read-only marker. The rollout verified
+unchanged transport, attachment, translation and forwarding hashes.
+
+To restore the previous appearance, use
+`python server-config/maintenance/2026-12-11-deploy-mailbox-style.py --rollback BACKUP`.
+Restore `/home/harmath2/codex-backups/mailbox-style-20261211-191811Z-caa2bf1b`
+first, then `/home/harmath2/codex-backups/mailbox-style-20261211-191616Z-85b15ae7`
+to restore the layout from before this style release. Both steps check hashes
+before replacing the stylesheet and leave the mailbox data untouched.

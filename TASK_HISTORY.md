@@ -2,6 +2,17 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-11 - Larger, flatter CRM web mailbox
+
+- Style-only release: sender/subject list, reader and search typography enlarged;
+  flatter surfaces and simple separators. Body is 18px desktop and 17px mobile.
+- Checked signed-in desktop and 390px Chrome layouts in Chinese and Hungarian.
+  Both mailboxes still require managers; Julia has no compose and rejects POST.
+  Synthetic send, search, translation toggle, image and PDF checks passed.
+- Transport, translation, attachment handlers and forwarding hashes unchanged.
+  No live email sent or translated. No physical phone test.
+  Recovery: `server-config/maintenance/2026-12-11-mailbox-web.md`.
+
 ## 2026-12-11 - Web-only CRM mailbox layout and search
 
 - Released the approved sidebar/list/reader layout and separate sender, subject

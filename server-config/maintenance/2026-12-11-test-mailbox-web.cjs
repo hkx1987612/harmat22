@@ -34,7 +34,7 @@ async function check() {
         return route.fulfill({contentType:'text/html; charset=UTF-8',body:fixture(account+'-'+lang)});
     });
     try {
-        for (const [account, lang] of [['sales','zh'],['julia','hu']]) {
+        for (const [account, lang] of [['sales','zh'],['sales','hu'],['julia','zh'],['julia','hu']]) {
             await page.setViewportSize({width:1440,height:900});
             await page.goto(synthetic+'?view=mailbox&account='+account+'&sales_lang='+lang);
             const list = page.locator('.hmb-row');
@@ -64,12 +64,25 @@ async function check() {
             assert.equal(await page.locator('.hmb-compose-button').count(),account==='sales'?1:0);
             await page.locator('[data-hmb-clear]').click();
             assert.equal(await list.count(),2);
-            for (const width of [1440,820,390,320]) {
+            for (const width of [1440,820,720,390,320]) {
                 await page.setViewportSize({width,height:900});
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                const fontSize = locator => locator.evaluate(el => getComputedStyle(el).fontSize);
+                assert.equal(await fontSize(page.locator('[data-mail-original]')),width<=720?'17px':'18px');
+                assert.equal(await fontSize(page.locator('[data-mail-result]')),width<=720?'17px':'18px');
+                assert.equal(await fontSize(page.locator('.hmb-reader h3')),width<=720?'21px':'25px');
+                assert.equal(await fontSize(list.first().locator('a')),'16px');
+                const bounds = await page.locator('.hmb-list, .hmb-reader').evaluateAll(nodes =>
+                    nodes.map(node => node.getBoundingClientRect().toJSON()));
+                const [inbox, reader] = bounds;
+                assert.ok(width<=720 ? inbox.bottom<=reader.top : inbox.right<=reader.left);
+                await page.locator('[data-hmb-open]').click();
+                assert.ok(await page.locator('#hmb-filters').isVisible());
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                await page.locator('[data-hmb-close]').click();
             }
         }
-        assert.deepEqual(indexCalls,['sales','julia']);
+        assert.deepEqual(indexCalls,['sales','sales','julia','julia']);
         assert.deepEqual(failures,[]);
         console.log('PASS: Chrome search, account isolation, translation toggle, attachment controls and width checks');
     } finally { await browser.close(); }

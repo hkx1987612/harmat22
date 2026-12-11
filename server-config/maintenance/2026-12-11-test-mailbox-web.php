@@ -42,7 +42,8 @@ if (str_starts_with($args,'index-')) {
     exit;
 }
 echo '<!doctype html><html lang="'.$lang.'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mail fixture</title>';
-echo '<body class="harmat-sales-portal-body"><main class="harmat-sales-portal-shell">';
+echo '<style>body.harmat-sales-portal-body[data-sales-lang] h3{font-size:15px}</style>';
+echo '<body class="harmat-sales-portal-body" data-sales-lang="'.$lang.'"><main class="harmat-sales-portal-shell">';
 MailboxWeb::open($account,$folder,($account==='julia'?'julia':'sales').'@example.test',$tr);
 echo '<div data-hmb-split><div class="hmb-list">';
 MailboxWeb::row($newer,$rows[0]['link'],$folder,false,$tr);
