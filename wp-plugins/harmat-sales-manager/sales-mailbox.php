@@ -90,6 +90,10 @@ final class Portal {
         $method = $_SERVER['REQUEST_METHOD'] ?? '';
         $account = $_GET['account'] ?? 'sales';
         if ($account !== 'sales' && $account !== 'julia') { status_header(400); return false; }
+        if (array_key_exists('mail_preview', $_GET)) {
+            self::preview($method, $account);
+            return false;
+        }
         if ($account === 'julia' && $method !== 'GET' && $method !== 'HEAD') {
             header('Allow: GET, HEAD');
             status_header(405);
@@ -103,6 +107,28 @@ final class Portal {
         }
         if ($method !== 'GET' && $method !== 'HEAD') { status_header(405); return false; }
         return true;
+    }
+
+    private static function preview(string $method, string $account): void {
+        if (!in_array($method, ['GET','HEAD'], true)) {
+            header('Allow: GET, HEAD');
+            status_header(405);
+            return;
+        }
+        $selection = MailboxAttachments::selection($account, $_GET);
+        if ($selection === null) { status_header(404); return; }
+        [$folder,$message,$id,$page] = $selection;
+        try {
+            if ($account === 'julia') {
+                require_once __DIR__.'/julia-mailbox.php';
+                $attachment = JuliaMailbox::preview($folder, $message, $page, $id);
+            } else {
+                $attachment = EncryptedMailbox::configured()?->preview($folder, (int)$message, $id);
+            }
+        } catch (\Throwable $e) {
+            $attachment = null;
+        }
+        MailboxAttachments::response($attachment ?? [], $method);
     }
 
     public static function render(string $lang): void {
@@ -157,6 +183,7 @@ final class Portal {
         $mail = $data['message'];
         if ($mail) {
             echo '<article><h3>'.esc_html($mail['subject']).'</h3><p>'.esc_html($mail['from'].' · '.$mail['date']).'</p>';
+            MailboxAttachments::render($mail['attachments'] ?? [], 'sales', $folder, (string)$uid, 1, $tr);
             if (is_string($mail['body']) && trim($mail['body']) !== '') MailboxTranslation::render($lang, $tr);
             echo '<p data-mail-original style="white-space:pre-wrap;overflow-wrap:anywhere">'
                 .($mail['body']===null ? $tr('此邮件无可显示的纯文本。','A levélnek nincs megjeleníthető egyszerű szövege.') : esc_html($mail['body'])).'</p></article>';

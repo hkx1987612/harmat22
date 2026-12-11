@@ -17,8 +17,12 @@ ROOT = "/home/harmath2/mail/harmat22.hu/julia"
 PAGE_SIZE = 30
 MAX_FILES = 12000
 MAX_HEADER = 65536
-MAX_MAIL = 3 * 1024 * 1024
+MAX_MAIL = 12 * 1024 * 1024
 MAX_BODY = 18000
+MAX_ATTACHMENT = 8 * 1024 * 1024
+MAX_ATTACHMENTS = 20
+PREVIEW_TYPES = {"application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png",
+                 "image/webp": "webp", "image/gif": "gif"}
 
 
 class PlainHTML(HTMLParser):
@@ -97,12 +101,15 @@ def field(message, name):
     return " ".join(value[:1000].split())[:250]
 
 
-def read_body(stream):
+def read_message(stream):
     stream.seek(0)
     data = stream.read(MAX_MAIL + 1)
     if len(data) > MAX_MAIL:
-        return None, False
-    message = BytesParser(policy=policy.default).parsebytes(data)
+        return None
+    return BytesParser(policy=policy.default).parsebytes(data)
+
+
+def read_body(message):
     part = message.get_body(preferencelist=("plain", "html"))
     if part is None:
         return None, False
@@ -121,11 +128,44 @@ def read_body(stream):
     return value[:MAX_BODY] or None, len(value) > MAX_BODY
 
 
-def scan(folder, ref, page, root=ROOT):
+def preview_parts(message):
+    remaining = [160]
+    parts = {}
+
+    def visit(part, index="", depth=0):
+        remaining[0] -= 1
+        if remaining[0] < 0 or depth > 8 or len(parts) >= MAX_ATTACHMENTS:
+            return
+        if part.get_content_maintype() == "multipart":
+            for i, child in enumerate(part.iter_parts(), start=1):
+                if i > 50 or remaining[0] <= 0 or len(parts) >= MAX_ATTACHMENTS:
+                    break
+                visit(child, index + "." + str(i) if index else str(i), depth + 1)
+            return
+        name = " ".join((part.get_filename() or "")[:300].split())[:150]
+        mime = part.get_content_type()
+        if mime == "image/jpg":
+            mime = "image/jpeg"
+        if mime == "application/octet-stream":
+            ext = os.path.splitext(name)[1].lower().lstrip(".")
+            mime = next((kind for kind, suffix in PREVIEW_TYPES.items()
+                         if suffix == ("jpg" if ext == "jpeg" else ext)), "")
+        if mime not in PREVIEW_TYPES:
+            return
+        part_id = index or "1"
+        parts[part_id] = ({"id": part_id, "type": mime, "name": name}, part)
+
+    visit(message)
+    return parts
+
+
+def scan(folder, ref, page, root=ROOT, attachment=""):
     if folder not in ("inbox", "sent") or not 1 <= page <= 400:
         raise ValueError("invalid view")
     if ref and not re.fullmatch(r"[a-f0-9]{64}", ref):
         raise ValueError("invalid reference")
+    if attachment and (not ref or not re.fullmatch(r"[1-9][0-9]?(?:\.[1-9][0-9]?){0,7}", attachment)):
+        raise ValueError("invalid attachment")
     with ExitStack() as stack:
         root_fd = directory(stack, root)
         if folder == "sent":
@@ -140,6 +180,8 @@ def scan(folder, ref, page, root=ROOT):
         result = {"rows": [], "message": None, "has_next": len(latest) > limit}
         for _, name, fd in latest[limit - PAGE_SIZE:limit]:
             key = hashlib.sha256(os.fsencode(name.split(":2,", 1)[0])).hexdigest()
+            if attachment and key != ref:
+                continue
             try:
                 with open_mail(name, fd) as stream:
                     header = read_header(stream)
@@ -147,22 +189,44 @@ def scan(folder, ref, page, root=ROOT):
                            "to": field(header, "To"), "date": field(header, "Date")}
                     result["rows"].append(row)
                     if key == ref:
+                        parts = {}
                         try:
-                            body, truncated = read_body(stream)
+                            message = read_message(stream)
+                            parts = preview_parts(message) if message is not None else {}
+                            if attachment:
+                                entry = parts.get(attachment)
+                                if entry is None:
+                                    return None
+                                metadata, item = entry
+                                payload = item.get_payload(decode=True)
+                                if not isinstance(payload, bytes) or not 1 <= len(payload) <= MAX_ATTACHMENT:
+                                    return None
+                                return metadata["type"], payload
+                            body, truncated = read_body(message) if message is not None else (None, False)
                         except (ValueError, IndexError, TypeError, RecursionError):
+                            if attachment:
+                                return None
                             body, truncated = None, False
-                        result["message"] = dict(row, body=body, truncated=truncated)
+                        result["message"] = dict(row, body=body, truncated=truncated,
+                                                 attachments=[part[0] for part in parts.values()])
             except (OSError, ValueError):
                 continue
-        return result
+        return None if attachment else result
 
 
 if __name__ == "__main__":
     signal.alarm(6)
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         sys.exit(1)
     try:
-        result = scan(sys.argv[1], sys.argv[2], int(sys.argv[3]))
-        sys.stdout.write(json.dumps(result, ensure_ascii=True))
+        attachment = sys.argv[4] if len(sys.argv) == 5 else ""
+        result = scan(sys.argv[1], sys.argv[2], int(sys.argv[3]), attachment=attachment)
+        if attachment:
+            if result is None:
+                sys.exit(1)
+            mime, data = result
+            sys.stdout.buffer.write(mime.encode("ascii") + b"\n" + data)
+        else:
+            sys.stdout.write(json.dumps(result, ensure_ascii=True))
     except Exception:
         sys.exit(1)

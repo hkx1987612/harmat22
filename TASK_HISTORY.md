@@ -2,6 +2,18 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-11 - Web CRM mail image and PDF previews
+
+- Added click-to-view images and browser PDF viewing in Sales and Julia.
+  Attachment requests are manager-only, session-bound, GET/HEAD-only, and
+  no-store. Images from remote URLs are never loaded.
+- Verified the browser and both MIME readers with synthetic tests. A bounded
+  production read verified a real Julia image and PDF without exporting
+  contents; the Sales sample had no verified previewable attachment.
+- Existing translation, Sales compose, forwarding, and Julia read-only
+  semantics passed readback. Android unchanged. Recovery:
+  `server-config/maintenance/2026-12-11-mailbox-attachments.md`.
+
 ## 2026-12-11 - Web CRM mail translation
 
 - Added user-initiated on-device text translation in both manager mailboxes,

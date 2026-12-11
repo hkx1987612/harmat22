@@ -5,29 +5,46 @@ namespace Harmat\SalesMailbox;
 
 defined('ABSPATH') || exit;
 require_once __DIR__.'/mailbox-translation.php';
+require_once __DIR__.'/mailbox-attachments.php';
 
 final class JuliaMailbox {
     private static function url(array $query = []): string {
         return add_query_arg(['view'=>'mailbox','account'=>'julia'] + $query, home_url('/sales/'));
     }
 
-    private static function read(string $folder, string $ref, int $page): ?array {
+    private static function run(string $folder, string $ref, int $page, string $part = ''): ?string {
         $dir = dirname(rtrim(ABSPATH, '/')).'/.harmat-crm-julia-mail';
         $script = $dir.'/read.py';
         if (!function_exists('proc_open') || is_link($dir) || is_link($script)
             || !is_readable($script) || (fileperms($dir) & 0077) || (fileperms($script) & 0077)) return null;
-        $process = @proc_open(['/usr/bin/python3', '-I', $script, $folder, $ref, (string)$page],
+        $command = ['/usr/bin/python3', '-I', $script, $folder, $ref, (string)$page];
+        if ($part !== '') $command[] = $part;
+        $process = @proc_open($command,
             [0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','w']], $pipes);
         if (!is_resource($process)) return null;
         // The helper has its own wall-clock deadline; keep a hard output cap as well.
-        $limit = 524288;
-        $json = stream_get_contents($pipes[1], $limit);
+        $limit = $part === '' ? 524288 : MailboxAttachments::MAX_BYTES + 64;
+        $output = stream_get_contents($pipes[1], $limit);
         fclose($pipes[1]);
-        if ($json === false || strlen($json) >= $limit) proc_terminate($process);
+        if ($output === false || strlen($output) >= $limit) proc_terminate($process);
         $status = proc_close($process);
-        if ($status !== 0 || $json === false || strlen($json) >= $limit) return null;
+        return $status === 0 && $output !== false && strlen($output) < $limit ? $output : null;
+    }
+
+    private static function read(string $folder, string $ref, int $page): ?array {
+        $json = self::run($folder, $ref, $page);
+        if ($json === null) return null;
         $data = json_decode($json, true);
         return is_array($data) && isset($data['rows']) ? $data : null;
+    }
+
+    public static function preview(string $folder, string $ref, int $page, string $part): ?array {
+        if (!Portal::allowed() || !MailboxAttachments::validPart($part)) return null;
+        $data = self::run($folder, $ref, $page, $part);
+        if ($data === null) return null;
+        $fields = explode("\n", $data, 2);
+        if (count($fields) !== 2 || !MailboxAttachments::validBytes($fields[1], $fields[0])) return null;
+        return ['type'=>$fields[0],'bytes'=>$fields[1]];
     }
 
     public static function render(callable $tr, string $lang = 'zh'): void {
@@ -63,6 +80,7 @@ final class JuliaMailbox {
             $mail = $data['message'];
             echo '<article><h3>'.($mail['subject'] !== '' ? esc_html($mail['subject']) : $tr('无主题','(Nincs tárgy)')).'</h3><p>'
                 .esc_html($mail['from'].' → '.$mail['to'].' · '.$mail['date']).'</p>';
+            MailboxAttachments::render($mail['attachments'] ?? [], 'julia', $folder, $ref, $page, $tr);
             if (is_string($mail['body']) && trim($mail['body']) !== '') MailboxTranslation::render($lang, $tr);
             echo '<p data-mail-original style="white-space:pre-wrap;overflow-wrap:anywhere">'
                 .($mail['body']===null ? $tr('这封邮件没有可显示的正文，或超出查看大小。','Nincs megjeleníthető üzenetszöveg, vagy a levél túl nagy.') : esc_html($mail['body'])).'</p>';
