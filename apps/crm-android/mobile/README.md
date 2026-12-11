@@ -3,10 +3,9 @@
 Native Android9/API28+ application, package `hu.harmat22.crm.mobile`.
 Separate from the existing offline preview and older maintenance app.
 
-Current internal test version: `1.0.8-test` (versionCode9). Same package and
-private signing identity as1.0.7-test. The existing biometric vault is retained.
-The first successful fingerprint unlock after upgrade creates the local
-seven-day inactivity record.
+Current internal test version: `1.0.9-test` (versionCode10). Same package and
+private signing identity as1.0.8-test. The existing biometric vault, seven-day
+inactivity record and screenshot preference are retained on update.
 The optional manager traffic breakdown needs the staged CRM web report to be
 enabled. Until then the installed app uses the existing daily traffic view.
 
@@ -111,13 +110,29 @@ create an inquiry or modify customer records. A later pairing replaces the
 earlier pairing for the same manager. When the bound session expires or is
 revoked, sign in and enable notifications again. This is not instant push.
 
+## Private Updates
+
+Install 1.0.9 from the NAS. In the signed-in app, open Settings > Check for
+updates. Metadata and APK reads use the fixed authenticated company CRM
+endpoint, without redirects or any URL from the manifest. Only a strictly newer
+compatible release with the same package and signing certificate, matching
+size and SHA-256, can be passed to Android's installer.
+
+The user must first allow this app as an installation source in Android, if
+requested, and confirm each installation. There is no background or silent
+installation. AndroidX FileProvider grants the system installer temporary read
+access to the verified APK in a dedicated private cache, not CRM storage.
+Private distribution operation and rollback:
+`server-config/maintenance/2026-12-11-crm-app-update.md`.
+
 ## Build And Test
 
 PowerShell7+, JDK17, Gradle8.10.2, AGP8.7.3, SDK35. HTML parser pinned jsoup1.18.3 from
 Maven Central for compatibility; it is not claimed to be the latest release.
 Existing offline preview sources are unchanged. Native Android biometric APIs
 avoid adding another authentication service or handling raw biometric templates.
-The release includes the dependency's MIT notice in `assets/THIRD_PARTY_NOTICES.txt`.
+The release includes the jsoup MIT notice in `assets/THIRD_PARTY_NOTICES.txt`
+and the AndroidX license in `assets/ANDROIDX-LICENSE.txt`.
 
 ```powershell
 php tests/MobileFixtures.php
@@ -127,9 +142,12 @@ gradle :mobile:assembleDebug :mobile:assembleRelease :mobile:lintRelease --offli
 ./tests/EdgeSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-edge
 ./tests/BiometricSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-biometric
 ./tests/InquiryNoticeSmoke.ps1
-./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.8-test
+./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.9-test
 ./tests/ReleaseLoginSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-login
 ./tests/ReleaseLoginSmoke.ps1 -Compact -AutofillFields -OutputDirectory C:/path/to/ignored/qa-login-compact
+./tests/PrepareUpdateFixture.ps1
+# Install the resulting .qa - not the signed production package - on the test emulator.
+./tests/UpdateSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-update
 ```
 
 The fixture generator uses the existing offline WP harness and CURRENT portal
@@ -137,6 +155,8 @@ renderer, producing 20 role/language/view cases plus 24 synthetic mailbox
 variants, never a production connection.
 Debug fixture assets are generated/ignored; release excludes them. Debug package
 `.qa` cannot replace the signed user package. Demo intent has no effect in release.
+The update fixture builds a same-signature debug APK with a higher version code
+and verifies the user-facing system confirmation without approving installation.
 `MobileParserTest.java` tests schema, role output, totals and URL/cookie policy
 against those fixtures. Native UI tests require an emulator, never a real phone.
 BiometricSmoke assumes a disposable emulator with a synthetic fingerprint already

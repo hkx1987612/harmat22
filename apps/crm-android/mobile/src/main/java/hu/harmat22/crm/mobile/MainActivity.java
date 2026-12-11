@@ -13,6 +13,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.fingerprint.FingerprintManager;
 import android.net.http.SslError;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -54,6 +55,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import javax.crypto.Cipher;
+import java.io.File;
 
 public class MainActivity extends Activity {
     private static final int INK = Color.rgb(36, 54, 49), GREEN = Color.rgb(49, 92, 77);
@@ -64,6 +66,7 @@ public class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private LinearLayout root, content, results;
     private PortalClient client;
+    private AppUpdate updater;
     private SessionVault vault;
     private QuickSession quickSession;
     private InquiryNotices notices;
@@ -82,6 +85,9 @@ public class MainActivity extends Activity {
     private final CallbackOwner<CancellationSignal> biometricOwner = new CallbackOwner<>();
     private final CallbackOwner<WebView> loginOwner = new CallbackOwner<>();
     private Future<?> pendingRead;
+    private Future<?> pendingUpdate;
+    private int updateOperation;
+    private File readyUpdate;
     private final BroadcastReceiver screenLock = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) { promptOnResume = true; lock(); }
     };
@@ -95,6 +101,7 @@ public class MainActivity extends Activity {
         applyCapturePolicy();
         chinese = getPreferences(MODE_PRIVATE).getBoolean("chinese", true);
         client = new PortalClient(this, fixture);
+        updater = new AppUpdate(this, fixture);
         vault = new SessionVault(this, fixture);
         quickSession = new QuickSession(this, fixture);
         notices = new InquiryNotices(this);
@@ -124,7 +131,7 @@ public class MainActivity extends Activity {
     @Override protected void onPause() { foreground = false; lock(); super.onPause(); }
     @Override protected void onStop() { foreground = false; promptOnResume = true; lock(); super.onStop(); }
     @Override protected void onDestroy() {
-        client.cancel(); executor.shutdownNow();
+        client.cancel(); cancelUpdate(); executor.shutdownNow();
         unregisterReceiver(screenLock);
         super.onDestroy();
     }
@@ -553,7 +560,8 @@ public class MainActivity extends Activity {
             ? new String[]{"中文 / Magyar", t("手机指纹设置", "Ujjlenyomat beállítása"), t("清除此设备登录", "Belépés törlése erről az eszközről")}
             : new String[]{"中文 / Magyar", t("启用指纹解锁", "Ujjlenyomatos feloldás"), t("退出此设备", "Kilépés ezen az eszközön"),
                 notices.enabled() ? t("关闭官网询价提醒", "Webes értesítések kikapcsolása")
-                    : t("开启官网询价提醒", "Webes értesítések bekapcsolása"), t("截图设置", "Képernyőkép beállítása")};
+                    : t("开启官网询价提醒", "Webes értesítések bekapcsolása"), t("截图设置", "Képernyőkép beállítása"),
+                t("检查更新", "Frissítések keresése")};
         showDialog(new AlertDialog.Builder(this).setTitle(t("设置", "Beállítások")).setItems(actions, guarded((dialog, which) -> {
             if (which == 0) {
                 chinese = !chinese; getPreferences(MODE_PRIVATE).edit().putBoolean("chinese", chinese).apply();
@@ -562,12 +570,111 @@ public class MainActivity extends Activity {
                 if (cookie == null) startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS)); else biometric(true);
             } else if (which == 3) toggleNotices();
             else if (which == 4) screenshotSettings();
+            else if (which == 5) checkUpdate();
             else {
                 showDialog(new AlertDialog.Builder(this).setTitle(t("清除此设备登录？", "Törli az eszköz belépését?"))
                     .setMessage(t("此设备保存的登录会话将被移除，其他设备不受影响。", "A helyi belépési adatok törlődnek. Más eszközök belépése változatlan."))
                     .setNegativeButton(t("取消", "Mégse"), null).setPositiveButton(t("清除", "Törlés"), guarded((d, w) -> { forget(); gate(""); })));
             }
         })));
+    }
+
+    private void checkUpdate() {
+        if (!foreground || page == null || cookie == null || pendingUpdate != null) return;
+        updater.discard(readyUpdate); readyUpdate = null;
+        String session = cookie;
+        int request = generation;
+        int operation = ++updateOperation;
+        showMessage(t("正在检查更新…", "Frissítések keresése…"));
+        pendingUpdate = executor.submit(() -> {
+            try {
+                AppUpdate.Release release = updater.check(session);
+                boolean newer = release.code() > updater.installedVersion();
+                runOnUiThread(() -> {
+                    if (!finishUpdate(operation, request)) return;
+                    if (!newer) {
+                        showDialog(new AlertDialog.Builder(this).setTitle(t("检查更新", "Frissítések keresése"))
+                            .setMessage(t("当前已是最新版本。", "Ez a legújabb verzió."))
+                            .setPositiveButton(t("关闭", "Bezárás"), null));
+                    } else if (release.minSdk() > Build.VERSION.SDK_INT) {
+                        showMessage(t("新版本暂不支持这台手机的 Android 版本。", "Az új verzió nem támogatja a telefon Android-verzióját."));
+                    } else {
+                        showDialog(new AlertDialog.Builder(this).setTitle(t("可更新到 ", "Új verzió: ") + release.name())
+                            .setMessage(t(release.zh(), release.hu()))
+                            .setNegativeButton(t("取消", "Mégse"), null)
+                            .setPositiveButton(t("下载更新", "Letöltés"), guarded((d,w) -> downloadUpdate(release))));
+                    }
+                });
+            } catch (Exception failed) { runOnUiThread(() -> updateError(operation, request, failed)); }
+        });
+    }
+
+    private void downloadUpdate(AppUpdate.Release release) {
+        if (!foreground || page == null || cookie == null || pendingUpdate != null) return;
+        if (!updater.canInstall()) {
+            showDialog(new AlertDialog.Builder(this).setTitle(t("需要系统安装许可", "Telepítési engedély szükséges"))
+                .setMessage(t("首次通过 App 更新，请在安卓设置里允许 Harmat CRM 发起安装。开启后返回，再点下载更新。", "Az első frissítéshez engedélyezze a telepítést a Harmat CRM számára az Android beállításaiban. Ezután térjen vissza, és válassza újra a letöltést."))
+                .setNegativeButton(t("取消", "Mégse"), null)
+                .setPositiveButton(t("打开系统设置", "Beállítások megnyitása"), guarded((d,w) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + getPackageName())));
+                    } catch (android.content.ActivityNotFoundException unavailable) {
+                        showMessage(t("此设备无法打开安装设置。", "A telepítési beállítások nem nyithatók meg."));
+                    }
+                })));
+            return;
+        }
+        final String session = cookie;
+        final int request = generation;
+        final int operation = ++updateOperation;
+        showMessage(t("正在下载并校验安装包…", "Letöltés és csomagellenőrzés…"));
+        pendingUpdate = executor.submit(() -> {
+            try {
+                File apk = updater.download(release, session);
+                runOnUiThread(() -> {
+                    if (!finishUpdate(operation, request)) { updater.discard(apk); return; }
+                    readyUpdate = apk;
+                    showDialog(new AlertDialog.Builder(this).setTitle(t("安装 ", "Telepítés: ") + release.name())
+                        .setMessage(t("安装包已通过校验。系统将请你确认是否覆盖安装。", "A csomag ellenőrzése sikerült. A rendszer megerősítést kér a frissítés előtt."))
+                        .setNegativeButton(t("取消", "Mégse"), guarded((d,w) -> { updater.discard(readyUpdate); readyUpdate = null; }))
+                        .setPositiveButton(t("打开系统安装器", "Rendszertelepítő megnyitása"), guarded((d,w) -> installUpdate(apk))));
+                });
+            } catch (Exception failed) { runOnUiThread(() -> updateError(operation, request, failed)); }
+        });
+    }
+
+    private void installUpdate(File apk) {
+        if (apk != readyUpdate) return;
+        try {
+            Intent install = updater.installer(apk);
+            readyUpdate = null; // Only the system installer keeps read access to this verified APK.
+            startActivity(install);
+        } catch (Exception unavailable) {
+            updater.discard(apk); readyUpdate = null;
+            showMessage(t("无法打开系统安装器，现有版本未改动。", "A telepítő nem nyitható meg. A jelenlegi verzió nem változott."));
+        }
+    }
+
+    private boolean finishUpdate(int operation, int request) {
+        if (operation != updateOperation) return false;
+        pendingUpdate = null;
+        return foreground && request == generation && cookie != null && page != null;
+    }
+
+    private void updateError(int operation, int request, Exception error) {
+        if (!finishUpdate(operation, request)) return;
+        showMessage(error instanceof AppUpdate.LoginNeeded
+            ? t("公司更新入口需要有效的 CRM 登录，请重新登录后检查。", "A frissítéshez érvényes CRM-belépés szükséges. Jelentkezzen be újra.")
+            : t("更新下载或校验未完成，现有版本未改动。", "A frissítés letöltése vagy ellenőrzése nem sikerült. A jelenlegi verzió nem változott."));
+    }
+
+    private void cancelUpdate() {
+        updateOperation++;
+        if (pendingUpdate != null) pendingUpdate.cancel(true);
+        pendingUpdate = null;
+        updater.cancel();
+        updater.discard(readyUpdate); readyUpdate = null;
     }
 
     private void screenshotSettings() {
@@ -969,6 +1076,7 @@ public class MainActivity extends Activity {
     }
     private void lock() {
         generation++; if (pendingRead != null) pendingRead.cancel(true); client.cancel();
+        cancelUpdate();
         biometricOwner.invalidate();
         CancellationSignal previous = cancellation; cancellation = null;
         if (previous != null) previous.cancel();

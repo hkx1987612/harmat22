@@ -2,6 +2,16 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-11 - Android 1.0.9 private in-app updates
+
+- Added Check for updates to signed-in Android settings. The private CRM
+  route serves only the signed approved release, with strict client checks and
+  explicit system installation confirmation. Existing biometric and screenshot
+  storage is unchanged.
+- Verified upgrade identity, same-certificate Android confirmation and cancel
+  on a synthetic update, live authenticated/public separation and the NAS copy.
+  Recovery: `server-config/maintenance/2026-12-11-crm-app-update.md`.
+
 ## 2026-12-11 - Android 1.0.8 trusted return and screenshot setting
 
 - Keeps the existing biometric vault. On a securely unlocked phone an

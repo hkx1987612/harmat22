@@ -7,8 +7,8 @@ android {
         applicationId "hu.harmat22.crm.mobile"
         minSdk 28
         targetSdk 35
-        versionCode 9
-        versionName "1.0.8-test"
+        versionCode 10
+        versionName "1.0.9-test"
     }
     buildFeatures { buildConfig true }
     compileOptions {
@@ -22,5 +22,14 @@ android {
 }
 
 dependencies {
+    implementation "androidx.core:core:1.13.1"
     implementation "org.jsoup:jsoup:1.18.3"
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        if (providers.gradleProperty("crmUpdateQaBaseline").orElse("false").get() == "true") {
+            variant.outputs.each { it.versionCode.set(9); it.versionName.set("1.0.8-fixture") }
+        }
+    }
 }

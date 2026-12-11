@@ -705,6 +705,11 @@ final class Harmat_Sales_Manager {
             exit;
         }
 
+        if (array_key_exists('crm_app_update', $_GET)) {
+            require_once __DIR__ . '/crm-app-update.php';
+            \Harmat\CrmUpdate\Channel::serve($_GET, $_SERVER['REQUEST_METHOD'] ?? '');
+        }
+
         ob_start();
         $this->render_sales_portal();
         $html = ob_get_clean();
