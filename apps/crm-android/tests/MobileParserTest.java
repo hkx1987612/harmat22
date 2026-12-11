@@ -26,6 +26,7 @@ public final class MobileParserTest {
                 }
                 check(page.user.equals("DEMO"), role + " " + lang + " " + view + " authenticated user");
                 if (view.equals("dashboard")) {
+                    check(page.canViewMailbox == role.equals("manager"), "mailbox entry follows server manager navigation");
                     check(page.days.size() == 7, "seven daily rows");
                     check(page.days.get(0).get(0).equals("2026-11-04"), "latest day first");
                     check(page.days.get(0).get(5).equals(role.equals("manager") ? "4" : "-"), "total and manager-only scope");
@@ -88,7 +89,48 @@ public final class MobileParserTest {
             && !PortalPolicy.requiresLoginRedirect("https://different.invalid/wp-login.php")
             && !PortalPolicy.requiresLoginRedirect("/challenge"), "unexpected redirects must not delete vault");
         try { PortalPage.parse("<body class=harmat-sales-portal-body><div class=harmat-sales-user><span>DEMO</span></div><table></table></body>", "clients"); throw new AssertionError("unknown schema silently empty"); } catch (PortalPage.SchemaChanged expected) { count++; }
+        mailboxCases(fixtures, expired);
         System.out.println("PASS " + count + " parser, role, total and URL/session policy checks");
+    }
+
+    private static void mailboxCases(Path fixtures, String login) throws Exception {
+        for (String lang : new String[]{"zh", "hu"}) for (Mailbox.Account account : Mailbox.Account.values()) {
+            boolean julia = account == Mailbox.Account.JULIA;
+            for (boolean sent : new boolean[]{false, true}) for (int page = 1; page <= (julia ? 2 : 1); page++) {
+                Mailbox.Request request = new Mailbox.Request(account, sent, page, "");
+                String prefix = lang + "-mail-" + (julia ? "julia" : "sales") + (sent ? "-sent" : "-inbox") + (page > 1 ? "-page2" : "");
+                String html = Files.readString(fixtures.resolve(prefix + ".html"));
+                Mailbox.Page list = PortalPage.parseMailbox(html, request).mailbox;
+                check(list.message() == null && list.rows().size() == 1, "list has no body");
+                check(list.hasNext() == (julia && page == 1), "only Julia renders known page boundaries");
+                Mailbox.Request read = request.open(list.rows().get(0).id());
+                String uri = read.uri(lang).toString();
+                check(PortalPolicy.sameOrigin(uri) && uri.contains((julia ? "mail_ref=" : "mail_uid=") + read.id())
+                    && !uri.contains("reply") && !uri.contains("compose"), "fixed read-only URL");
+                String opened = Files.readString(fixtures.resolve(prefix + "-detail.html"));
+                check(PortalPage.parseMailbox(opened, read).mailbox.message().body().contains("plain text.\nSecond line: <img"),
+                    "message preserves plain text and newlines");
+                String staff = Files.readString(fixtures.resolve("staff-" + lang + "-dashboard.html"));
+                try { PortalPage.parseMailbox(staff, read); throw new AssertionError("staff mail access"); }
+                catch (PortalPage.MailboxDenied expected) { count++; }
+                Document unsafe = Jsoup.parse(html);
+                Element link = unsafe.selectFirst("section.harmat-sales-panel p a[href]");
+                check(link != null, "fixture row link");
+                link.attr("href", link.attr("href") + "&compose=1");
+                try { PortalPage.parseMailbox(unsafe.outerHtml(), request); throw new AssertionError("write parameter accepted"); }
+                catch (PortalPage.SchemaChanged expected) { count++; }
+                link.attr("href", "https://external.invalid/sales/?view=mailbox&mail_uid=1");
+                try { PortalPage.parseMailbox(unsafe.outerHtml(), request); throw new AssertionError("external mailbox link accepted"); }
+                catch (PortalPage.SchemaChanged expected) { count++; }
+            }
+        }
+        Mailbox.Request first = Mailbox.Request.inbox(Mailbox.Account.JULIA);
+        try { PortalPage.parseMailbox(login, first); throw new AssertionError("anonymous mailbox access"); }
+        catch (PortalPage.AuthRequired expected) { count++; }
+        try { first.open("../other"); throw new AssertionError("malformed reference"); }
+        catch (IllegalArgumentException expected) { count++; }
+        try { Mailbox.Request.inbox(Mailbox.Account.SALES).list(2); throw new AssertionError("unsupported Sales page"); }
+        catch (IllegalArgumentException expected) { count++; }
     }
 
     private static String tableSelector(String view) {

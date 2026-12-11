@@ -20,11 +20,23 @@ public final class PortalClient {
     }
 
     public PortalPage read(String view, String language, String cookies) throws Exception {
-        if (Thread.currentThread().isInterrupted()) throw new IOException("Cancelled");
         java.net.URI uri = PortalPolicy.readUri(view, language);
+        return PortalPage.parse(readHtml(uri, cookies, language + "-" + view + ".html", false), view);
+    }
+
+    PortalPage readMailbox(Mailbox.Request request, String language, String cookies) throws Exception {
+        String fixtureName = language + "-mail-" + (request.account() == Mailbox.Account.SALES ? "sales" : "julia")
+            + (request.sent() ? "-sent" : "-inbox") + (request.page() > 1 ? "-page2" : "")
+            + (request.id().isEmpty() ? "" : "-detail") + ".html";
+        return PortalPage.parseMailbox(readHtml(request.uri(language), cookies, fixtureName, true), request);
+    }
+
+    private String readHtml(java.net.URI uri, String cookies, String fixtureName, boolean mailbox) throws Exception {
+        if (Thread.currentThread().isInterrupted()) throw new IOException("Cancelled");
         if (fixture) {
-            try (InputStream input = context.getAssets().open("crm-fixtures/" + language + "-" + view + ".html")) {
-                return PortalPage.parse(readBody(input), view);
+            if ("wordpress_logged_in_demo=staff-fixture".equals(cookies)) fixtureName = "staff-" + fixtureName;
+            try (InputStream input = context.getAssets().open("crm-fixtures/" + fixtureName)) {
+                return readBody(input);
             }
         }
         String header = PortalPolicy.authCookies(cookies);
@@ -46,14 +58,17 @@ public final class PortalClient {
             }
             if (status == 401 || status == 403) {
                 try (InputStream input = connection.getErrorStream()) {
-                    if (input != null && isHtml(connection.getContentType())
-                        && PortalPage.confirmsAccessDenied(readBody(input, 128 * 1024))) throw new PortalPage.AuthRequired();
+                    if (input != null && isHtml(connection.getContentType())) {
+                        String html = readBody(input, 128 * 1024);
+                        if (PortalPage.confirmsAccessDenied(html)) throw new PortalPage.AuthRequired();
+                        if (mailbox && Mailbox.denied(org.jsoup.Jsoup.parse(html).body().text())) throw new PortalPage.MailboxDenied();
+                    }
                 }
             }
             if (status != 200) throw new IOException("Server unavailable");
             if (!isHtml(connection.getContentType())) throw new PortalPage.SchemaChanged();
             try (InputStream input = connection.getInputStream()) {
-                return PortalPage.parse(readBody(input), view);
+                return readBody(input);
             }
         } finally { connection.disconnect(); active = null; }
     }

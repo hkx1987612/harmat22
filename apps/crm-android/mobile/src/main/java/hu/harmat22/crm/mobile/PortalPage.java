@@ -15,6 +15,7 @@ import java.util.Locale;
 public final class PortalPage {
     public static final class AuthRequired extends Exception {}
     public static final class SchemaChanged extends Exception {}
+    static final class MailboxDenied extends Exception {}
     public static final class Field {
         public final String label, value;
         Field(String label, String value) { this.label = label; this.value = value; }
@@ -39,6 +40,8 @@ public final class PortalPage {
     public final List<List<String>> days = new ArrayList<>();
     public final List<Record> records = new ArrayList<>();
     TrafficSources trafficSources;
+    boolean canViewMailbox;
+    Mailbox.Page mailbox;
     public final long fetchedAt = System.currentTimeMillis();
 
     private PortalPage(String view, String user, String role) { this.view = view; this.user = user; this.role = role; }
@@ -55,6 +58,18 @@ public final class PortalPage {
             && document.selectFirst("body a[href*='action=logout']") != null);
     }
 
+    static PortalPage parseMailbox(String html, Mailbox.Request request) throws AuthRequired, SchemaChanged, MailboxDenied {
+        Document document = Jsoup.parse(html);
+        if (isLogin(document)) throw new AuthRequired();
+        Element body = document.selectFirst("body.harmat-sales-portal-body");
+        if (Mailbox.denied(text(document.body())) || (body != null && !Mailbox.managerEntry(body))) throw new MailboxDenied();
+        if (body == null || body.selectFirst(".harmat-sales-user") == null) throw new SchemaChanged();
+        PortalPage page = new PortalPage("mailbox", text(body.selectFirst(".harmat-sales-user > span")),
+            text(body.selectFirst(".harmat-sales-role-badge")));
+        page.mailbox = Mailbox.parse(body, request);
+        return page;
+    }
+
     public static PortalPage parse(String html, String view) throws AuthRequired, SchemaChanged {
         if (!PortalPolicy.VIEWS.contains(view)) throw new SchemaChanged();
         Document document = Jsoup.parse(html);
@@ -64,6 +79,7 @@ public final class PortalPage {
         PortalPage page = new PortalPage(view, text(body.selectFirst(".harmat-sales-user > span")),
             text(body.selectFirst(".harmat-sales-role-badge")));
         if (view.equals("dashboard")) {
+            page.canViewMailbox = Mailbox.managerEntry(body);
             page.trafficSources = TrafficSources.parse(body);
             for (Element metric : body.select(".harmat-sales-traffic-strip > span")) {
                 page.metrics.add(new Field(text(metric.selectFirst("small")), text(metric.selectFirst("strong"))));

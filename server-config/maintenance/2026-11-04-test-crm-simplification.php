@@ -159,7 +159,9 @@ if (in_array('--preview', $argv, true)) {
 foreach (array('manager', 'staff') as $mode) {
     foreach (array('zh', 'hu') as $lang) {
         $html = rendered('dashboard', $lang); $xp = dom_of($html);
-        check($xp->query('//nav[@class="harmat-sales-nav"]/a')->length === 5, "$mode $lang five core navigation entries");
+        check($xp->query('//nav[@class="harmat-sales-nav"]/a[not(contains(@href,"view=mailbox"))]')->length === 5, "$mode $lang five core navigation entries");
+        check($xp->query('//nav[@class="harmat-sales-nav"]/a[contains(@href,"view=mailbox")]')->length
+            === ($mode === 'manager' ? 1 : 0), 'mailbox entry is manager-only');
         check($xp->query('//nav[@class="harmat-sales-nav"]/a[contains(@href,"view=tasks")]')->length === 0, 'tasks removed from primary navigation');
         check($xp->query('//details[contains(@class,"harmat-sales-nav-more")]//a[contains(@href,"view=tasks")]')->length === 1, 'task records remain accessible');
         check($xp->query('//section[@class="harmat-sales-traffic-strip"]/a[contains(@href,"view=traffic")]')->length === 1, 'single direct traffic destination');

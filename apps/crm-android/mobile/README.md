@@ -3,8 +3,8 @@
 Native Android9/API28+ application, package `hu.harmat22.crm.mobile`.
 Separate from the existing offline preview and older maintenance app.
 
-Current internal test version: `1.0.6-test` (versionCode7). Same package and
-private signing identity as1.0.5-test; no saved-session format migration.
+Current internal test version: `1.0.7-test` (versionCode8). Same package and
+private signing identity as1.0.6-test; no saved-session format migration.
 The optional manager traffic breakdown needs the staged CRM web report to be
 enabled. Until then the installed app uses the existing daily traffic view.
 
@@ -19,6 +19,13 @@ deals and apartment inventory. The app has no business POST, edit, delete,
 quote/PDF, booking, export or customer-file download action. A phone-side view
 does not create a new server read-only role; the account retains its normal
 website permissions. Do not describe a hidden WebView button as authorization.
+
+On the overview, the mailbox button follows the server's manager-only
+navigation. Both Sales and Julia have Inbox, Sent and plain-text message views
+in the app; Julia also supports paging. The app does not open attachments,
+remote images, links inside messages, compose/reply routes or arbitrary URLs.
+The existing Sales web composer is unchanged. Mail is not cached in the app;
+the mail view and its navigation state are dropped when the app locks.
 
 An isolated WebView is used only for the existing first-time account sign-in.
 It does not expose the CRM as an alleged read-only website wrapper. Authenticated
@@ -36,8 +43,8 @@ the fields to the official login POST with the server nonce. Credentials exist
 only transiently when encoding that request and are not logged or stored by the
 app. Fingerprint unlock and Chrome settings are unchanged.
 
-Native requests are fixed GETs for five allowlisted views, without automatic
-redirects, disk response caching or arbitrary query parameters. Existing
+Native requests are fixed GETs for five CRM views and the two allowlisted
+mailbox readers, without automatic redirects, disk response caching or arbitrary query parameters. Existing
 `sales_lang` selection uses the portal's normal language-preference behavior.
 Confirmed session expiry or unauthorized role returns to sign-in. A network
 error, unexpected redirect, or generic access denial does not erase the sealed
@@ -108,13 +115,14 @@ gradle :mobile:assembleDebug :mobile:assembleRelease :mobile:lintRelease --offli
 ./tests/EdgeSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-edge
 ./tests/BiometricSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-biometric
 ./tests/InquiryNoticeSmoke.ps1
-./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.6-test
+./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.7-test
 ./tests/ReleaseLoginSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-login
 ./tests/ReleaseLoginSmoke.ps1 -Compact -AutofillFields -OutputDirectory C:/path/to/ignored/qa-login-compact
 ```
 
 The fixture generator uses the existing offline WP harness and CURRENT portal
-renderer, producing20 role/language/view cases, never a production connection.
+renderer, producing 20 role/language/view cases plus 24 synthetic mailbox
+variants, never a production connection.
 Debug fixture assets are generated/ignored; release excludes them. Debug package
 `.qa` cannot replace the signed user package. Demo intent has no effect in release.
 `MobileParserTest.java` tests schema, role output, totals and URL/cookie policy

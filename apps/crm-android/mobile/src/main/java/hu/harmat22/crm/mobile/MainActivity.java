@@ -66,6 +66,7 @@ public class MainActivity extends Activity {
     private SessionVault vault;
     private InquiryNotices notices;
     private PortalPage page;
+    private Mailbox.Request mailRequest;
     private WebView loginView;
     private String cookie, view = "dashboard", query = "", status = "";
     private boolean chinese = true, fixture, foreground, loginPending, biometricPending;
@@ -216,12 +217,18 @@ public class MainActivity extends Activity {
         }
         content.addView(command(t("账号登录", "Belépés fiókkal"), this::login, !vault.exists()));
         if (fixture) { space(content, 16); content.addView(command(t("查看测试数据", "Mintaadatok megnyitása"), () -> {
-            cookie = "wordpress_logged_in_demo=synthetic-session"; load();
+            cookie = "wordpress_logged_in_demo=" + (getIntent().getBooleanExtra("staff", false) ? "staff-fixture" : "synthetic-session");
+            load();
         }, false)); }
     }
 
     private void navigate(String target) {
-        view = target; query = ""; status = ""; visibleLimit = 40; load();
+        mailRequest = null; view = target; query = ""; status = ""; visibleLimit = 40; load();
+    }
+
+    private void openMailbox(Mailbox.Request target) {
+        if (!foreground || cookie == null || page == null || (!page.canViewMailbox && page.mailbox == null)) return;
+        mailRequest = target; view = "mailbox"; load();
     }
     private String title() {
         return switch (view) {
@@ -229,6 +236,7 @@ public class MainActivity extends Activity {
             case "clients" -> t("客户档案", "Ügyféladatok");
             case "deals" -> t("销售跟单", "Értékesítési ügyek");
             case "properties" -> t("房源库存", "Lakáskészlet");
+            case "mailbox" -> t("邮箱", "Levelezés");
             default -> t("销售概览", "Értékesítési áttekintés");
         };
     }
@@ -238,17 +246,25 @@ public class MainActivity extends Activity {
         if (cookie == null || !foreground) { gate(""); return; }
         final int request = ++generation;
         final String requestedView = view, language = chinese ? "zh" : "hu", session = cookie;
+        final Mailbox.Request requestedMail = mailRequest;
         page = null; shell(true); content.addView(text(title(), 25, INK, true)); space(content, 24);
         content.addView(new ProgressBar(this));
         if (pendingRead != null) { pendingRead.cancel(true); client.cancel(); }
         pendingRead = executor.submit(() -> {
             try {
-                PortalPage loaded = client.read(requestedView, language, session);
+                PortalPage loaded = requestedMail == null ? client.read(requestedView, language, session)
+                    : client.readMailbox(requestedMail, language, session);
                 runOnUiThread(() -> {
                     if (!foreground || request != generation || cookie == null) return;
                     page = loaded; render();
                     if (pairAfterUnlock) { pairAfterUnlock = false; pairNotice(); }
                     else if (offerBiometric && !vault.exists()) offerBiometric();
+                });
+            } catch (PortalPage.MailboxDenied unauthorized) {
+                runOnUiThread(() -> {
+                    if (!foreground || request != generation || cookie == null) return;
+                    navigate("dashboard");
+                    showMessage(t("此账号无权查看邮箱。", "Ennek a fióknak nincs hozzáférése a postafiókokhoz."));
                 });
             } catch (PortalPage.AuthRequired unauthorized) {
                 runOnUiThread(() -> {
@@ -274,6 +290,7 @@ public class MainActivity extends Activity {
         content.addView(text(t("更新于 ", "Frissítve: ") + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new Date(page.fetchedAt)), 13, MUTED, false));
         space(content, 22);
         if (view.equals("dashboard")) { overview(); return; }
+        if (view.equals("mailbox")) { renderMailbox(); return; }
         if (view.equals("inquiries") || view.equals("clients")) {
             LinearLayout tabs = row();
             for (String target : new String[]{"inquiries", "clients"}) {
@@ -317,6 +334,10 @@ public class MainActivity extends Activity {
     }
 
     private void overview() {
+        if (page.canViewMailbox) {
+            content.addView(command(t("邮箱", "Levelezés"), () -> openMailbox(Mailbox.Request.inbox(Mailbox.Account.SALES)), false));
+            space(content, 14);
+        }
         for (int i = 0; i < page.metrics.size(); i += 2) {
             LinearLayout metrics = row();
             for (int j = i; j < Math.min(i + 2, page.metrics.size()); j++) {
@@ -351,6 +372,69 @@ public class MainActivity extends Activity {
         space(content, 26); content.addView(text(t("最近询价", "Legújabb érdeklődések"), 20, INK, true)); space(content, 14);
         for (PortalPage.Record record : page.records) addRecord(content, record);
         space(content, 8); content.addView(command(t("全部询价", "Összes érdeklődés"), () -> navigate("inquiries"), false));
+    }
+
+    private void renderMailbox() {
+        Mailbox.Request current = mailRequest;
+        Mailbox.Page mail = page.mailbox;
+        LinearLayout accounts = row();
+        mailTab(accounts, t("销售邮箱", "Értékesítési"), current.account() == Mailbox.Account.SALES,
+            () -> openMailbox(Mailbox.Request.inbox(Mailbox.Account.SALES)));
+        mailTab(accounts, "Júlia", current.account() == Mailbox.Account.JULIA,
+            () -> openMailbox(Mailbox.Request.inbox(Mailbox.Account.JULIA)));
+        content.addView(accounts); space(content, 10);
+        content.addView(text(current.account().address + (current.account() == Mailbox.Account.JULIA
+            ? t(" · 只读", " · Csak olvasás") : ""), 14, MUTED, false));
+        space(content, 13);
+        LinearLayout folders = row();
+        mailTab(folders, t("收件箱", "Beérkezett"), !current.sent(),
+            () -> openMailbox(new Mailbox.Request(current.account(), false, 1, "")));
+        mailTab(folders, t("已发送", "Elküldött"), current.sent(),
+            () -> openMailbox(new Mailbox.Request(current.account(), true, 1, "")));
+        content.addView(folders); space(content, 16);
+        if (mail.unavailable()) {
+            content.addView(text(t("暂时无法读取这个邮箱。", "Ez a postafiók jelenleg nem olvasható."), 16, MUTED, false));
+            return;
+        }
+        if (!current.id().isEmpty()) {
+            content.addView(command(t("返回邮件列表", "Vissza a levelekhez"), () -> openMailbox(current.list(current.page())), false));
+            space(content, 18);
+            Mailbox.Message message = mail.message();
+            if (message == null) {
+                content.addView(text(t("这封邮件目前无法打开。", "Ez a levél jelenleg nem nyitható meg."), 16, MUTED, false));
+                return;
+            }
+            content.addView(text(message.subject().isEmpty() ? t("无主题", "Nincs tárgy") : message.subject(), 20, INK, true));
+            space(content, 8); content.addView(text(message.header(), 14, MUTED, false));
+            space(content, 18); content.addView(text(message.body(), 16, INK, false));
+            if (message.truncated()) {
+                space(content, 14);
+                content.addView(text(t("正文过长，仅显示部分。", "Csak a levél eleje látható."), 14, MUTED, false));
+            }
+            return;
+        }
+        if (current.page() > 1 || mail.hasNext()) {
+            LinearLayout paging = row();
+            if (current.page() > 1) mailTab(paging, t("上一页", "Előző"), false, () -> openMailbox(current.list(current.page() - 1)));
+            if (mail.hasNext()) mailTab(paging, t("下一页", "Következő"), false, () -> openMailbox(current.list(current.page() + 1)));
+            content.addView(paging); space(content, 10);
+        }
+        if (mail.rows().isEmpty()) content.addView(text(t("没有邮件。", "Nincs levél."), 16, MUTED, false));
+        for (Mailbox.Row item : mail.rows()) {
+            LinearLayout row = column(); row.setPadding(0, dp(12), 0, dp(12)); row.setMinimumHeight(dp(52));
+            row.addView(text(item.subject(), 16, INK, true)); space(row, 5);
+            row.addView(text(item.summary(), 14, MUTED, false));
+            row.setFocusable(true); row.setOnClickListener(v -> openMailbox(current.open(item.id())));
+            content.addView(row); line(content);
+        }
+    }
+
+    private void mailTab(LinearLayout tabs, String label, boolean selected, Runnable action) {
+        TextView tab = command(label, action, selected);
+        tab.setSelected(selected);
+        LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(0, -2, 1);
+        slot.setMarginEnd(dp(6));
+        tabs.addView(tab, slot);
     }
 
     private void showTrafficSources(TrafficSources report) {
@@ -823,6 +907,7 @@ public class MainActivity extends Activity {
         CancellationSignal previous = cancellation; cancellation = null;
         if (previous != null) previous.cancel();
         biometricPending = false; cookie = null; page = null; results = null;
+        if (mailRequest != null) { mailRequest = null; view = "dashboard"; }
         query = ""; status = ""; closeLogin();
         dismissDialogs();
         gate("");
@@ -830,7 +915,9 @@ public class MainActivity extends Activity {
     private void forget() { pairAfterUnlock = false; notices.disable(); lock(); vault.clear(); }
     @Override public void onBackPressed() {
         if (loginView != null) { closeLogin(); gate(""); }
-        else if (cookie != null && !view.equals("dashboard")) navigate("dashboard");
+        else if (cookie != null && page != null && mailRequest != null && !mailRequest.id().isEmpty()) {
+            openMailbox(mailRequest.list(mailRequest.page()));
+        } else if (cookie != null && !view.equals("dashboard")) navigate("dashboard");
         else { lock(); super.onBackPressed(); }
     }
 }

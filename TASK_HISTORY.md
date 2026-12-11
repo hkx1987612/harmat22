@@ -2,6 +2,17 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-11 - Manager-only Android mailboxes (1.0.7-test)
+
+- Added the overview mailbox entry using the existing server authorization:
+  Sales and Julia inbox/Sent lists and plain-text details, with Julia paging.
+- Both mail views use GET only. No local mail cache or state survives lock.
+  Sales web compose, forwarding, biometric sign-in, and CRM records are unchanged.
+- Passed 963 parser and policy assertions and 36 compact API35 UI checks.
+  Verified same-certificate upgrade from 1.0.6 on the emulator, and verified
+  the APK copy on the private NAS. No physical phone test performed.
+  See `apps/crm-android/mobile/README.md` for scope and test instructions.
+
 ## 2026-12-11 - Manager-only read-only Julia mailbox
 
 - Added the separate, bilingual Julia mailbox tab with inbox, Sent and

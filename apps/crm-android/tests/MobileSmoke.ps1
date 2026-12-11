@@ -75,6 +75,16 @@ try {
     [void](Run @('shell','am','start','-W','-n',"$package/hu.harmat22.crm.mobile.MainActivity",'--ez','demo','true'))
     Assert '公司销售后台'; Assert '测试数据 · 不连接正式CRM'
     Tap '查看测试数据'; Assert '销售概览'; Assert '每日访问'; Screen 'overview-zh'
+    Tap '邮箱'; Assert 'DEMO Sales Inbox'
+    Tap 'DEMO Sales Inbox'; AssertContains 'DEMO plain text.'; Tap '返回邮件列表'
+    Tap '已发送'; Assert 'DEMO Sales Sent'
+    Tap 'Júlia'; Assert 'julia@harmat22.hu · 只读'; Assert 'DEMO Julia Inbox'
+    Tap '下一页'; Assert 'DEMO Julia Inbox page 2'; Tap '上一页'
+    Tap '已发送'; Tap 'DEMO Julia Sent'; AssertContains 'DEMO plain text.'; Screen 'mail-detail-zh'
+    [void](Run @('shell','input','keyevent','4')); Assert 'DEMO Julia Sent'
+    Tap '锁定'; Assert '公司销售后台'
+    if ((Dump).OuterXml.Contains('DEMO Julia')) { throw 'Mailbox content visible while locked' }
+    Tap '查看测试数据'; Assert '销售概览'
     Tap '客户'; Assert '询价汇总'; Assert 'DEMO Inquiry 102'
     Tap '搜索记录'; [void](Run @('shell','input','text','missing-record'))
     [void](Run @('shell','input','keyevent','66')); Assert '没有匹配的记录'
@@ -87,6 +97,7 @@ try {
     if ((Dump).OuterXml.Contains('DEMO Client')) { throw 'Customer data visible while locked' }
     $script:checks++
     Tap 'Mintaadatok megnyitása'; Tap 'Áttekintés'; Assert 'Értékesítési áttekintés'; Screen 'overview-hu'
+    Tap 'Levelezés'; Tap 'Júlia'; Assert 'julia@harmat22.hu · Csak olvasás'; Screen 'mail-list-hu'
     [void](Run @('shell','settings','put','system','font_scale','1.3'))
     Assert 'Értékesítési központ'; Tap 'Mintaadatok megnyitása'
     Tap 'Ügyfelek'; Assert 'Érdeklődések'; Screen 'font130-hu'
@@ -95,6 +106,11 @@ try {
     [void](Run @('shell','am','start','-W','-n',"$package/hu.harmat22.crm.mobile.MainActivity",'--ez','demo','true'))
     Assert 'Értékesítési központ'
     Tap 'Beállítások'; Tap '中文 / Magyar'; Assert '公司销售后台'
+    [void](Run @('shell','am','force-stop',$package))
+    [void](Run @('shell','am','start','-W','-n',"$package/hu.harmat22.crm.mobile.MainActivity",'--ez','demo','true','--ez','staff','true'))
+    Tap '查看测试数据'; Assert '销售概览'
+    if (Find (Dump 'staff-overview') '邮箱') { throw 'Mailbox entry visible to sales staff' }
+    $script:checks++
     $crashes=(Run @('logcat','-d','-b','crash','-v','brief')) -join "`n"
     if ($crashes -match 'Process: hu\.harmat22\.crm\.mobile') { throw 'App crash recorded' }
     Write-Output "PASS $script:checks native UI and background-lock checks"
