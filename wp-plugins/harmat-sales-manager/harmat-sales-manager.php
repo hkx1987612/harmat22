@@ -708,7 +708,9 @@ final class Harmat_Sales_Manager {
         ob_start();
         $this->render_sales_portal();
         $html = ob_get_clean();
-        echo $this->strip_portal_footer_output($this->localize_sales_portal_html($html, $lang));
+        $mailbox = is_string($_GET['view'] ?? null) && sanitize_key(wp_unslash($_GET['view'])) === 'mailbox';
+        // The mailbox labels are bilingual; its message text must not pass through UI translation.
+        echo $this->strip_portal_footer_output($mailbox ? $html : $this->localize_sales_portal_html($html, $lang));
         exit;
     }
 
@@ -7711,6 +7713,15 @@ final class Harmat_Sales_Manager {
         $lang = $this->active_sales_language();
         $shell_text = $this->sales_shell_text($lang);
         $view = isset($_GET['view']) ? sanitize_key(wp_unslash($_GET['view'])) : 'dashboard';
+        if ($view === 'mailbox') {
+            require_once __DIR__ . '/sales-mailbox.php';
+            if (!\Harmat\SalesMailbox\Portal::prepare()) {
+                if (!\Harmat\SalesMailbox\Portal::allowed()) {
+                    echo esc_html($lang === 'hu' ? 'A postafiókhoz nincs hozzáférése.' : '无权访问销售邮箱。');
+                }
+                return;
+            }
+        }
         $allowed_views = $this->sales_portal_allowed_views();
         if (!in_array($view, $allowed_views, true)) {
             $view = 'dashboard';
@@ -7772,6 +7783,8 @@ final class Harmat_Sales_Manager {
             $this->render_sales_portal_traffic();
         } elseif ($view === 'tasks') {
             $this->render_sales_portal_tasks();
+        } elseif ($view === 'mailbox') {
+            \Harmat\SalesMailbox\Portal::render($lang);
         } elseif ($view === 'inquiries') {
             $this->render_sales_portal_inquiries();
         } elseif ($view === 'activity') {
@@ -7817,6 +7830,10 @@ final class Harmat_Sales_Manager {
         }
 
         $items['traffic'] = $this->active_sales_language() === 'hu' ? 'Weboldal látogatottsága' : '访问概览';
+        if (is_user_logged_in() && current_user_can(self::CAP_MANAGE)) {
+            $items['mailbox'] = $this->active_sales_language() === 'hu' ? 'Levelezés' : '销售邮箱';
+            $primary_views[] = 'mailbox';
+        }
         $allowed_views = $this->sales_portal_allowed_views();
         $items = array_intersect_key($items, array_flip($allowed_views));
         $primary_items = array_intersect_key($items, array_flip($primary_views));
@@ -7857,7 +7874,11 @@ final class Harmat_Sales_Manager {
 
     private function sales_portal_allowed_views() {
         if ($this->is_sales_manager_user()) {
-            return array('dashboard', 'traffic', 'tasks', 'inquiries', 'activity', 'deals', 'commissions', 'payments', 'customers', 'clients', 'brokers', 'properties', 'trash', 'legal', 'links');
+            $views = array('dashboard', 'traffic', 'tasks', 'inquiries', 'activity', 'deals', 'commissions', 'payments', 'customers', 'clients', 'brokers', 'properties', 'trash', 'legal', 'links');
+            if (is_user_logged_in() && current_user_can(self::CAP_MANAGE)) {
+                $views[] = 'mailbox';
+            }
+            return $views;
         }
 
         return array('dashboard', 'traffic', 'tasks', 'inquiries', 'deals', 'clients', 'customers', 'properties', 'trash');

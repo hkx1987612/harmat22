@@ -2,6 +2,14 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-11 - Manager-only CRM sales mailbox
+
+- Released the private sales mailbox after a self-addressed synthetic message
+  passed SMTP delivery, inbox and Sent archive verification. Live manager/staff
+  checks and anonymous no-store login checks passed. Both HU and ZH supported.
+- No changes to the existing forwarding rule, website copy, ads or budgets.
+  See `server-config/maintenance/2026-12-11-sales-mailbox.md` for rollback.
+
 ## 2026-12-10 - Hungarian Wording and Chinese Parity Released
 
 - Removed the duplicate regular-price sentence from the active Christmas
