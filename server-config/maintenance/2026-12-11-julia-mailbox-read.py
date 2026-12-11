@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Read the fixed Julia Maildir without touching its flags, folders or delivery."""
+import hashlib
+import heapq
+import json
+import os
+import re
+import signal
+import stat
+import sys
+from contextlib import ExitStack
+from email import policy
+from email.parser import BytesHeaderParser, BytesParser
+from html.parser import HTMLParser
+
+ROOT = "/home/harmath2/mail/harmat22.hu/julia"
+PAGE_SIZE = 30
+MAX_FILES = 12000
+MAX_HEADER = 65536
+MAX_MAIL = 3 * 1024 * 1024
+MAX_BODY = 18000
+
+
+class PlainHTML(HTMLParser):
+    BLOCKS = {"p", "br", "div", "li", "tr", "h1", "h2", "h3", "blockquote"}
+    HIDDEN = {"head", "style", "script", "template", "noscript"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.hidden = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.HIDDEN:
+            self.hidden.append(tag)
+        elif tag in self.BLOCKS and not self.hidden:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if self.hidden and self.hidden[-1] == tag:
+            self.hidden.pop()
+        elif tag in self.BLOCKS and not self.hidden:
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if not self.hidden:
+            self.parts.append(data)
+
+
+def directory(stack, path, parent=None):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+    stack.callback(os.close, fd)
+    if os.fstat(fd).st_uid != os.geteuid():
+        raise OSError("unexpected mail directory owner")
+    return fd
+
+
+def candidates(path, fd, seen):
+    # Python 3.6 scandir does not accept a directory fd; file reads still use it.
+    with os.scandir(path) as entries:
+        for entry in entries:
+            seen[0] += 1
+            if seen[0] > MAX_FILES:
+                raise OSError("scan limit reached")
+            try:
+                info = os.stat(entry.name, dir_fd=fd, follow_symlinks=False)
+            except FileNotFoundError:
+                continue
+            if stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid():
+                yield info.st_mtime_ns, entry.name, fd
+
+
+def open_mail(name, fd):
+    file_fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+    info = os.fstat(file_fd)
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid():
+        os.close(file_fd)
+        raise OSError("unexpected mail file")
+    return os.fdopen(file_fd, "rb")
+
+
+def read_header(stream):
+    raw = bytearray()
+    while len(raw) < MAX_HEADER:
+        line = stream.readline(MAX_HEADER - len(raw))
+        if line in (b"", b"\n", b"\r\n"):
+            return BytesHeaderParser(policy=policy.default).parsebytes(bytes(raw))
+        raw.extend(line)
+    raise ValueError("header limit reached")
+
+
+def field(message, name):
+    try:
+        value = str(message[name] or "")
+    except (ValueError, IndexError, TypeError):
+        return ""
+    return " ".join(value[:1000].split())[:250]
+
+
+def read_body(stream):
+    stream.seek(0)
+    data = stream.read(MAX_MAIL + 1)
+    if len(data) > MAX_MAIL:
+        return None, False
+    message = BytesParser(policy=policy.default).parsebytes(data)
+    part = message.get_body(preferencelist=("plain", "html"))
+    if part is None:
+        return None, False
+    try:
+        value = part.get_content(errors="replace")
+    except LookupError:
+        value = (part.get_payload(decode=True) or b"").decode("utf-8", "replace")
+    if not isinstance(value, str):
+        return None, False
+    if part.get_content_subtype() == "html":
+        html = PlainHTML()
+        html.feed(value)
+        html.close()
+        value = re.sub(r"\n[ \t\r\n]*\n", "\n\n", "".join(html.parts))
+    value = value.strip()
+    return value[:MAX_BODY] or None, len(value) > MAX_BODY
+
+
+def scan(folder, ref, page, root=ROOT):
+    if folder not in ("inbox", "sent") or not 1 <= page <= 400:
+        raise ValueError("invalid view")
+    if ref and not re.fullmatch(r"[a-f0-9]{64}", ref):
+        raise ValueError("invalid reference")
+    with ExitStack() as stack:
+        root_fd = directory(stack, root)
+        if folder == "sent":
+            base, base_fd = os.path.join(root, ".Sent"), directory(stack, ".Sent", root_fd)
+        else:
+            base, base_fd = root, root_fd
+        seen = [0]
+        dirs = [(sub, directory(stack, sub, base_fd)) for sub in ("cur", "new")]
+        entries = (item for sub, fd in dirs for item in candidates(os.path.join(base, sub), fd, seen))
+        limit = page * PAGE_SIZE
+        latest = heapq.nlargest(limit + 1, entries)
+        result = {"rows": [], "message": None, "has_next": len(latest) > limit}
+        for _, name, fd in latest[limit - PAGE_SIZE:limit]:
+            key = hashlib.sha256(os.fsencode(name.split(":2,", 1)[0])).hexdigest()
+            try:
+                with open_mail(name, fd) as stream:
+                    header = read_header(stream)
+                    row = {"ref": key, "subject": field(header, "Subject"), "from": field(header, "From"),
+                           "to": field(header, "To"), "date": field(header, "Date")}
+                    result["rows"].append(row)
+                    if key == ref:
+                        try:
+                            body, truncated = read_body(stream)
+                        except (ValueError, IndexError, TypeError, RecursionError):
+                            body, truncated = None, False
+                        result["message"] = dict(row, body=body, truncated=truncated)
+            except (OSError, ValueError):
+                continue
+        return result
+
+
+if __name__ == "__main__":
+    signal.alarm(6)
+    if len(sys.argv) != 4:
+        sys.exit(1)
+    try:
+        result = scan(sys.argv[1], sys.argv[2], int(sys.argv[3]))
+        sys.stdout.write(json.dumps(result, ensure_ascii=True))
+    except Exception:
+        sys.exit(1)

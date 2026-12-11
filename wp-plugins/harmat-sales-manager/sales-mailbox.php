@@ -87,6 +87,13 @@ final class Portal {
         header('Referrer-Policy: no-referrer', true);
         if (!self::allowed()) { status_header(403); return false; }
         $method = $_SERVER['REQUEST_METHOD'] ?? '';
+        $account = $_GET['account'] ?? 'sales';
+        if ($account !== 'sales' && $account !== 'julia') { status_header(400); return false; }
+        if ($account === 'julia' && $method !== 'GET' && $method !== 'HEAD') {
+            header('Allow: GET, HEAD');
+            status_header(405);
+            return false;
+        }
         if ($method === 'POST') {
             $transport = EncryptedMailbox::configured();
             $status = $transport ? self::managerGateway($transport)->send($method, wp_unslash($_POST)) : 'unconfigured';
@@ -101,6 +108,17 @@ final class Portal {
         if (!self::allowed()) return;
         $hu = $lang === 'hu';
         $tr = static fn(string $zh, string $huText) => esc_html($hu ? $huText : $zh);
+        $account = $_GET['account'] ?? 'sales';
+        if ($account !== 'sales' && $account !== 'julia') return;
+        if ($account === 'julia' && !in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true)) return;
+        echo '<nav class="harmat-sales-nav" aria-label="'.$tr('邮箱','Postafiókok').'">'
+            .'<a href="'.esc_url(self::url()).'"'.($account==='sales' ? ' aria-current="page"' : '').'>'.$tr('销售邮箱','Értékesítési levelezés').'</a>'
+            .'<a href="'.esc_url(self::url(['account'=>'julia'])).'"'.($account==='julia' ? ' aria-current="page"' : '').'>'.$tr('Júlia 邮箱（只读）','Júlia postafiókja (csak olvasás)').'</a></nav>';
+        if ($account === 'julia') {
+            require_once __DIR__.'/julia-mailbox.php';
+            JuliaMailbox::render($tr);
+            return;
+        }
         $folder = ($_GET['folder'] ?? '') === 'sent' ? 'sent' : 'inbox';
         $uid = max(0, (int)filter_var($_GET['mail_uid'] ?? 0, FILTER_VALIDATE_INT));
         $status = is_string($_GET['mail_result'] ?? null) ? $_GET['mail_result'] : '';

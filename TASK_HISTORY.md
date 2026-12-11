@@ -2,6 +2,14 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-11 - Manager-only read-only Julia mailbox
+
+- Added the separate, bilingual Julia mailbox tab with inbox, Sent and
+  paginated plain-text viewing. No password, SMTP, forwarding changes, or mail
+  state changes. Live browser readback and manager/staff/guest checks passed.
+- Sales compose and forwarding remained intact. See
+  `server-config/maintenance/2026-12-11-julia-mailbox.md` for operations.
+
 ## 2026-12-11 - Manager-only CRM sales mailbox
 
 - Released the private sales mailbox after a self-addressed synthetic message
