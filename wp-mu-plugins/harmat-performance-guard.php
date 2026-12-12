@@ -6187,7 +6187,7 @@ function harmat_perf_lakaskereso_search_patch() {
     var cards = Array.prototype.slice.call(document.querySelectorAll(".hm-lakas-card"));
     if (!toolbar || !input || !cards.length) return;
 
-    input.setAttribute("placeholder", "pl. A1-F-L1, 3 szoba, Fsz");
+    input.setAttribute("placeholder", "pl. A1-F-L1");
 
     var query = input.value || "";
     var building = selectedValue(toolbar, "building");
@@ -6202,6 +6202,7 @@ function harmat_perf_lakaskereso_search_patch() {
       return value !== "" && Number.isFinite(number) && number >= 0 ? Math.round(number * 1000000) : null;
     }
     var minBudget = budgetBound("budgetMin"), maxBudget = budgetBound("budgetMax");
+    var offersOnly = document.querySelector("[data-hm-lakas-page] [data-offers-only]:checked");
     var activeStatus = toolbar.querySelector("button.is-active[data-status]");
     var status = activeStatus ? activeStatus.getAttribute("data-status") : "all";
     var visibleCount = 0;
@@ -6213,6 +6214,7 @@ function harmat_perf_lakaskereso_search_patch() {
         priceOk = isPriceKnown(card) && (!minSqm || sqm >= minSqm) && (!maxSqm || sqm <= maxSqm);
       }
       var visible =
+        (!offersOnly || card.querySelector(".hm-sale-price")) &&
         (status === "all" || !status || card.dataset.status === status) &&
         (!building || card.dataset.building === building) &&
         (!floor || card.dataset.floor === floor) &&
@@ -6237,6 +6239,7 @@ function harmat_perf_lakaskereso_search_patch() {
     window.setTimeout(applySmartSearch, 0);
     window.setTimeout(applySmartSearch, 80);
   }
+  document.addEventListener("harmat:search-offers", applySmartSearch);
   document.addEventListener("input", function (event) {
     if (event.target && event.target.closest && event.target.closest(".hm-lakas-toolbar")) {
       scheduleSmartSearch();

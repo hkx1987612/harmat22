@@ -2,6 +2,16 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-12 - Apartment search seasonal offer alignment
+
+- Released search 1.2.7 and the matching secondary search filter. Available
+  holiday listings now use their public promotional totals and rates for
+  display, sorting and filtering, with original values retained. Added the
+  optional offer filter, floor badges and responsive HU/ZH refinements.
+- Verified 124 listings, 10 route contracts and 36 live browser checks across
+  two languages and two widths. No prices stored or customer forms changed.
+  Recovery: `server-config/maintenance/2026-12-12-search-offers.md`.
+
 ## 2026-12-11 - Larger, flatter CRM web mailbox
 
 - Style-only release: sender/subject list, reader and search typography enlarged;
