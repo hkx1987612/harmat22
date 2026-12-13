@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Lakáskereső Redesign
  * Description: Clean standalone apartment search page for /lakaskereso/ using Harmat Sales Manager data.
- * Version: 1.2.7
+ * Version: 1.2.8
  */
 
 if (!defined('ABSPATH')) {
@@ -37,12 +37,12 @@ add_action('wp_enqueue_scripts', function () {
         return;
     }
 
-    wp_register_style('harmat-lakas-redesign', false, array(), '1.2.7');
+    wp_register_style('harmat-lakas-redesign', false, array(), '1.2.8');
     wp_enqueue_style('harmat-lakas-redesign');
     wp_add_inline_style('harmat-lakas-redesign', harmat_lakas_redesign_css());
 
     if (harmat_lakas_redesign_is_page()) {
-        wp_register_script('harmat-lakas-redesign', false, array(), '1.2.7', true);
+        wp_register_script('harmat-lakas-redesign', false, array(), '1.2.8', true);
         wp_enqueue_script('harmat-lakas-redesign');
         wp_add_inline_script('harmat-lakas-redesign', harmat_lakas_redesign_js());
     }
@@ -899,6 +899,28 @@ function harmat_lakas_redesign_js() {
         apply();
         document.dispatchEvent(new Event("harmat:search-offers"));
       }
+      // Only remember this search in its own history entry, never in the shared URL.
+      function rememberOfferFilters(){
+        var entry=Object.assign({},history.state);
+        if(only&&only.checked) entry.harmatOfferFilters={end:offers.dataset.offerEnd,filters:state};
+        else if(entry.harmatOfferFilters) delete entry.harmatOfferFilters;
+        else return;
+        try{history.replaceState(entry,"");}catch(e){ /* History may be disabled. */ }
+      }
+      function restoreOfferFilters(){
+        var saved=history.state&&history.state.harmatOfferFilters;
+        if(!only||!saved||saved.end!==offers.dataset.offerEnd||!saved.filters) return;
+        only.checked=true;
+        state.status=saved.filters.status||"all";
+        filters.querySelectorAll("[data-filter]").forEach(function(field){
+          var key=field.dataset.filter;
+          if(typeof saved.filters[key]!=="string") return;
+          field.value=saved.filters[key];
+          state[key]=field.value;
+        });
+        if(saved.filters.sqmActive) syncRangeState("sqmMin"); else resetRange();
+        refreshOffers();
+      }
       var offerCopy={
         hu:{image:"Látványterv",only:"Csak a karácsonyi ajánlatok",sale:"Karácsonyi bruttó vételár",original:"Eredeti bruttó ár",terms:"A szűrés és a rendezés a kedvezményes árat követi. A foglalást 2026. december 31-ig kell véglegesíteni. Az érdeklődés nem foglalás."},
         zh:{image:"效果图",only:"只看圣诞特惠",sale:"圣诞特惠含税总价",original:"原含税价格",terms:"特惠房源按特惠价筛选和排序。须于 2026 年 12 月 31 日或之前完成认购。提交询价不等于认购。"}
@@ -1125,6 +1147,10 @@ function harmat_lakas_redesign_js() {
         refreshOffers();
       }
       if(offers){
+        window.addEventListener("pagehide",rememberOfferFilters);
+        window.addEventListener("pageshow",function(event){
+          if(!event.persisted) restoreOfferFilters();
+        });
         window.addEventListener("pageshow",expireOffers);
         document.addEventListener("visibilitychange",expireOffers);
         expireOffers();

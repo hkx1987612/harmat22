@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Unified Offer Modal
  * Description: Single public offer modal and CRM submission flow for Harmat Lakopark.
- * Version: 1.0.9
+ * Version: 1.0.10
  */
 
 if (!defined('ABSPATH')) {
@@ -75,6 +75,16 @@ function harmat_unified_offer_modal_footer() {
     $nonce = wp_create_nonce('harmat_public_offer');
     $thank_you_url = home_url('/koszonjuk/');
     $privacy_url = home_url('/adatvedelmi-tajekoztato/');
+    // Display only: keep the original sales data and submitted fields untouched.
+    $specials = array();
+    if (function_exists('harmat_hco_active') && function_exists('harmat_hco_rows')
+        && function_exists('harmat_hco_end') && function_exists('harmat_sai_property_summary_data')
+        && harmat_hco_active(time())) {
+        foreach (harmat_hco_rows() as $code => $row) {
+            if ($row['status'] !== 'current' || $row['offer'] <= 0 || $row['offer'] >= $row['price']) continue;
+            $specials[$code] = array_intersect_key($row, array_flip(array('id', 'url', 'price', 'offer', 'area_hundredths')));
+        }
+    }
     ?>
 <style id="harmat-unified-offer-modal-css">
   #harmat-offer-light-modal,
@@ -156,6 +166,28 @@ function harmat_unified_offer_modal_footer() {
   .h22-offer-summary.is-visible {
     display: block;
   }
+  .h22-special:not([hidden]) {
+    display: grid;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e8dfd1;
+    gap: 4px;
+  }
+  .h22-special[hidden], html:lang(zh) .h22-special [lang="hu"],
+  html:not(:lang(zh)) .h22-special [lang="zh-Hans"] { display: none; }
+  .h22-special > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 8px;
+    color: #53635e;
+    font-size: 14px;
+  }
+  .h22-special > div + div { color: #163f34; font-weight: 650; }
+  .h22-special del, .h22-special strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .h22-special strong { font-size: 19px; }
+  .h22-special small { color: #555044; font-size: 13px; }
   .h22-offer-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -352,7 +384,17 @@ function harmat_unified_offer_modal_footer() {
     <button class="h22-offer-close" type="button" data-h22-offer-close aria-label="Bez&aacute;r&aacute;s">&times;</button>
     <h2 class="h22-offer-title" id="h22-offer-title">Aj&aacute;nlatk&eacute;r&eacute;s</h2>
     <p class="h22-offer-subtitle">T&ouml;ltse ki az adatokat, &eacute;s &eacute;rt&eacute;kes&iacute;t&eacute;si munkat&aacute;rsunk hamarosan felveszi &Ouml;nnel a kapcsolatot.</p>
-    <div class="h22-offer-summary" data-h22-summary></div>
+    <div class="h22-offer-summary" data-h22-summary>
+      <span data-h22-facts></span>
+      <?php if ($specials): ?>
+      <div class="h22-special" data-language-protect hidden>
+        <div><span lang="hu">Eredeti bruttó vételár</span><span lang="zh-Hans">原含税总价</span><del></del></div>
+        <div><span lang="hu">Karácsonyi bruttó vételár</span><span lang="zh-Hans">圣诞特惠含税总价</span><strong></strong></div>
+        <small lang="hu">A kedvezményhez a foglalást 2026. december 31-ig véglegesíteni kell. Az érdeklődés nem foglalás.</small>
+        <small lang="zh-Hans">须在 2026 年 12 月 31 日（含）前完成认购。提交询价不等于认购。</small>
+      </div>
+      <?php endif; ?>
+    </div>
     <form class="h22-offer-form" id="h22-offer-form" novalidate>
       <div class="h22-offer-grid">
         <div class="h22-offer-field">
@@ -689,14 +731,44 @@ function harmat_unified_offer_modal_footer() {
     select.value = value;
   }
 
+  var specials = <?php echo wp_json_encode($specials); ?>;
+  var expiresAt = <?php echo $specials ? harmat_hco_end() : 0; ?> * 1000;
+  var special = modal.querySelector('.h22-special');
+  var summaryItem, expiryTimer;
+
+  function refreshOfferExpiry() {
+    if (!special || special.hidden) return;
+    clearTimeout(expiryTimer);
+    var ms = expiresAt - Date.now();
+    if (ms > 0) expiryTimer = setTimeout(refreshOfferExpiry, Math.min(ms, 2147483647));
+    else setSummary(summaryItem);
+  }
+  if (special) {
+    window.addEventListener('pageshow', refreshOfferExpiry);
+    document.addEventListener('visibilitychange', refreshOfferExpiry);
+  }
+
   function setSummary(item) {
     if (!fields.summary) return;
+    summaryItem = item;
+    clearTimeout(expiryTimer);
+    var row = specials[itemCode(item)];
+    var show = !!(special && row && item && Date.now() < expiresAt && item.status === 'current'
+      && item.hidePrice === false && itemPrice(item) !== TXT.priceOnRequest
+      && item.id === row.id && itemUrl(item) === row.url && item.price === row.price
+      && Math.round(item.salesArea * 100) === row.area_hundredths);
     var parts = [];
     if (itemCode(item)) parts.push(itemCode(item));
     if (itemArea(item)) parts.push(itemArea(item));
     if (itemRooms(item)) parts.push(itemRooms(item));
-    if (itemPrice(item)) parts.push(itemPrice(item));
-    fields.summary.textContent = parts.join(' | ');
+    if (!show && itemPrice(item)) parts.push(itemPrice(item));
+    fields.summary.querySelector('[data-h22-facts]').textContent = parts.join(' | ');
+    if (special) {
+      special.hidden = !show;
+      special.querySelector('del').textContent = show ? money(row.price) : '';
+      special.querySelector('strong').textContent = show ? money(row.offer) : '';
+      if (show) refreshOfferExpiry();
+    }
     fields.summary.classList.toggle('is-visible', parts.length > 0);
   }
 
@@ -724,6 +796,7 @@ function harmat_unified_offer_modal_footer() {
   function syncSelectedFromSelects() {
     var item = findItemByCode(fields.apartment && fields.apartment.value);
     if (item) applyItem(item);
+    else setSummary(null);
   }
 
   function refreshDependentSelects(kind) {
@@ -744,6 +817,7 @@ function harmat_unified_offer_modal_footer() {
     fields.apartment.innerHTML = '';
     addOption(fields.apartment, '', TXT.apartment);
     unique(pool.map(itemCode)).forEach(function (value) { addOption(fields.apartment, value, value); });
+    setSummary(null);
   }
 
   function isOfferTrigger(node) {

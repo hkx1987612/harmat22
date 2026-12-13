@@ -2,6 +2,24 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-13 - Christmas prices in the public inquiry summary
+
+- Unified offer modal 1.0.10 displays original and holiday gross totals together
+  for verified active public offers. The offer ends at Budapest midnight on
+  January 1. Switching apartments or clearing the selection removes stale prices.
+  No changes to the native form, submitted values, booking, CRM or inventory.
+- Finder 1.2.8 keeps the offer-only filter and associated search criteria on
+  browser Back within that history entry. No new URL parameters or site cookies.
+- Checked HU and ZH labels, deadline, selections, expiry and Back with Chrome
+  at 390 and 1440 CSS pixels. Run the dated offer-summary-fixture.php then
+  offer-summary-qa.cjs in server-config/maintenance for isolated checks;
+  pass --live to the latter for a read-only check during the campaign.
+  Both modes disallow POSTs. No physical phone or actual submission.
+- The private release manifest under outputs/2026-12-13-offer-summary/release.json
+  references verified originals. To revert, compare both deployed hashes first,
+  restore only the matching modal and finder originals with recorded metadata
+  under the release locks, then clear the finder and page caches. Baseline 33c6a28.
+
 ## 2026-12-13 - Android CRM 1.1.1-test (12)
 
 - Published to the private channel and NAS. The prior client still needs its
