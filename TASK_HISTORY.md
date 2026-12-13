@@ -2,6 +2,25 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-13 - Homepage offer access and mobile apartment actions
+
+- Christmas presentation 1.3.0: the first-screen shortcut and paired floor
+  links require both verified, available homes. The shortcut expires with
+  the offer. Keep the two existing direct detail links and two existing card
+  links, separate ground-floor pricing and all three rendered interiors.
+- Mobile sales actions 1.0.0: CSS only. Available property pages reuse the
+  native inquiry action. The cookie settings button follows the footer on
+  home, search and property pages. No change to consent logic, booking,
+  prices, tracking, PDF files, video or submitted fields.
+- HU/ZH: check the headline, shortcut, floor links, modal, cookie settings
+  and non-overlap at 320, 390 and 1440 CSS pixels. Use the December 7 test
+  with --without-qa-plans --price-led --click-stats and December 13 summary
+  QA with --live during this campaign. No POSTs or real phone required.
+- Recovery: baseline 14619db. Check deployed hashes against the private
+  outputs/2026-12-13-sales-path/release.json under the release locks. Restore
+  the backed-up Christmas plugin and remove only the matching new mobile CSS
+  plugin, then purge page caches. Keep later independent changes intact.
+
 ## 2026-12-13 - Christmas prices in the public inquiry summary
 
 - Unified offer modal 1.0.10 displays original and holiday gross totals together

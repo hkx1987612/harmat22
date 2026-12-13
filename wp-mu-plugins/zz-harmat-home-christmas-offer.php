@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Home Christmas Offer
  * Description: Time-limited 2026 A1 offer on the homepage and eligible property details. Inventory is read-only.
- * Version: 1.2.3
+ * Version: 1.3.0
  */
 defined('ABSPATH') || exit;
 
@@ -145,15 +145,10 @@ function harmat_hco_featured_offer(array $rows, array $codes): string {
         .'<p class="hco-terms">'.$terms.'</p><div class="qa-plans">';
     foreach ($codes as $i => $code) {
         $n = $i + 1;
-        $id = 'hco-qa-plan-'.$n;
         $floor = harmat_hco_copy($n.'. emelet', '地面以上第 '.$n.' 层', $n === 1 ? '1st floor' : '2nd floor', 'qa-floor');
-        $price = harmat_hco_copy('Karácsonyi bruttó vételár', '圣诞含税特惠总价', 'Christmas gross total');
         $details = harmat_hco_copy($code.' adatlapja', '查看 '.$code.' 详情', 'View '.$code.' details');
-        $markup .= '<article data-plan="'.esc_attr($code).'" aria-labelledby="'.$id.'">'
-            .'<div class="qa-plan-heading"><h5 id="'.$id.'">'.esc_html($code).'</h5>'.$floor.'</div>'
-            .'<p class="qa-price">'.$price.' <strong>'.harmat_hco_money($rows[$code]['offer']).'</strong></p>'
-            .'<a class="qa-details" href="'.esc_url($rows[$code]['url']).'"'.harmat_hco_click_attr($code).'>'
-            .$details.'<span aria-hidden="true">→</span></a></article>';
+        $markup .= '<a class="qa-details" href="'.esc_url($rows[$code]['url']).'" data-plan="'.esc_attr($code).'"'
+            .harmat_hco_click_attr($code).'>'.$floor.$details.'<span aria-hidden="true">→</span></a>';
     }
     return $markup.'</div></div>';
 }
@@ -161,25 +156,36 @@ function harmat_hco_featured_offer(array $rows, array $codes): string {
 function harmat_hco_qa_styles(): string {
     return <<<'CSS'
 <style id="hco-qa-style">
-#harmat-christmas-offer #hco-question-answer{padding:26px 0 22px}
-#harmat-home-family #harmat-christmas-offer .hco-featured #hco-title{font-size:32px;line-height:1.24;text-wrap:balance}
-#harmat-christmas-offer .hco-intro .hco-kicker{margin:0 0 8px;font-size:14px;font-weight:650}
-#harmat-christmas-offer .qa-answer{color:#40574e;max-width:96ch;margin-bottom:12px;text-wrap:pretty}
-#harmat-christmas-offer #hco-question-answer .hco-terms{margin-bottom:18px}
-#hco-question-answer .qa-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-#hco-question-answer .qa-plans article{display:flex;flex-direction:column;min-width:0;border:1px solid #d7dfd8;border-radius:8px;background:#fff}
-#hco-question-answer .qa-plan-heading{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:3px 12px;padding:12px 16px 8px}
-#hco-question-answer .qa-plan-heading h5{margin:0;font:700 18px/1.4 Arial,sans-serif;color:#143b34}
-#hco-question-answer .qa-floor{color:#4b5e58;font-size:14px}
-#harmat-christmas-offer .qa-price{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;padding:9px 16px;color:#435b51;font-size:14px}
-#hco-question-answer .qa-price strong{color:#782f2c;font-size:23px;font-variant-numeric:tabular-nums}
-#hco-question-answer .qa-details{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:8px;min-height:44px;margin:auto 16px 0;border-top:1px solid #d7dfd8;color:#143b34;font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
-#hco-question-answer a:focus-visible{outline:2px solid #8a641c;outline-offset:3px}
-@media(max-width:580px){
- #harmat-christmas-offer #hco-question-answer{padding-top:19px}
- #harmat-home-family #harmat-christmas-offer .hco-featured #hco-title{font-size:24px}
- #hco-question-answer .qa-plans{grid-template-columns:minmax(0,1fr);gap:12px}
- #hco-question-answer .qa-price strong{font-size:20px}
+#harmat-home-family #hco-jump{display:flex;align-items:center;justify-content:center;gap:14px;min-height:46px;padding:9px 14px;background:#143b34;color:#fff;font-size:15px;line-height:1.4;text-align:center;text-decoration:none}
+#hco-jump>span:first-child{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:2px 14px}
+#hco-jump strong{font-weight:700;color:#ffdfa3;font-variant-numeric:tabular-nums}
+#hco-jump [aria-hidden]{font-size:19px;color:#ffdfa3}
+#hco-jump:hover strong,#hco-question-answer .qa-details:hover span:nth-child(2){text-decoration:underline;text-underline-offset:3px}
+#harmat-christmas-offer #hco-question-answer{padding:16px 0}
+#harmat-home-family #harmat-christmas-offer .hco-featured #hco-title{font-size:31px;line-height:1.24;text-wrap:balance}
+#hco-title .hco-rate{display:block;font-variant-numeric:tabular-nums}
+#harmat-christmas-offer .hco-intro .hco-kicker{margin:0 0 6px;font-size:14px;font-weight:650}
+#harmat-christmas-offer .qa-answer{color:#40574e;margin-bottom:12px;text-wrap:pretty}
+#harmat-christmas-offer #hco-question-answer .hco-terms{margin-bottom:12px}
+#hco-question-answer .qa-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#hco-question-answer .qa-details{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 12px;padding:10px 14px;min-height:48px;color:#143b34;border:1px solid #b2c7ba;border-radius:6px;background:#f2f7f4;font-size:16px;line-height:1.35;font-weight:650;text-decoration:none}
+#hco-question-answer .qa-floor{color:#405c51;font-size:14px;font-weight:500}
+#hco-question-answer [aria-hidden]{font-size:20px}
+#hco-question-answer a:focus-visible,#hco-jump:focus-visible{outline:3px solid #c49040;outline-offset:-3px}
+@media(max-width:760px){
+ #harmat-home-family #hco-jump{gap:6px;padding:8px 12px;font-size:14px}
+ #harmat-home-family #harmat-christmas-offer .hco-featured #hco-title{font-size:23px}
+ #harmat-home-family #harmat-christmas-offer:lang(zh) .hco-featured #hco-title{font-size:21px}
+ #hco-question-answer .qa-plans{gap:8px}
+ #hco-question-answer .qa-details{grid-template-columns:minmax(0,1fr) auto;gap:2px;padding:9px;font-size:14px}
+ #hco-question-answer .qa-floor{grid-column:1/-1;font-size:13px}
+ #hco-question-answer [aria-hidden]{font-size:16px}
+}
+@media(max-width:380px){
+ #harmat-home-family #harmat-christmas-offer:lang(zh) .hco-featured #hco-title{font-size:18px}
+ #harmat-home-family #harmat-christmas-offer .hco-featured #hco-title{font-size:20px}
+ #hco-question-answer .qa-details{padding:8px;font-size:13px}
+ #hco-question-answer [aria-hidden]{display:none}
 }
 </style>
 CSS;
@@ -199,9 +205,11 @@ function harmat_hco_markup(array $rows): string {
     $intro = '<div class="hco-intro"><h3 id="hco-title">'.$heading.'</h3><p>'.$lead.'</p><p class="hco-start">'.$start.'</p></div>';
     if ($featured) {
         $title = harmat_hco_copy(
-            'Két erkélyes új lakás Kőbányán, bruttó 1 050 000 Ft/m² áron',
-            '布达佩斯第十区：两套带阳台新房，含税 105 万福林/㎡',
-            'Two new apartments with balconies in Budapest District X at HUF 1,050,000 per m² including tax'
+            'Két erkélyes új lakás Kőbányán', '布达佩斯第十区两套带阳台新房',
+            'Two new apartments with balconies in Budapest District X'
+        ).' '.harmat_hco_copy(
+            "Bruttó 1\u{00a0}050\u{00a0}000\u{00a0}Ft/m²", "含税 105\u{00a0}万福林/㎡",
+            "HUF 1,050,000 per m² including tax", 'hco-rate'
         );
         $total_label = harmat_hco_copy('Bruttó vételár lakásonként:', '每套含税总价：', 'Gross price per apartment:');
         $intro = '<div class="hco-intro hco-featured"><p class="hco-kicker">'.$heading.'</p>'
@@ -211,6 +219,8 @@ function harmat_hco_markup(array $rows): string {
     $markup = '<section id="harmat-christmas-offer" aria-labelledby="hco-title" data-language-protect="" lang="hu"'
         .' data-hco-click-endpoint="'.esc_url(rest_url('harmat-christmas/v1/click')).'">'
         .$intro.($featured ? harmat_hco_featured_offer($rows, $featured) : harmat_hco_terms()).'<div class="hco-grid">';
+    // Keep the advertised pair together ahead of the separately priced ground floor.
+    if ($featured) $rows = array_replace(array_fill_keys($featured, null), $rows);
     foreach ($rows as $code => $row) {
         $status = array(
             'current' => array('Elérhető', '在售', 'Available'),
@@ -382,11 +392,13 @@ function harmat_hco_detail(string $html, string $code, array $row): string {
 function harmat_hco_resources(): string {
     $asset = esc_url(content_url('/mu-plugins/harmat-home-christmas-offer/garland.webp'));
     $end = harmat_hco_end() * 1000;
-    return '<style id="hco-style">#harmat-christmas-offer .hco-intro::before{background-image:url("'.$asset.'")}'
+    return '<style id="hco-style">#harmat-christmas-offer .hco-intro::before{--hco-garland:url("'.$asset.'")}'
         . <<<'HCO'
 #harmat-christmas-offer{margin:0 0 32px;color:#143b34;scroll-margin-top:94px}
-#harmat-christmas-offer .hco-intro{position:relative;isolation:isolate;display:grid;align-content:center;min-height:204px;padding:26px 20%;background:#f6f0e5;border-block:1px solid #d5c3a6;text-align:center}
-#harmat-christmas-offer .hco-intro::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:118px;background-repeat:no-repeat;background-position:center top;background-size:100% auto;opacity:.66;filter:saturate(.67);mask-image:linear-gradient(#000 12%,transparent);pointer-events:none}
+#harmat-christmas-offer .hco-intro{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;min-height:188px;padding:22px 18%;background:#f6f0e5;border-block:1px solid #d5c3a6;text-align:center}
+#harmat-christmas-offer .hco-intro::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:118px;pointer-events:none;
+ background:linear-gradient(90deg,transparent 3%,#f6f0e5 18%,#f6f0e5 82%,transparent 97%),
+ linear-gradient(transparent 8%,#f6f0e5),var(--hco-garland) center top/100% auto no-repeat;opacity:.74}
 #harmat-home-family #harmat-christmas-offer h3{margin:0;font-size:37px;line-height:1.13}
 #harmat-christmas-offer p{margin:0}
 #harmat-christmas-offer .hco-intro p{margin:8px 0 0}
@@ -399,6 +411,7 @@ function harmat_hco_resources(): string {
 #harmat-christmas-offer figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:7px 7px 0 0;background:#f7f8f5}
 #harmat-home-family #harmat-christmas-offer figcaption{padding:5px 16px;border-bottom:1px solid #d7dfd8;background:none;color:#4b5e58;font-size:12px}
 #harmat-christmas-offer .hco-card-content{flex:1;display:flex;flex-direction:column;gap:8px;padding:14px 16px}
+#harmat-christmas-offer .hco-facts > span{display:inline-block}
 #harmat-christmas-offer .hco-row{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;justify-content:space-between}
 #harmat-christmas-offer h4{margin:0;padding:0;color:#143b34;font-size:21px;line-height:1.25}
 #harmat-christmas-offer .hco-status{display:inline-flex;align-items:center;gap:6px;color:#745118;font-size:13px;font-weight:650}
@@ -424,12 +437,14 @@ function harmat_hco_resources(): string {
 #harmat-christmas-detail .hco-terms{margin:0;padding:8px 10px;background:#f7edda;border-inline-start:3px solid #a47737;font-size:14px;line-height:1.5;color:#543c19}
 @media(max-width:860px){#harmat-christmas-offer .hco-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){#harmat-christmas-detail dl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+ #harmat-christmas-offer .hco-intro{min-height:0;padding:16px 10px}
+ #harmat-christmas-offer .hco-intro::before{height:48px}
+ #harmat-christmas-offer .hco-start strong{display:block;font-size:23px}
+}
 @media(max-width:580px){
  #harmat-christmas-offer .hco-grid{grid-template-columns:minmax(0,1fr);gap:12px}
- #harmat-christmas-offer .hco-intro{min-height:182px;padding:25px 12% 18px}
- #harmat-christmas-offer .hco-intro::before{height:78px}
  #harmat-home-family #harmat-christmas-offer h3{font-size:25px}
- #harmat-christmas-offer .hco-start strong{font-size:21px}
  #harmat-christmas-offer .hco-offer{font-size:19px}
 }
 </style>
@@ -438,17 +453,19 @@ HCO
         . <<<'HCO'
 function bind(){
  const section=document.getElementById("harmat-christmas-offer")||document.getElementById("harmat-christmas-detail");if(!section)return;
- const labels=[...section.querySelectorAll("[data-hco-zh]")].map(el=>[el,el.textContent]);
+ const jump=document.getElementById("hco-jump");
+ const labels=[section,jump].filter(Boolean).flatMap(root=>Array.from(root.querySelectorAll("[data-hco-zh]"),el=>[el,el.textContent]));
  const html=document.documentElement;
  let applied;
  const sync=()=>{
-   if(Date.now()>=end){section.remove();observer.disconnect();return}
+   if(Date.now()>=end){section.remove();if(jump)jump.remove();observer.disconnect();return}
    const lang=(html.getAttribute("data-harmat-language")||html.lang||"hu").toLowerCase();
    const key=lang.startsWith("zh")?"zh":lang.startsWith("en")?"en":"hu";
    // The public language observer also reacts to our text changes.
    if(key===applied)return;
    applied=key;
    section.lang=key==="zh"?"zh-Hans":key;
+   if(jump)jump.lang=section.lang;
    labels.forEach(([el,hu])=>{el.textContent=key==="hu"?hu:el.getAttribute("data-hco-"+key)});
  };
  const observer=new MutationObserver(sync);
@@ -468,6 +485,14 @@ function harmat_hco_inject(string $html, array $rows): string {
     if ($promo === '' || substr_count($html, $anchor) !== 1 || substr_count($html, '</head>') !== 1
         || strpos($html, 'id="harmat-home-family"') === false || strpos($html, 'id="harmat-christmas-offer"') !== false) return $html;
     $styles = strpos($promo, 'id="hco-question-answer"') === false ? '' : harmat_hco_qa_styles();
+    $hero = '<section class="hhf-hero" id="hhf-kezdolap"';
+    if ($styles !== '' && substr_count($html, $hero) === 1 && strpos($html, 'id="hco-jump"') === false) {
+        $jump = '<a id="hco-jump" href="#harmat-christmas-offer" data-language-protect="" lang="hu"><span>'
+            .harmat_hco_copy('Karácsonyi ajánlat · 2 lakás', '圣诞特惠 · 两套带阳台新房', 'Christmas offer · 2 apartments')
+            .'<strong>'.harmat_hco_copy('Bruttó', '每套含税', 'Gross').' '.harmat_hco_money($rows['A1-1-L2']['offer'])
+            .harmat_hco_copy('/lakás', '', ' per apartment').'</strong></span><span aria-hidden="true">↓</span></a>';
+        $html = str_replace($hero, $jump.$hero, $html);
+    }
     return str_replace(array('</head>', $anchor), array(harmat_hco_resources().$styles.harmat_hco_click_resources().'</head>', $promo.$anchor), $html);
 }
 

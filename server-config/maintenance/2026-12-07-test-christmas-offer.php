@@ -132,8 +132,18 @@ check(substr_count($active, '<img ') === ($with_plans ? 5 : 3)
     && strpos($active, '.pdf') === false, 'Original interior images retained with no other plans or PDF changes');
 if ($price_led) {
     check(preg_match('~<h3 id="hco-title">(.*?)</h3>~s', $active, $head)
-        && str_contains($head[1], 'Két erkélyes új lakás Kőbányán, bruttó 1 050 000 Ft/m² áron')
-        && str_contains($head[1], '布达佩斯第十区：两套带阳台新房，含税 105 万福林/㎡'), 'Price leads in HU and ZH');
+        && str_contains($head[1], 'Két erkélyes új lakás Kőbányán')
+        && str_contains($head[1], "Bruttó 1\u{00a0}050\u{00a0}000\u{00a0}Ft/m²")
+        && str_contains($head[1], '布达佩斯第十区两套带阳台新房')
+        && str_contains($head[1], "含税 105\u{00a0}万福林/㎡"), 'Keep grouped prices in HU and ZH');
+    $hero = str_replace('<div class="hhf-apartment-grid"', '<section class="hhf-hero" id="hhf-kezdolap"></section><div class="hhf-apartment-grid"', $raw);
+    $linked = harmat_hco_inject($hero, $rows);
+    check(substr_count($linked, 'id="hco-jump" href="#harmat-christmas-offer"') === 1
+        && !str_contains($linked, 'class="qa-price"')
+        && strpos($linked, 'data-unit="A1-2-L2"') < strpos($linked, 'data-unit="A1-F-L2"'), 'Compact pair before separate ground-floor offer');
+    $reserved = $rows;
+    $reserved['A1-1-L2']['status'] = 'reserved';
+    check(!str_contains(harmat_hco_inject($hero, $reserved), 'id="hco-jump"'), 'Never announce an unavailable pair');
     check(str_contains($active, '1,1 millió Ft/m² alatt') && str_contains($active, '57,36 m²-es értékesítési terület')
         && str_contains($active, '含税单价低于 110 万福林/㎡') && str_contains($active, '57.36 ㎡销售面积'), 'Threshold and sale area basis');
     foreach (array('A1-1-L2', 'A1-2-L2') as $unit) {
