@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Lakáskereső Redesign
  * Description: Clean standalone apartment search page for /lakaskereso/ using Harmat Sales Manager data.
- * Version: 1.2.8
+ * Version: 1.3.0
  */
 
 if (!defined('ABSPATH')) {
@@ -37,12 +37,14 @@ add_action('wp_enqueue_scripts', function () {
         return;
     }
 
-    wp_register_style('harmat-lakas-redesign', false, array(), '1.2.8');
+    wp_register_style('harmat-lakas-redesign', false, array(), '1.3.0');
     wp_enqueue_style('harmat-lakas-redesign');
     wp_add_inline_style('harmat-lakas-redesign', harmat_lakas_redesign_css());
+    wp_enqueue_style('harmat-apartment-tools', plugins_url('apartment-tools.css', __FILE__), array('harmat-lakas-redesign'), '1.3.0');
+    wp_enqueue_script('harmat-apartment-tools', plugins_url('apartment-tools.js', __FILE__), array(), '1.3.0', true);
 
     if (harmat_lakas_redesign_is_page()) {
-        wp_register_script('harmat-lakas-redesign', false, array(), '1.2.8', true);
+        wp_register_script('harmat-lakas-redesign', false, array(), '1.3.0', true);
         wp_enqueue_script('harmat-lakas-redesign');
         wp_add_inline_script('harmat-lakas-redesign', harmat_lakas_redesign_js());
     }
@@ -274,23 +276,40 @@ function harmat_lakas_redesign_card_markup($item, $index = 0) {
         data-price="<?php echo esc_attr($hide_price ? '' : (int) ($item['price'] ?? 0)); ?>"
         data-sqm-price="<?php echo esc_attr($sqm_price ?: ''); ?>">
         <a class="hm-lakas-media" href="<?php echo esc_url($url); ?>">
-            <img src="<?php echo esc_url(harmat_lakas_redesign_image($item, $index)); ?>" alt="<?php echo esc_attr($title ?: 'Harmat Lakópark lakás'); ?>" loading="lazy" decoding="async">
-            <span class="hm-lakas-badge"><?php echo esc_html($title); ?></span>
+            <img src="<?php echo esc_url($item['offerImage'] ?? harmat_lakas_redesign_image($item, $index)); ?>" alt="<?php echo esc_attr($title ?: 'Harmat Lakópark lakás'); ?>" loading="lazy" decoding="async">
+            <?php if (isset($item['offerImage'])) : ?>
+            <span class="hm-sale-caption" data-language-protect data-offer-label="image">Látványterv</span>
+            <?php endif; ?>
+            <span class="hm-lakas-badge"><?php echo esc_html($title);
+            if (isset($item['offerImage']) && in_array($floor, array('Fsz','1','2'), true)) : ?>
+                <span class="hm-offer-floor" data-language-protect data-floor-zh="<?php echo esc_attr($floor === 'Fsz' ? '地面层' : '地面以上第 '.$floor.' 层'); ?>"><?php echo esc_html($floor === 'Fsz' ? 'Földszint' : $floor.'. emelet'); ?></span>
+            <?php endif; ?></span>
             <span class="hm-lakas-status"><?php echo esc_html($item['statusLabel'] ?? 'Elérhető'); ?></span>
         </a>
         <div class="hm-lakas-body">
-            <div class="hm-lakas-price">
-                <small>Árinformáció</small>
+            <?php if (isset($item['regularPrice'])) : ?>
+            <div class="hm-sale-price" data-language-protect
+                 data-regular="<?php echo (int) $item['regularPrice']; ?>" data-regular-sqm="<?php echo (int) $item['regularSqm']; ?>">
+                <b data-offer-label="sale">Karácsonyi bruttó vételár</b>
                 <strong><?php echo esc_html($price); ?></strong>
                 <span><?php echo esc_html($sqm_price_label); ?></span>
+                <div><span data-offer-label="original">Eredeti bruttó ár</span>
+                <s><?php echo esc_html(harmat_lakas_redesign_money($item['regularPrice'])); ?></s>
+                <s><?php echo esc_html(number_format_i18n($item['regularSqm'],0).' Ft / m²'); ?></s></div>
+            </div>
+            <?php endif; ?>
+            <div class="hm-lakas-price">
+                <small>Árinformáció</small>
+                <strong><?php echo esc_html(isset($item['regularPrice']) ? harmat_lakas_redesign_money($item['regularPrice']) : $price); ?></strong>
+                <span><?php echo esc_html(isset($item['regularSqm']) ? number_format_i18n($item['regularSqm'],0).' Ft / m²' : $sqm_price_label); ?></span>
             </div>
             <div class="hm-lakas-facts">
                 <div><small>Épület</small><strong><?php echo esc_html($building ?: '-'); ?></strong></div>
                 <div><small>Emelet</small><strong><?php echo esc_html($floor ?: '-'); ?></strong></div>
-                <div><small>Szoba</small><strong><?php echo esc_html($rooms_value ?: '-'); ?></strong></div>
-                <div><small>Értékesítési terület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($area)); ?></strong></div>
-                <div><small>Belső alapterület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($net)); ?></strong></div>
-                <div><small><?php echo esc_html(harmat_lakas_redesign_outdoor_label($title)); ?></small><strong><?php echo esc_html(harmat_lakas_redesign_area($terrace)); ?></strong></div>
+                <div data-fact="rooms"><small>Szoba</small><strong><?php echo esc_html($rooms_value ?: '-'); ?></strong></div>
+                <div data-fact="sales"><small>Értékesítési terület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($area)); ?></strong></div>
+                <div data-fact="inside"><small>Belső alapterület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($net)); ?></strong></div>
+                <div data-fact="outdoor" data-outdoor-label="<?php echo esc_attr(harmat_lakas_redesign_outdoor_label($title)); ?>"><small><?php echo esc_html(harmat_lakas_redesign_outdoor_label($title)); ?></small><strong><?php echo esc_html(harmat_lakas_redesign_area($terrace)); ?></strong></div>
             </div>
             <div class="hm-lakas-actions">
                 <a href="<?php echo esc_url($url); ?>">Megnézem</a>
@@ -302,12 +321,38 @@ function harmat_lakas_redesign_card_markup($item, $index = 0) {
     return ob_get_clean();
 }
 
+// Prefer similar usable space and comparable public totals, never a hidden or unavailable substitute.
+function harmat_lakas_similar($items, $current) {
+    $rooms = (int) ($current['rooms'] ?? 0);
+    $area = (float) ($current['b_area'] ?? 0);
+    $price = empty($current['hidePrice']) ? (int) ($current['price'] ?? 0) : 0;
+    if (!$rooms || $area <= 0) return array();
+    $ranked = array();
+    foreach ($items as $item) {
+        $code = $item['title'] ?? '';
+        if (!$code || empty($item['id']) || $item['id'] == $current['id'] || $code === $current['title']
+            || ($item['status'] ?? '') !== 'current' || ($item['hidePrice'] ?? true) !== false
+            || ($item['url'] ?? '') !== home_url('/property/'.strtolower($code).'/')
+            || (int) ($item['rooms'] ?? 0) !== $rooms || ($item['price'] ?? 0) <= 0) continue;
+        $area_gap = abs((float) ($item['b_area'] ?? 0) - $area) / $area;
+        $price_gap = $price > 0 ? abs($item['price'] - $price) / $price : 0;
+        if ($price_gap > 0.20 || $area_gap > 0.25) continue;
+        $ranked[$code] = array('item' => $item, 'rank' => array(
+            2 * $price_gap + $area_gap, $item['building'] !== $current['building'], $code,
+        ));
+    }
+    usort($ranked, static function ($a, $b) { return $a['rank'] <=> $b['rank']; });
+    return array_slice(array_column($ranked, 'item'), 0, 3);
+}
+
 function harmat_lakas_redesign_render_related() {
     $items = harmat_lakas_redesign_items();
     if (!$items) {
         return '';
     }
 
+    $season = harmat_lakas_offer_active();
+    if ($season) $items = harmat_lakas_offer_items($items, harmat_hco_rows());
     $current_id = get_queried_object_id();
     $current = null;
     foreach ($items as $item) {
@@ -317,60 +362,38 @@ function harmat_lakas_redesign_render_related() {
         }
     }
 
-    $current_rooms = $current['rooms'] ?? '';
-    $current_building = $current['building'] ?? '';
-    $ranked = array();
-    foreach ($items as $item) {
-        if (!empty($item['id']) && (int) $item['id'] === (int) $current_id) {
-            continue;
-        }
-        $rank = 30;
-        if ($current_rooms !== '' && (string) ($item['rooms'] ?? '') === (string) $current_rooms) {
-            $rank -= 18;
-        }
-        if ($current_building !== '' && (string) ($item['building'] ?? '') === (string) $current_building) {
-            $rank -= 8;
-        }
-        if (($item['status'] ?? 'current') === 'current') {
-            $rank -= 3;
-        }
-        $ranked[] = array('rank' => $rank, 'item' => $item);
-    }
-    usort($ranked, function ($a, $b) {
-        return $a['rank'] <=> $b['rank'];
-    });
-
-    $related = array_slice(array_column($ranked, 'item'), 0, 6);
-    if (!$related) {
-        return '';
-    }
-
+    if (!$current) return '';
+    $related = harmat_lakas_similar($items, $current);
     ob_start();
     ?>
-    <section id="hm-lakas-related-source" class="hm-lakas-page hm-lakas-related-section">
-        <div class="hm-lakas-related-head">
-            <i aria-hidden="true" class="icon_before opal-icon-decor"></i>
-            <h2>Hasonló lakások</h2>
+    <section id="hm-lakas-related-source" class="hm-lakas-page hm-lakas-related-section" data-related-until="<?php echo $season ? (int) harmat_hco_end() : 0; ?>">
+        <?php // Keep the literal heading for the site's related-apartment output filter, including empty grids. ?>
+        <div class="hm-lakas-match-head" data-language-protect<?php if (!$related) echo ' hidden'; ?>>
+            <h2><span lang="hu">Hasonló lakások</span><span lang="zh-Hans">相似在售房源</span></h2>
         </div>
+        <?php if ($related) : ?>
         <div class="hm-lakas-grid">
             <?php foreach ($related as $index => $item) : ?>
                 <?php echo harmat_lakas_redesign_card_markup($item, $index); ?>
             <?php endforeach; ?>
         </div>
+        <?php endif; ?>
     </section>
     <script>
     (function(){
       var source=document.getElementById("hm-lakas-related-source");
       if(!source) return;
+      var empty=!source.querySelector("[data-card]");
       var headings=Array.prototype.slice.call(document.querySelectorAll("h1,h2,h3,.elementor-heading-title"));
-      var heading=headings.find(function(node){ return /Hasonl/i.test((node.textContent||"").trim()); });
-      if(!heading) return;
+      var heading=headings.find(function(node){ return !source.contains(node)&&/Hasonl/i.test((node.textContent||"").trim()); });
+      if(!heading) { if(empty) source.remove(); return; }
       var headingSection=heading.closest(".e-con.e-parent, .elementor-section, section, .elementor-element");
       var gridSection=headingSection ? headingSection.nextElementSibling : null;
       if(headingSection && headingSection.parentNode){
         headingSection.parentNode.insertBefore(source, headingSection);
       }
       var sourceTop=source.getBoundingClientRect().top + window.scrollY;
+      if(empty) source.remove();
       var oldLoop=Array.prototype.slice.call(document.querySelectorAll(".elementor-widget-loop-grid")).find(function(node){
         return node.getBoundingClientRect().top + window.scrollY > sourceTop;
       });
@@ -398,7 +421,7 @@ add_action('template_redirect', function () {
     nocache_headers();
 }, -4100);
 
-// Project verified public offers onto the search view only. Never change inventory or related cards.
+// Apply verified public offers to a local display copy, never to inventory.
 function harmat_lakas_offer_items(array $items, array $rows): array {
     foreach ($items as $index => $item) {
         $row = $rows[$item['title'] ?? ''] ?? null;
@@ -525,73 +548,8 @@ function harmat_lakas_redesign_render() {
         </div>
 
         <div class="hm-lakas-grid">
-            <?php foreach (array_values($items) as $index => $item) :
-                $status = isset($item['status']) ? (string) $item['status'] : 'current';
-                $title = isset($item['title']) ? (string) $item['title'] : '';
-                $building = isset($item['building']) ? (string) $item['building'] : '';
-                $floor = isset($item['floor']) ? (string) $item['floor'] : '';
-                $rooms_value = isset($item['rooms']) ? (string) $item['rooms'] : '';
-                $area = $item['salesArea'] ?? 0;
-                $net = $item['b_area'] ?? 0;
-                $terrace = $item['terrace'] ?? 0;
-                $hide_price = !empty($item['hidePrice']);
-                $price = harmat_lakas_redesign_money($item['price'] ?? 0, $hide_price);
-                $sqm_price = harmat_lakas_redesign_public_sqm_price($item);
-                $sqm_price_label = harmat_lakas_redesign_sqm_money($item, $hide_price);
-                $url = !empty($item['url']) ? $item['url'] : '#';
-                ?>
-                <article class="hm-lakas-card hm-status-<?php echo esc_attr($status); ?>"
-                    data-card
-                    data-status="<?php echo esc_attr($status); ?>"
-                    data-query="<?php echo esc_attr(strtolower($title)); ?>"
-                    data-building="<?php echo esc_attr($building); ?>"
-                    data-floor="<?php echo esc_attr($floor); ?>"
-                    data-rooms="<?php echo esc_attr($rooms_value); ?>"
-                    data-price-hidden="<?php echo esc_attr($hide_price ? '1' : '0'); ?>"
-                    data-price="<?php echo esc_attr($hide_price ? '' : (int) ($item['price'] ?? 0)); ?>"
-                    data-sqm-price="<?php echo esc_attr($sqm_price ?: ''); ?>">
-                    <a class="hm-lakas-media" href="<?php echo esc_url($url); ?>">
-                        <img src="<?php echo esc_url($item['offerImage'] ?? harmat_lakas_redesign_image($item, $index)); ?>" alt="<?php echo esc_attr($title ?: 'Harmat Lakópark lakás'); ?>" loading="lazy" decoding="async">
-                        <?php if (isset($item['offerImage'])) : ?>
-                        <span class="hm-sale-caption" data-language-protect data-offer-label="image">Látványterv</span>
-                        <?php endif; ?>
-                        <span class="hm-lakas-badge"><?php echo esc_html($title);
-                        if (isset($item['offerImage']) && in_array($floor, array('Fsz','1','2'), true)) : ?>
-                            <span class="hm-offer-floor" data-language-protect data-floor-zh="<?php echo esc_attr($floor === 'Fsz' ? '地面层' : '地面以上第 '.$floor.' 层'); ?>"><?php echo esc_html($floor === 'Fsz' ? 'Földszint' : $floor.'. emelet'); ?></span>
-                        <?php endif; ?></span>
-                        <span class="hm-lakas-status"><?php echo esc_html($item['statusLabel'] ?? 'Elérhető'); ?></span>
-                    </a>
-                    <div class="hm-lakas-body">
-                        <?php if (isset($item['regularPrice'])) : ?>
-                        <div class="hm-sale-price" data-language-protect
-                             data-regular="<?php echo (int) $item['regularPrice']; ?>" data-regular-sqm="<?php echo (int) $item['regularSqm']; ?>">
-                            <b data-offer-label="sale">Karácsonyi bruttó vételár</b>
-                            <strong><?php echo esc_html($price); ?></strong>
-                            <span><?php echo esc_html($sqm_price_label); ?></span>
-                            <div><span data-offer-label="original">Eredeti bruttó ár</span>
-                            <s><?php echo esc_html(harmat_lakas_redesign_money($item['regularPrice'])); ?></s>
-                            <s><?php echo esc_html(number_format_i18n($item['regularSqm'],0).' Ft / m²'); ?></s></div>
-                        </div>
-                        <?php endif; ?>
-                        <div class="hm-lakas-price">
-                            <small>Árinformáció</small>
-                            <strong><?php echo esc_html(isset($item['regularPrice']) ? harmat_lakas_redesign_money($item['regularPrice']) : $price); ?></strong>
-                            <span><?php echo esc_html(isset($item['regularSqm']) ? number_format_i18n($item['regularSqm'],0).' Ft / m²' : $sqm_price_label); ?></span>
-                        </div>
-                        <div class="hm-lakas-facts">
-                            <div><small>Épület</small><strong><?php echo esc_html($building ?: '-'); ?></strong></div>
-                            <div><small>Emelet</small><strong><?php echo esc_html($floor ?: '-'); ?></strong></div>
-                            <div><small>Szoba</small><strong><?php echo esc_html($rooms_value ?: '-'); ?></strong></div>
-                            <div><small>Értékesítési terület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($area)); ?></strong></div>
-                            <div><small>Belső alapterület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($net)); ?></strong></div>
-                            <div><small><?php echo esc_html(harmat_lakas_redesign_outdoor_label($title)); ?></small><strong><?php echo esc_html(harmat_lakas_redesign_area($terrace)); ?></strong></div>
-                        </div>
-                        <div class="hm-lakas-actions">
-                            <a href="<?php echo esc_url($url); ?>">Megnézem</a>
-                            <a href="<?php echo esc_url($url); ?>#opal-contactform-popup" class="hm-lakas-outline">Ajánlatot kérek</a>
-                        </div>
-                    </div>
-                </article>
+            <?php foreach (array_values($items) as $index => $item) : ?>
+                <?php echo harmat_lakas_redesign_card_markup($item, $index); ?>
             <?php endforeach; ?>
         </div>
         <div class="hm-lakas-empty" data-empty>Nincs a szűrésnek megfelelő lakás.</div>
@@ -608,9 +566,8 @@ function harmat_lakas_redesign_css() {
     .hm-lakas-page{width:min(1320px,calc(100% - 44px));margin:0 auto;padding:56px 0 76px;color:#253137;font-family:Montserrat,Arial,sans-serif}
     .hm-lakas-page,.hm-lakas-page *{box-sizing:border-box}
     .hm-lakas-related-section{padding-top:62px}
-    .hm-lakas-related-head{margin-bottom:28px}
-    .hm-lakas-related-head h2{margin:0;color:#253137;font-family:"Marcellus SC",Georgia,serif;font-size:36px;font-weight:400;line-height:1.15;text-transform:uppercase}
-    .hm-lakas-related-head .icon_before{display:block;margin-bottom:10px;color:#a8762d;font-size:16px}
+    .hm-lakas-match-head{margin-bottom:24px}
+    .hm-lakas-match-head h2{margin:0;color:#253137;font-family:"Marcellus SC",Georgia,serif;font-size:26px;font-weight:400;line-height:1.15;letter-spacing:0;text-transform:none}
     .hm-lakas-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;align-items:center;margin-bottom:22px;padding:24px 30px;border:1px solid rgba(168,118,45,.2);background:linear-gradient(135deg,#fffaf1,#f6ead8)}
     .hm-lakas-hero p{grid-column:1;grid-row:1;margin:0;color:#a8762d;font-size:12px;font-weight:900;letter-spacing:.22em;text-transform:uppercase}
     .hm-lakas-hero h1{grid-column:1;grid-row:2;margin:0;padding:0!important;color:#253137;font-family:"Marcellus SC",Georgia,serif;font-size:50px;font-weight:400;line-height:.98;letter-spacing:.04em;text-transform:uppercase}

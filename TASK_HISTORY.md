@@ -2,6 +2,21 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-13 - Apartment comparison, optional history and related offers
+
+- Finder 1.3.0: compare up to three available units using the current finder
+  data. Only selected codes and optional last five visited codes are kept
+  in session storage. Related listings now reuse the finder card, show
+  verified seasonal prices, and match rooms, indoor area and public price.
+- First attempt rolled back automatically on empty property output. Retain
+  the literal HU heading used by the legacy public output guard. The CLI
+  apartment-choice regression covers long footers and empty result sets.
+- Verified second backup and cache purge. Staged and live HU/ZH tests
+  passed on 10 routes at 390 and 1440 widths; also checked 320px, expiry,
+  history, selection limits and return links. One desktop timeout did not
+  recur in three repeat checks. No form submissions or business data edits.
+  Private receipts only in outputs/2026-12-13-apartment-choice/.
+
 ## 2026-12-13 - Homepage offer access and mobile apartment actions
 
 - Christmas presentation 1.3.0: the first-screen shortcut and paired floor

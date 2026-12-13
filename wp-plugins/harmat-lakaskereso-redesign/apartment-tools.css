@@ -1,0 +1,140 @@
+.hl-tools,.hl-choice,dialog.hl-sheet {
+  color:#243c34;
+  font:15px/1.45 "Segoe UI","Microsoft YaHei",Arial,sans-serif;
+  letter-spacing:0;
+  text-transform:none;
+}
+.hl-tools [hidden],.hl-choice [hidden],.hl-tools[hidden],.hl-choice[hidden],
+dialog.hl-sheet:not([open]),html:lang(zh) .hm-lakas-match-head [lang=hu],
+html:not(:lang(zh)) .hm-lakas-match-head [lang=zh-Hans] {display:none!important}
+.hl-tools {margin:0 0 14px}
+#hm-lakas-related-source .hm-lakas-card {display:flex;flex-direction:column}
+#hm-lakas-related-source .hm-lakas-body {display:flex;flex:1;flex-direction:column}
+#hm-lakas-related-source .hm-lakas-facts {margin-top:auto}
+#hm-lakas-related-source .hm-lakas-actions a {letter-spacing:0;text-transform:none;font-size:14px}
+.harmat-property-hero .hl-tools {margin:14px 0 0}
+.hl-choice,.hl-controls,.hl-links,.hl-head,.hl-foot {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px 12px;
+}
+.hl-links {justify-content:flex-start}
+.hl-controls {justify-content:flex-end}
+.hl-controls .hl-choice {margin-right:auto;flex:1}
+.hm-lakas-body .hl-choice {
+  border-top:1px solid #e7e4dc;
+  padding-top:5px;
+  margin-top:10px;
+  min-height:42px;
+}
+.hl-tools button,.hl-choice button,dialog.hl-sheet button {
+  appearance:none;
+  margin:0;
+  padding:6px 12px;
+  border:1px solid #c0d0c8;
+  border-radius:5px;
+  background:#fff;
+  color:#215342;
+  min-height:38px;
+  font:600 14px/1.35 "Segoe UI","Microsoft YaHei",Arial,sans-serif;
+  letter-spacing:0;
+  text-transform:none;
+  cursor:pointer;
+  box-shadow:none;
+}
+.hl-tools .hl-view,.hl-choice .hl-view,dialog.hl-sheet .hl-view {
+  background:#185340;color:#fff;border-color:#185340;
+}
+.hl-tools button:hover,.hl-choice button:hover,dialog.hl-sheet button:hover {background:#143c32;color:#fff}
+.hl-tools label,.hl-choice label {
+  display:inline-flex;align-items:center;gap:8px;
+  min-height:40px;
+  margin:0;
+  font:500 14px/1.4 "Segoe UI","Microsoft YaHei",Arial,sans-serif;
+  color:#244638;
+  letter-spacing:0;
+  text-transform:none;
+  cursor:pointer;
+}
+.hl-tools input[type=checkbox],.hl-choice input[type=checkbox] {
+  appearance:auto;flex:none;width:18px;height:18px;margin:0;
+  accent-color:#185340;cursor:pointer;
+}
+.hl-choice input:disabled+span {color:#767676;cursor:not-allowed}
+.hl-history {margin-top:8px;padding:8px 14px;background:#f0f5f0;border-block:1px solid #d6e0d6}
+.hl-links .hl-link,dialog.hl-sheet a.hl-link {
+  color:#174b3a!important;font:700 16px/1.35 "Segoe UI","Microsoft YaHei",Arial,sans-serif;
+  text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:38px;
+}
+.hl-tools .hl-quiet,dialog.hl-sheet .hl-quiet {
+  background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:3px;
+}
+.hl-links .hl-quiet {margin-left:auto}
+.hl-note {font-size:13px}
+dialog.hl-sheet[open] {
+  display:block;
+  color:#263f37;
+  background:#fffefa;
+  width:min(896px,calc(100% - 24px));
+  max-width:none;
+  max-height:90vh;
+  max-height:90dvh;
+  box-sizing:border-box;
+  margin:auto;
+  padding:0 24px;
+  border:0;
+  border-radius:8px;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+dialog.hl-sheet::backdrop {background:rgba(14,32,28,.55)}
+.hl-head,.hl-foot {padding:14px 0;background:#fffefa;position:sticky;z-index:1}
+.hl-head {top:0}
+.hl-foot {bottom:0}
+dialog.hl-sheet .hl-close {min-width:40px;padding:0 8px;font-size:24px;line-height:1}
+dialog.hl-sheet h2 {
+  margin:0;padding:0;
+  color:#193f31;
+  font:600 24px/1.25 "Segoe UI","Microsoft YaHei",Arial,sans-serif;
+  text-transform:none;letter-spacing:0;flex:1;min-width:0;
+}
+dialog.hl-sheet table {
+  margin:0;width:100%;table-layout:fixed;border-collapse:collapse;
+  font:inherit;font-variant-numeric:tabular-nums;
+}
+dialog.hl-sheet :is(th,td) {
+  text-align:center;vertical-align:middle;border:1px solid #dce5dd;
+  padding:9px 6px;line-height:1.4;letter-spacing:0;text-transform:none;
+  color:#1e3e32;background:#fff;font-size:15px;
+}
+dialog.hl-sheet th[scope=row] {width:27%;text-align:left;background:#f3f5ef;font-weight:600;padding-left:13px}
+dialog.hl-sheet .hl-price {display:grid;gap:2px;color:#174e3c;font-size:17px}
+dialog.hl-sheet .hl-price small {color:#894022;font-size:13px}
+dialog.hl-sheet del {color:#66726a;font-size:14px}
+dialog.hl-sheet .hl-terms {font-size:14px;line-height:1.5;margin:12px 0 0;color:#694526}
+:is(.hl-tools,.hl-choice,.hl-sheet) :focus-visible {outline:3px solid #ad7124;outline-offset:2px}
+@media(max-width:760px){
+  .hl-controls,.hl-choice {gap:4px 8px}
+  .hl-controls .hl-choice {flex:1 0 auto}
+  .hl-controls {justify-content:space-between}
+  .hl-choice button,.hl-tools button {padding:6px 8px}
+  .hl-history {padding:6px 10px}
+  .hl-links {gap:2px 14px}
+  dialog.hl-sheet[open] {width:calc(100% - 12px);padding:0 8px}
+  .hl-head,.hl-foot {padding:8px 0}
+  .hl-foot {position:static}
+  dialog.hl-sheet h2 {font-size:18px}
+  dialog.hl-sheet :is(table,tbody) {display:block}
+  dialog.hl-sheet tr {display:grid;grid-template-columns:repeat(var(--hl-n),minmax(0,1fr))}
+  dialog.hl-sheet :is(td,th) {display:grid;align-content:center;justify-items:center;padding:5px 2px;font-size:14px;border:0}
+  dialog.hl-sheet th[scope=row] {width:auto;grid-column:1/-1;justify-items:start;padding:4px 8px;font-size:13px}
+  dialog.hl-sheet .hl-price,dialog.hl-sheet a.hl-link {font-size:14px}
+  dialog.hl-sheet .hl-price small,dialog.hl-sheet del {font-size:12px}
+  dialog.hl-sheet .hl-quiet {padding:4px 6px}
+}
+@media(max-width:360px) {
+  dialog.hl-sheet :is(td,th),dialog.hl-sheet .hl-price,dialog.hl-sheet a.hl-link {font-size:12px}
+  .hl-choice button {font-size:13px;padding:5px}
+}
