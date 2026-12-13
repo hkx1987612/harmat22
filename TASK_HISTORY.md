@@ -2,6 +2,21 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-13 - Open apartment comparison directly on property pages
+
+- Finder 1.3.1 reuses the already loaded public availability data for the
+  dialog. No extra navigation, no hidden prices, no stored financial data.
+  Keep the original finder fallback for cached pages without the index.
+- Verified all 79 available rows against the finder; checked offer expiry,
+  three selections, removal, history and return scroll position. Staged and
+  live checks passed for 10 routes in HU/ZH at 390px and 1440px. Protected
+  contracts unchanged. No submissions. See the CLI regression and direct
+  comparison Playwright smoke test in server-config/maintenance/.
+- Chrome, A1-1-L2 (ZH), two units, three clicks per width, median click
+  through visible dialog plus two frames: 390px 3102 to 84 ms, 1440px
+  4306 to 84 ms. Not page-load timings. Backup and receipts in ignored
+  outputs/2026-12-13-direct-compare/.
+
 ## 2026-12-13 - Apartment comparison, optional history and related offers
 
 - Finder 1.3.0: compare up to three available units using the current finder

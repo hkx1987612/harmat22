@@ -1,4 +1,4 @@
-// Only room codes selected by the visitor are carried between pages. Read prices from the current finder.
+// Only room codes selected by the visitor are carried between pages.
 (() => {
   'use strict';
   function start() {
@@ -11,6 +11,14 @@
     const here = location.pathname.split('/')[2] || '';
     const details = code => '/property/' + code + '/';
     const validPage = hero && codePattern.test(here) && location.pathname === details(here);
+    const data = validPage && document.getElementById('hl-compare-data');
+    let units = null;
+    if (data) {
+      try {
+        const rows = JSON.parse(data.textContent);
+        if (rows && typeof rows === 'object' && !Array.isArray(rows)) units = rows;
+      } catch (_) { /* A cached or incomplete page can still open the finder. */ }
+    }
     const cards = new Map();
     for (const card of (finder || related)?.querySelectorAll('article[data-card]') || []) {
       const code = card.dataset.query;
@@ -74,6 +82,7 @@
         selected = selected.filter(available);
         recent = recent.filter(code => cards.has(code));
       } else if (validPage) {
+        if (units) selected = selected.filter(code => units[code]);
         if (!hero.classList.contains('harmat-property-hero-current')) selected = selected.filter(code => code !== here);
         if (remember) recent = clean([here, ...recent], 5);
       }
@@ -114,7 +123,7 @@
       const b = create('button','hl-view');
       triggers.push(b);
       b.onclick = () => {
-        if (!finder) {
+        if (!finder && (!units || !selected.every(code => units[code]))) {
           if (canSave) location.assign('/lakaskereso/#hl-compare');
           return;
         }
@@ -143,7 +152,7 @@
     controls.append(historyButton);
     tools.append(controls, panel, note);
     mount.before(tools);
-    if (finder) document.body.append(dialog);
+    document.body.append(dialog);
     for (const [code, card] of cards) {
       const host = card.querySelector('.hm-lakas-body');
       if (host && available(code)) choice(host,code);
@@ -201,20 +210,38 @@
       if (dialog.open) fillComparison();
     }
 
-    // Amounts come from the same fields used for price filtering, never from storage.
+    // Both views use the same public prices. Finder filters update their cards in place.
+    function comparisonRow(code) {
+      if (!finder) return units[code];
+      const card = cards.get(code);
+      const p = card.dataset;
+      const fact = name => card.querySelector('[data-fact="'+name+'"] strong')?.textContent || '-';
+      const row = {building:p.building, floor:p.floor, rooms:p.rooms,
+        inside:fact('inside'), outdoor:fact('outdoor'), sales:fact('sales')};
+      if (p.priceHidden === '0') {
+        row.price = p.price;
+        row.sqmPrice = p.sqmPrice;
+        const sale = card.querySelector('.hm-sale-price')?.dataset;
+        if (sale) {
+          row.regular = sale.regular;
+          row.regularSqm = sale.regularSqm;
+        }
+      }
+      return row;
+    }
     const money = n => Number(n) > 0 ? Number(n).toLocaleString('hu-HU') : text('Egyeztetés alapján','价格面议');
-    function amount(card, unit) {
-      const p = card.dataset, sale = card.querySelector('.hm-sale-price');
+    function amount(p, unit) {
       const el = create('div','hl-price');
-      if (p.priceHidden !== '0') return money(0);
-      if (sale) {
+      if (p.regular) {
         el.append(create('small','',text('Karácsonyi ár','圣诞特惠价')),
-          create('del','',money(unit ? sale.dataset.regularSqm : sale.dataset.regular)));
+          create('del','',money(unit ? p.regularSqm : p.regular)));
       }
       el.append(create('strong','',money(unit ? p.sqmPrice : p.price)));
       return el;
     }
     function fillComparison() {
+      if (!selected.length) { dialog.close(); return; }
+      const columns = selected.map(code => [code, comparisonRow(code)]);
       const close = create('button','hl-close','×');
       close.setAttribute('aria-label',text('Bezárás','关闭'));
       close.title = close.getAttribute('aria-label');
@@ -230,24 +257,23 @@
         const th = create('th','',label);
         th.scope = 'row';
         tr.append(th);
-        for (const code of selected) {
+        for (const [code, unit] of columns) {
           const cell = create(header?'th':'td');
           if (header) cell.scope = 'col';
-          cell.append(get(cards.get(code), code));
+          cell.append(get(unit, code));
           tr.append(cell);
         }
       };
       row(text('Lakás','房号'),(_,c)=>link(c),true);
       row(text('Bruttó vételár (Ft)','含税总价（福林）'),c=>amount(c,false));
       row(text('Bruttó egységár (Ft/m²)','含税单价（福林/㎡）'),c=>amount(c,true));
-      row(text('Épület','楼栋'),c=>c.dataset.building);
-      row(text('Emelet','楼层'),c=>/^f/i.test(c.dataset.floor) ? text('Földszint','地面层') :
-        text(c.dataset.floor+'. emelet','地面以上第 '+c.dataset.floor+' 层'));
-      row(text('Szobák száma (nappalival)','房间数（含客厅）'),c=>c.dataset.rooms);
-      const fact = (c,name) => c.querySelector('[data-fact="'+name+'"] strong')?.textContent || '-';
-      row(text('Belső alapterület','室内面积'),c=>fact(c,'inside'));
-      row(text('Erkély / terasz / kert','阳台 / 露台 / 花园'),c=>fact(c,'outdoor'));
-      row(text('Értékesítési terület','销售计价面积'),c=>fact(c,'sales'));
+      row(text('Épület','楼栋'),c=>c.building);
+      row(text('Emelet','楼层'),c=>/^f/i.test(c.floor) ? text('Földszint','地面层') :
+        text(c.floor+'. emelet','地面以上第 '+c.floor+' 层'));
+      row(text('Szobák száma (nappalival)','房间数（含客厅）'),c=>c.rooms);
+      row(text('Belső alapterület','室内面积'),c=>c.inside);
+      row(text('Erkély / terasz / kert','阳台 / 露台 / 花园'),c=>c.outdoor);
+      row(text('Értékesítési terület','销售计价面积'),c=>c.sales);
       row(text('Kijelölés','选择'),(_,c)=>{
         const remove = create('button','hl-quiet',text('Eltávolítás','移除'));
         remove.setAttribute('aria-label',remove.textContent+' '+c.toUpperCase());
@@ -260,13 +286,13 @@
         return remove;
       });
       const foot = create('div','hl-foot');
-      const back = create('button','hl-view',text('Vissza a listához','返回选房'));
+      const back = create('button','hl-view',finder ? text('Vissza a listához','返回选房') : text('Vissza a lakáshoz','返回房源详情'));
       back.onclick=()=>dialog.close();
       const clear = create('button','hl-quiet',text('Kijelölés törlése','清空对比'));
       clear.onclick=()=>{dialog.close();selected=[];save();render()};
       foot.append(clear,back);
       dialog.replaceChildren(head,table);
-      if (selected.some(c=>cards.get(c).querySelector('.hm-sale-price'))) {
+      if (columns.some(([,unit])=>unit.regular)) {
         dialog.append(create('p','hl-terms',text('A karácsonyi árhoz a foglalást 2026. december 31-ig véglegesíteni kell. Az érdeklődés nem foglalás.',
           '圣诞特惠须于 2026 年 12 月 31 日（含）前完成认购。提交询价不等于认购。')));
       }
@@ -274,24 +300,33 @@
     }
     function openComparison() {
       if (!selected.length || dialog.open) return;
+      expireRelated();
       fillComparison();
       dialog.showModal();
       dialog.scrollTop = 0;
     }
     function expireRelated() {
-      const end = Number(related?.dataset.relatedUntil)*1000;
+      const end = Number(data?.dataset?.validUntil || related?.dataset.relatedUntil)*1000;
       if (!end) return;
       clearTimeout(expireRelated.timer);
       if (Date.now() < end) {
         expireRelated.timer = setTimeout(expireRelated,Math.min(end-Date.now(),2147483647));
         return;
       }
-      for (const sale of related.querySelectorAll('.hm-sale-price')) {
+      for (const sale of related?.querySelectorAll('.hm-sale-price') || []) {
         const card = sale.closest('[data-card]');
         card.dataset.price = sale.dataset.regular;
         card.dataset.sqmPrice = sale.dataset.regularSqm;
         sale.remove();
       }
+      for (const unit of Object.values(units || {})) {
+        if (!unit.regular) continue;
+        unit.price = unit.regular;
+        unit.sqmPrice = unit.regularSqm;
+        delete unit.regular;
+        delete unit.regularSqm;
+      }
+      if (dialog.open) fillComparison();
     }
     expireRelated();
     render();

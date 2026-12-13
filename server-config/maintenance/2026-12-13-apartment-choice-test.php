@@ -8,6 +8,7 @@ function home_url($path) { return 'https://harmat22.hu'.$path; }
 function esc_attr($s) { return htmlspecialchars($s); }
 function esc_html($s) { return htmlspecialchars($s); }
 function esc_url($s) { return htmlspecialchars($s); }
+function wp_json_encode($value,$flags=0) { return json_encode($value,$flags | JSON_THROW_ON_ERROR); }
 function number_format_i18n($v, $d=0) { return number_format($v,$d,',',' '); }
 function get_queried_object_id() { return 1; }
 function get_the_post_thumbnail_url() { return false; }
@@ -31,6 +32,11 @@ $base=[unit(1), unit(2,['hidePrice'=>true]), unit(3,['status'=>'sold']),
     unit(4,['status'=>'reserved']), unit(5,['rooms'=>3]), unit(6,['b_area'=>63]),
     unit(7,['price'=>73000000]), unit(8,['url'=>'/elsewhere/'])];
 $others=[unit(9,['price'=>62000000]), unit(10), unit(11,['price'=>60500000]), unit(12,['price'=>65000000])];
+$rows = harmat_lakas_comparison_rows(array_merge($base, [unit(9,['regularPrice'=>62000000,'regularSqm'=>1127273])]));
+if (isset($rows['a1-2-l2']['price']) || isset($rows['a1-2-l2']['sqmPrice']) ||
+    isset($rows['a1-3-l2']) || isset($rows['a1-4-l2']) || isset($rows['a1-8-l2']) ||
+    $rows['a1-9-l2']['regular'] !== 62000000 || $rows['a1-9-l2']['price'] !== 60000000 ||
+    isset($rows['a1-1-l2']['id'])) throw new RuntimeException('Comparison data');
 foreach ([[], $others] as $set) {
     $items = $harmat_sales_manager->rows = array_merge($base,$set);
     $ranked = harmat_lakas_similar($items, $items[0]);

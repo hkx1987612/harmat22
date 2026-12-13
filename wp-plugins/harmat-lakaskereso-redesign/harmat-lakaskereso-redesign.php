@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Lakáskereső Redesign
  * Description: Clean standalone apartment search page for /lakaskereso/ using Harmat Sales Manager data.
- * Version: 1.3.0
+ * Version: 1.3.1
  */
 
 if (!defined('ABSPATH')) {
@@ -41,7 +41,7 @@ add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('harmat-lakas-redesign');
     wp_add_inline_style('harmat-lakas-redesign', harmat_lakas_redesign_css());
     wp_enqueue_style('harmat-apartment-tools', plugins_url('apartment-tools.css', __FILE__), array('harmat-lakas-redesign'), '1.3.0');
-    wp_enqueue_script('harmat-apartment-tools', plugins_url('apartment-tools.js', __FILE__), array(), '1.3.0', true);
+    wp_enqueue_script('harmat-apartment-tools', plugins_url('apartment-tools.js', __FILE__), array(), '1.3.1', true);
 
     if (harmat_lakas_redesign_is_page()) {
         wp_register_script('harmat-lakas-redesign', false, array(), '1.3.0', true);
@@ -345,6 +345,35 @@ function harmat_lakas_similar($items, $current) {
     return array_slice(array_column($ranked, 'item'), 0, 3);
 }
 
+// Reuse the public, offer-adjusted list already loaded for recommendations.
+// Whitelist the comparison fields; never serialize a sales record.
+function harmat_lakas_comparison_rows($items) {
+    $rows = array();
+    foreach ($items as $item) {
+        $code = strtolower($item['title'] ?? '');
+        if (($item['status'] ?? '') !== 'current' || !preg_match('/^a\d+-(?:f|\d+)-l\d+$/D', $code)
+            || ($item['url'] ?? '') !== home_url('/property/'.$code.'/')) continue;
+        $row = array(
+            'building' => (string) ($item['building'] ?? '-'),
+            'floor' => (string) ($item['floor'] ?? '-'),
+            'rooms' => (string) ($item['rooms'] ?? '-'),
+            'inside' => harmat_lakas_redesign_area($item['b_area'] ?? 0),
+            'outdoor' => harmat_lakas_redesign_area($item['terrace'] ?? 0),
+            'sales' => harmat_lakas_redesign_area($item['salesArea'] ?? 0),
+        );
+        if (($item['hidePrice'] ?? true) === false && ($item['price'] ?? 0) > 0) {
+            $row['price'] = (int) $item['price'];
+            $row['sqmPrice'] = harmat_lakas_redesign_public_sqm_price($item);
+            if (isset($item['regularPrice'], $item['regularSqm'])) {
+                $row['regular'] = (int) $item['regularPrice'];
+                $row['regularSqm'] = (int) $item['regularSqm'];
+            }
+        }
+        $rows[$code] = $row;
+    }
+    return $rows;
+}
+
 function harmat_lakas_redesign_render_related() {
     $items = harmat_lakas_redesign_items();
     if (!$items) {
@@ -364,9 +393,11 @@ function harmat_lakas_redesign_render_related() {
 
     if (!$current) return '';
     $related = harmat_lakas_similar($items, $current);
+    $until = $season ? (int) harmat_hco_end() : 0;
     ob_start();
     ?>
-    <section id="hm-lakas-related-source" class="hm-lakas-page hm-lakas-related-section" data-related-until="<?php echo $season ? (int) harmat_hco_end() : 0; ?>">
+    <script type="application/json" id="hl-compare-data" data-valid-until="<?php echo $until; ?>"><?php echo wp_json_encode(harmat_lakas_comparison_rows($items), JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
+    <section id="hm-lakas-related-source" class="hm-lakas-page hm-lakas-related-section" data-related-until="<?php echo $until; ?>">
         <?php // Keep the literal heading for the site's related-apartment output filter, including empty grids. ?>
         <div class="hm-lakas-match-head" data-language-protect<?php if (!$related) echo ' hidden'; ?>>
             <h2><span lang="hu">Hasonló lakások</span><span lang="zh-Hans">相似在售房源</span></h2>
