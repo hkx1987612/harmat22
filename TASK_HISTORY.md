@@ -2,6 +2,24 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-13 - Android CRM 1.1.0-test (11)
+
+- Published the same-signer phone build to the private channel and NAS.
+  Settings > Check for updates still requires manual Android confirmation.
+  Previous 1.0.9 APK and manifest preserved. For distribution rollback,
+  verify the active code and hash, then restore the private pre-11 manifest
+  under the release lock. Do not downgrade installed devices or restore data.
+- Inventory joins public offers to authorized rows; managers can see existing
+  CRM source totals and confirmed unique buyers. Latest deals first, no visit
+  inferred from an appointment. Updated HU/ZH native UI and mailbox reader,
+  isolated attachment preview and opt-in on-device translation.
+- 1,067 JVM assertions, 44 emulator UI checks, focused image, PDF and both
+  translation directions with synthetic mail. Compared public prices for
+  three units with mock inventory. Verified signed 10 to 11 Android 15
+  upgrade, separate login button, QA installer cancellation, NAS and channel
+  readback, guest, stale and incorrect digest denial. No physical phone test.
+  No live mail, public content, CRM business records or ad changes.
+
 ## 2026-12-12 - Apartment search seasonal offer alignment
 
 - Released search 1.2.7 and the matching secondary search filter. Available

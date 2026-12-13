@@ -90,6 +90,34 @@ public final class MobileParserTest {
             && !PortalPolicy.requiresLoginRedirect("/challenge"), "unexpected redirects must not delete vault");
         try { PortalPage.parse("<body class=harmat-sales-portal-body><div class=harmat-sales-user><span>DEMO</span></div><table></table></body>", "clients"); throw new AssertionError("unknown schema silently empty"); } catch (PortalPage.SchemaChanged expected) { count++; }
         mailboxCases(fixtures, expired);
+        for (String lang : new String[]{"zh","hu"}) {
+            for (String role : new String[]{"manager","staff"}) {
+                PortalPage page = PortalPage.parse(Files.readString(fixtures.resolve(role+"-"+lang+"-inquiries.html")),"inquiries");
+                check(page.canReport == role.equals("manager"), "actual manager-only attribution link");
+            }
+            String inventory = Files.readString(fixtures.resolve("manager-"+lang+"-properties.html"));
+            PortalPage page = PortalPage.parse(inventory, "properties");
+            long now = 1800000000;
+            String sample = "<div class=hm-offer-tools data-offer-end=1800000010></div>"
+                +"<article data-card data-status=current data-price-hidden=0 data-query=demo-502 data-price=65000000 data-sqm-price=1010000>"
+                +"<div class=hm-sale-price data-regular=80000000 data-regular-sqm=1250000></div></article>";
+            check(SalesInsights.offers(sample,page.records,now).offers().get("demo-502").price()==65000000,"matching active offer");
+            check(!SalesInsights.offers(sample,page.records,now+10).verified(),"expiry inclusive boundary");
+            for (String broken:new String[]{sample.replace("current","sold"),sample.replace("hidden=0","hidden=1"),
+                sample.replace("80000000","90000000"),sample.replace("demo-502","demo-a1-01"),sample+sample.substring(sample.indexOf("<article"))})
+                check(!SalesInsights.offers(broken,page.records,now).verified(),"ambiguous or hidden prices fail closed");
+            check(SalesInsights.dealStage(Jsoup.parse("<i class='harmat-sales-pill harmat-sales-deal-viewing'></i>"),"",lang.equals("hu"))
+                .contains(lang.equals("hu")?"nincs igazolva":"待核实"),"viewing is not an arrival");
+            if (args.length>1) {
+                String html=Files.readString(Path.of(args[1],lang+"-report.html"));
+                SalesInsights.Report report=SalesInsights.report(html,lang);
+                check(report.buyers()==2 && report.unknown()==1 && report.total()==4,"CRM aggregates only");
+                Document doc=Jsoup.parse(html);
+                doc.selectFirst("#ha-count-raw").text("9");
+                try { SalesInsights.report(doc.outerHtml(),lang); throw new AssertionError("incorrect totals shown"); }
+                catch (PortalPage.SchemaChanged expected) { count++; }
+            }
+        }
         System.out.println("PASS " + count + " parser, role, total and URL/session policy checks");
     }
 
@@ -108,6 +136,16 @@ public final class MobileParserTest {
                 check(PortalPolicy.sameOrigin(uri) && uri.contains((julia ? "mail_ref=" : "mail_uid=") + read.id())
                     && !uri.contains("reply") && !uri.contains("compose"), "fixed read-only URL");
                 String opened = Files.readString(fixtures.resolve(prefix + "-detail.html"));
+                Mailbox.Message message=PortalPage.parseMailbox(opened,read).mailbox.message();
+                check(message.attachments().size()==2,"PDF and image previews");
+                for (String invalid:new String[]{opened.replace("preview_token=","other="),opened.replace("mail_preview=","mail_preview=0."),
+                    opened.replace("preview_token=", "reply=1&amp;preview_token=")}) {
+                    check(PortalPage.parseMailbox(invalid,read).mailbox.message().attachments().isEmpty(),"reject invalid action or token");
+                }
+                Document old = Jsoup.parse(opened);
+                old.select("[data-mail-web]").removeAttr("data-mail-web");
+                old.select("[data-hmb-split]").removeAttr("data-hmb-split");
+                check(PortalPage.parseMailbox(old.outerHtml(),read).mailbox.message().body().contains("DEMO plain text"),"legacy mail reader");
                 check(PortalPage.parseMailbox(opened, read).mailbox.message().body().contains("plain text.\nSecond line: <img"),
                     "message preserves plain text and newlines");
                 String staff = Files.readString(fixtures.resolve("staff-" + lang + "-dashboard.html"));

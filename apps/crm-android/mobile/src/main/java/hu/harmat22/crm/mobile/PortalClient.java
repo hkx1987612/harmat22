@@ -21,7 +21,21 @@ public final class PortalClient {
 
     public PortalPage read(String view, String language, String cookies) throws Exception {
         java.net.URI uri = PortalPolicy.readUri(view, language);
-        return PortalPage.parse(readHtml(uri, cookies, language + "-" + view + ".html", false), view);
+        PortalPage page = PortalPage.parse(readHtml(uri, cookies, language + "-" + view + ".html", false), view);
+        if (view.equals("properties") && !page.records.isEmpty()) {
+            try {
+                String html = readHtml(java.net.URI.create(PortalPolicy.ORIGIN + "/lakaskereso/"), null, "offers.html", false);
+                page.snapshot = SalesInsights.offers(html, page.records, java.time.Instant.now().getEpochSecond());
+            } catch (IOException | PortalPage.SchemaChanged | RuntimeException ignored) {
+                // Public offers are optional. Never block CRM inventory on a public-site failure.
+            }
+        }
+        return page;
+    }
+
+    SalesInsights.Report report(String language, String cookies) throws Exception {
+        java.net.URI uri = java.net.URI.create(PortalPolicy.readUri("inquiries",language) + "&report=attribution");
+        return SalesInsights.report(readHtml(uri,cookies,language+"-report.html",false), language);
     }
 
     PortalPage readMailbox(Mailbox.Request request, String language, String cookies) throws Exception {
@@ -39,20 +53,22 @@ public final class PortalClient {
                 return readBody(input);
             }
         }
-        String header = PortalPolicy.authCookies(cookies);
-        if (header.isEmpty()) throw new PortalPage.AuthRequired();
+        boolean catalog = uri.toString().equals(PortalPolicy.ORIGIN + "/lakaskereso/");
+        String header = catalog ? "" : PortalPolicy.authCookies(cookies);
+        if (!catalog && header.isEmpty()) throw new PortalPage.AuthRequired();
         HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
         active = connection;
         try {
             connection.setRequestMethod("GET");
             connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(12000);
-            connection.setReadTimeout(20000);
+            connection.setConnectTimeout(catalog ? 3500 : 12000);
+            connection.setReadTimeout(catalog ? 5000 : 20000);
             connection.setUseCaches(false);
-            connection.setRequestProperty("Cookie", header);
+            if (!catalog) connection.setRequestProperty("Cookie", header);
             connection.setRequestProperty("Cache-Control", "no-store");
             connection.setRequestProperty("User-Agent", "HarmatCRM/1.0 Android ReadOnly");
             int status = connection.getResponseCode();
+            if (catalog && status != 200) throw new IOException("Public prices unavailable");
             if (status >= 300 && status < 400 && PortalPolicy.requiresLoginRedirect(connection.getHeaderField("Location"))) {
                 throw new PortalPage.AuthRequired();
             }
@@ -69,6 +85,33 @@ public final class PortalClient {
             if (!isHtml(connection.getContentType())) throw new PortalPage.SchemaChanged();
             try (InputStream input = connection.getInputStream()) {
                 return readBody(input);
+            }
+        } finally { connection.disconnect(); active = null; }
+    }
+
+    PreviewService.Input preview(Mailbox.Attachment attachment, String cookies) throws Exception {
+        if (Thread.currentThread().isInterrupted()) throw new IOException("Cancelled");
+        if (fixture) return PreviewService.sample(context, attachment.title().endsWith(".pdf"));
+        java.net.URI uri = attachment.uri();
+        String header = PortalPolicy.authCookies(cookies);
+        if (header.isEmpty() || !PortalPolicy.sameOrigin(uri.toString()) || !"/sales/".equals(uri.getPath())
+            || !uri.getRawQuery().startsWith("view=mailbox&account=")) throw new IOException("Invalid preview");
+        HttpURLConnection connection = (HttpURLConnection)uri.toURL().openConnection();
+        active = connection;
+        try {
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(12000);
+            connection.setReadTimeout(20000);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("Cookie", header);
+            connection.setRequestProperty("Cache-Control", "no-store");
+            if (connection.getResponseCode()!=200 || connection.getContentLengthLong()>MAX_BYTES)
+                throw new IOException("Unavailable attachment");
+            String type = connection.getContentType();
+            if (type == null || !type.matches("application/pdf|image/(jpeg|png|gif|webp)"))
+                throw new IOException("Unsupported preview");
+            try (InputStream input = connection.getInputStream()) {
+                return PreviewService.input(context, input, type.equals("application/pdf"));
             }
         } finally { connection.disconnect(); active = null; }
     }

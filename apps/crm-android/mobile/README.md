@@ -3,11 +3,24 @@
 Native Android9/API28+ application, package `hu.harmat22.crm.mobile`.
 Separate from the existing offline preview and older maintenance app.
 
-Current internal test version: `1.0.9-test` (versionCode10). Same package and
-private signing identity as1.0.8-test. The existing biometric vault, seven-day
+Current internal test version: `1.1.0-test` (versionCode 11). Same package and
+private signing identity as 1.0.9-test. The existing biometric vault, seven-day
 inactivity record and screenshot preference are retained on update.
 The optional manager traffic breakdown needs the staged CRM web report to be
 enabled. Until then the installed app uses the existing daily traffic view.
+
+On Enquiries, managers with an existing attribution report link can open
+the CRM's default 14-day breakdown. It shows the report dates, records,
+deduplicated confirmed customers and unmatched sources, not ad click counts.
+No new campaign inference is done on the phone. Unknown or inconsistent
+report totals are not silently replaced with zero. Sales deals are sorted by
+last update. A viewing stage is not proof of an actual visit.
+
+Inventory matches the public /lakaskereso/ sale cards to authorized CRM rows
+by exact unit, availability, public price and expiry. The catalog GET sends
+no CRM session header. The optional selector and gross price order are
+available with verified data. Failure leaves inventory readable and marked
+unverified. Neither price source nor any customer document is written.
 
 ## Connection
 
@@ -23,9 +36,16 @@ website permissions. Do not describe a hidden WebView button as authorization.
 
 On the overview, the mailbox button follows the server's manager-only
 navigation. Both Sales and Julia have Inbox, Sent and plain-text message views
-in the app; Julia also supports paging. The app does not open attachments,
-remote images, links inside messages, compose/reply routes or arbitrary URLs.
-The existing Sales web composer is unchanged. Mail is not cached in the app;
+in the app; Julia also supports paging and remains read-only. Only server
+preview links for this exact account/folder/message/part are eligible. The
+user can open images and PDFs up to 8 MiB in an isolated Android service.
+The private descriptor is unlinked before writing. There is no external viewer,
+remote image fetch, message link handling, compose/reply or arbitrary URL.
+Translation is opt-in. The UI language is the target (HU or ZH) and the other
+language the source. ML Kit Translate downloads language models on demand and
+translates on the phone; the model download needs a network connection.
+Text is never sent to an online translation API. The Web CRM is unchanged.
+Mail is not cached in the app;
 the mail view and its navigation state are dropped when the app locks.
 
 An isolated WebView is used only for the existing first-time account sign-in.
@@ -44,8 +64,9 @@ the fields to the official login POST with the server nonce. Credentials exist
 only transiently when encoding that request and are not logged or stored by the
 app. Chrome settings are unchanged.
 
-Native requests are fixed GETs for five CRM views and the two allowlisted
-mailbox readers, without automatic redirects, disk response caching or arbitrary query parameters. Existing
+CRM reads are fixed GETs for five CRM views, the manager report, and the two
+allowlisted mailbox readers and their bound previews, without automatic
+redirects, disk response caching or arbitrary query parameters. Existing
 `sales_lang` selection uses the portal's normal language-preference behavior.
 Confirmed session expiry or unauthorized role returns to sign-in. A network
 error, unexpected redirect, or generic access denial does not erase the sealed
@@ -112,7 +133,7 @@ revoked, sign in and enable notifications again. This is not instant push.
 
 ## Private Updates
 
-Install 1.0.9 from the NAS. In the signed-in app, open Settings > Check for
+With 1.0.9 or later, in the signed-in app, open Settings > Check for
 updates. Metadata and APK reads use the fixed authenticated company CRM
 endpoint, without redirects or any URL from the manifest. Only a strictly newer
 compatible release with the same package and signing certificate, matching
@@ -142,7 +163,7 @@ gradle :mobile:assembleDebug :mobile:assembleRelease :mobile:lintRelease --offli
 ./tests/EdgeSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-edge
 ./tests/BiometricSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-biometric
 ./tests/InquiryNoticeSmoke.ps1
-./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.0.9-test
+./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.1.0-test
 ./tests/ReleaseLoginSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-login
 ./tests/ReleaseLoginSmoke.ps1 -Compact -AutofillFields -OutputDirectory C:/path/to/ignored/qa-login-compact
 ./tests/PrepareUpdateFixture.ps1
@@ -173,6 +194,9 @@ content-driven height with a66dp minimum and wrapping labels, not a fixed height
 `CallbackOwnerTest.java` tests deterministic old-A/new-B callback ordering in
 plain Java; it is not a claim of complete OEM biometric race certification.
 
+Phone releases package ARM64 and ARMv7, debug targets x86_64 emulators.
+Compress dex and JNI libraries to stay under the 16 MiB private channel cap.
+Resolve the pinned ML Kit dependency and Kotlin BOM once before offline builds.
 BuildMobile creates/reuses a private RSA3072 signing identity under the current
 Windows user's LOCALAPPDATA/HarmatCRM/Signing. Its password is Windows-DPAPI
 protected; neither key nor password enters Git or the APK. Preserve that local

@@ -59,8 +59,9 @@ import java.io.File;
 
 public class MainActivity extends Activity {
     private static final int INK = Color.rgb(36, 54, 49), GREEN = Color.rgb(49, 92, 77);
-    private static final int MUTED = Color.rgb(91, 104, 98), BG = Color.rgb(239, 239, 234);
-    private static final int SURFACE = Color.rgb(250, 250, 246), LINE = Color.rgb(209, 217, 208);
+    private static final int MUTED = Color.rgb(82, 98, 91), BG = Color.rgb(244, 242, 235);
+    private static final int SURFACE = Color.rgb(255, 253, 247), LINE = Color.rgb(209, 217, 208);
+    private static final int OFFER = Color.rgb(145, 58, 34);
     private static final int SAGE = Color.rgb(224, 232, 223);
     private static final int NOTICE_PERMISSION = 28;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -72,6 +73,11 @@ public class MainActivity extends Activity {
     private InquiryNotices notices;
     private PortalPage page;
     private Mailbox.Request mailRequest;
+    private AttachmentPreview preview;
+    private final android.os.Handler expiryTimer = new android.os.Handler(android.os.Looper.getMainLooper());
+    private com.google.mlkit.nl.translate.Translator translator;
+    private boolean onlyOffers;
+    private int priceSort;
     private WebView loginView;
     private String cookie, view = "dashboard", query = "", status = "";
     private boolean chinese = true, fixture, foreground, loginPending, biometricPending;
@@ -154,7 +160,7 @@ public class MainActivity extends Activity {
     private LinearLayout column() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); return v; }
     private LinearLayout row() { LinearLayout v = new LinearLayout(this); v.setGravity(Gravity.CENTER_VERTICAL); return v; }
     private TextView text(String value, int size, int color, boolean bold) {
-        TextView v = new TextView(this); v.setText(value); v.setTextSize(size); v.setTextColor(color);
+        TextView v = new TextView(this); v.setText(value); v.setTextSize(Math.max(14,size)); v.setTextColor(color);
         v.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
         v.setLineSpacing(dp(3), 1); v.setIncludeFontPadding(false); return v;
     }
@@ -248,6 +254,7 @@ public class MainActivity extends Activity {
     }
 
     private void navigate(String target) {
+        onlyOffers=false; priceSort=0;
         mailRequest = null; view = target; query = ""; status = ""; visibleLimit = 40; load();
     }
 
@@ -270,6 +277,7 @@ public class MainActivity extends Activity {
     private void fetch(boolean offerBiometric) {
         if (cookie == null || !foreground) { gate(""); return; }
         final int request = ++generation;
+        releaseReader();
         final String requestedView = view, language = chinese ? "zh" : "hu", session = cookie;
         final Mailbox.Request requestedMail = mailRequest;
         page = null; shell(true); content.addView(text(title(), 25, INK, true)); space(content, 24);
@@ -311,10 +319,9 @@ public class MainActivity extends Activity {
     }
 
     private void render() {
-        shell(true); content.addView(text(title(), 25, INK, true)); space(content, 8);
-        content.addView(text(page.user + " · " + page.role, 14, MUTED, false)); space(content, 5);
-        content.addView(text(t("更新于 ", "Frissítve: ") + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new Date(page.fetchedAt)), 13, MUTED, false));
-        space(content, 22);
+        shell(true); content.addView(text(title(), 24, INK, true)); space(content, 6);
+        content.addView(text(page.user + " · " + page.role + "  ·  " + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new Date(page.fetchedAt)), 14, MUTED, false));
+        space(content, 16);
         if (view.equals("dashboard")) { overview(); return; }
         if (view.equals("mailbox")) { renderMailbox(); return; }
         if (view.equals("inquiries") || view.equals("clients")) {
@@ -323,7 +330,17 @@ public class MainActivity extends Activity {
                 TextView tab = command(target.equals("inquiries") ? t("询价汇总", "Érdeklődések") : t("客户档案", "Ügyfelek"), () -> navigate(target), view.equals(target));
                 tabs.addView(tab, new LinearLayout.LayoutParams(0, -2, 1));
             }
-            content.addView(tabs); space(content, 18);
+            content.addView(tabs); space(content, 10);
+            if (page.canReport) {
+                content.addView(command(t("广告来源与有效客户", "Hirdetési források és érdeklődők"), this::openReport, false));
+                space(content,10);
+            }
+        }
+        if (view.equals("properties")) offerControls();
+        if (view.equals("deals")) {
+            content.addView(text(t("最近更新在前 · 看房安排不代表已到访",
+                "Legutóbb frissített ügyek elöl · Az időpont nem igazol részvételt."),15,MUTED,false));
+            space(content,10);
         }
         EditText search = new EditText(this); search.setSingleLine(true); search.setTextSize(16); search.setTextColor(INK);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -334,9 +351,9 @@ public class MainActivity extends Activity {
             content.setFocusableInTouchMode(true); content.requestFocus();
             return true;
         });
-        search.setHintTextColor(MUTED); search.setHint(t("姓名、电话、邮箱或房号", "Név, telefon, e-mail vagy lakás"));
+        search.setHintTextColor(MUTED); search.setHint(view.equals("properties") ? t("房号、楼栋或楼层","Lakás, épület vagy emelet") : t("姓名、电话、邮箱或房号", "Név, telefon, e-mail vagy lakás"));
         search.setContentDescription(t("搜索记录", "Rekordok keresése")); search.setBackground(shape(SURFACE, LINE));
-        search.setPadding(dp(12), dp(10), dp(12), dp(10)); search.setText(query); content.addView(search, new LinearLayout.LayoutParams(-1, dp(52)));
+        search.setPadding(dp(12), dp(10), dp(12), dp(10)); search.setMinHeight(dp(52)); search.setText(query); content.addView(search, new LinearLayout.LayoutParams(-1, -2));
         space(content, 12);
         LinkedHashSet<String> options = new LinkedHashSet<>(); options.add(t("全部状态", "Minden állapot"));
         for (PortalPage.Record record : page.records) if (!record.status.isEmpty()) options.add(record.status);
@@ -350,7 +367,7 @@ public class MainActivity extends Activity {
                 status = position == 0 ? "" : labels.get(position); visibleLimit = 40; updateRecords();
             }
         });
-        content.addView(spinner, new LinearLayout.LayoutParams(-1, dp(48))); space(content, 14);
+        spinner.setMinimumHeight(dp(48)); content.addView(spinner, new LinearLayout.LayoutParams(-1, -2)); space(content, 8);
         results = column(); content.addView(results); updateRecords();
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -432,7 +449,29 @@ public class MainActivity extends Activity {
             }
             content.addView(text(message.subject().isEmpty() ? t("无主题", "Nincs tárgy") : message.subject(), 20, INK, true));
             space(content, 8); content.addView(text(message.header(), 14, MUTED, false));
-            space(content, 18); content.addView(text(message.body(), 16, INK, false));
+            space(content, 12);
+            for (Mailbox.Attachment file : message.attachments()) {
+                content.addView(command(t("预览：","Előnézet: ")+file.title(),()->openFile(file),false));
+                space(content,6);
+            }
+            TextView original = text(message.body(),18,INK,false);
+            original.setLineSpacing(dp(5),1);
+            TextView translated = text("",18,GREEN,false);
+            TextView toggle = command(t("匈牙利语译成中文","Kínairól magyarra"),()->{},false);
+            toggle.setOnClickListener(v->{
+                if (translated.getVisibility()==View.VISIBLE) {
+                    translated.setVisibility(View.GONE); original.setVisibility(View.VISIBLE);
+                    toggle.setText(t("查看译文","Fordítás mutatása"));
+                } else if (translated.length()>0) showTranslation(toggle,original,translated);
+                else showDialog(new AlertDialog.Builder(this).setTitle(t("本机翻译","Fordítás az eszközön"))
+                    .setMessage(t("首次使用需联网下载语言包。邮件正文在手机上翻译，不发送给在线翻译服务。译文仅供参考。",
+                        "Az első használathoz nyelvi csomagokat kell letölteni. A levél fordítása helyben történik. A fordítás tájékoztató jellegű."))
+                    .setNegativeButton(t("取消","Mégse"),null)
+                    .setPositiveButton(t("继续","Tovább"),guarded((d,i)->translate(toggle,original,translated))));
+            });
+            translated.setVisibility(View.GONE);
+            if (!message.body().trim().isEmpty()) content.addView(toggle);
+            space(content,14); content.addView(translated); content.addView(original);
             if (message.truncated()) {
                 space(content, 14);
                 content.addView(text(t("正文过长，仅显示部分。", "Csak a levél eleje látható."), 14, MUTED, false));
@@ -448,11 +487,118 @@ public class MainActivity extends Activity {
         if (mail.rows().isEmpty()) content.addView(text(t("没有邮件。", "Nincs levél."), 16, MUTED, false));
         for (Mailbox.Row item : mail.rows()) {
             LinearLayout row = column(); row.setPadding(0, dp(12), 0, dp(12)); row.setMinimumHeight(dp(52));
-            row.addView(text(item.subject(), 16, INK, true)); space(row, 5);
-            row.addView(text(item.summary(), 14, MUTED, false));
+            row.addView(text(item.subject(), 17, INK, true)); space(row, 5);
+            row.addView(text(item.summary(), 15, MUTED, false));
             row.setFocusable(true); row.setOnClickListener(v -> openMailbox(current.open(item.id())));
             content.addView(row); line(content);
         }
+    }
+
+    private void releaseReader() {
+        expiryTimer.removeCallbacksAndMessages(null);
+        if (preview!=null) { preview.close(); preview=null; }
+        if (translator!=null) { translator.close(); translator=null; }
+    }
+
+    private void showTranslation(TextView toggle,TextView original,TextView translated) {
+        original.setVisibility(View.GONE); translated.setVisibility(View.VISIBLE);
+        toggle.setText(t("查看原文","Eredeti megtekintése"));
+    }
+
+    private void translate(TextView toggle,TextView original,TextView translated) {
+        if (!foreground || mailRequest==null || page==null || page.mailbox==null) return;
+        int operation=generation;
+        toggle.setEnabled(false); toggle.setText(t("准备本机语言包…","Nyelvi csomagok előkészítése…"));
+        Runnable failed=()->{
+            if (operation!=generation || !foreground) return;
+            if (translator!=null) { translator.close(); translator=null; }
+            toggle.setEnabled(true);
+            toggle.setText(t("本机翻译不可用 · 重试","Helyi fordítás nem érhető el · Újra"));
+        };
+        try {
+            translator=com.google.mlkit.nl.translate.Translation.getClient(
+                new com.google.mlkit.nl.translate.TranslatorOptions.Builder()
+                    .setSourceLanguage(chinese?"hu":"zh").setTargetLanguage(chinese?"zh":"hu").build());
+            translator.downloadModelIfNeeded().addOnSuccessListener(this,ignored->{
+                if (operation!=generation || !foreground || translator==null) return;
+                toggle.setText(t("正在本机翻译…","Fordítás folyamatban…"));
+                translator.translate(original.getText().toString()).addOnSuccessListener(this,result->{
+                    if (operation!=generation || !foreground || translator==null) return;
+                    if (result.trim().isEmpty()) { failed.run(); return; }
+                    translator.close(); translator=null;
+                    translated.setText(result); toggle.setEnabled(true);
+                    showTranslation(toggle,original,translated);
+                }).addOnFailureListener(this,e->failed.run());
+            }).addOnFailureListener(this,e->failed.run());
+        } catch (RuntimeException error) { failed.run(); }
+    }
+
+    private void openFile(Mailbox.Attachment file) {
+        if (!foreground || page==null || page.mailbox==null || mailRequest==null || cookie==null
+            || page.mailbox.message()==null || !page.mailbox.message().attachments().contains(file)) return;
+        int operation=generation;
+        String session=cookie;
+        LinearLayout container=column();
+        TextView state=text(t("打开中…","Megnyitás…"),15,MUTED,false);
+        state.setGravity(Gravity.CENTER); container.addView(state);
+        ScrollView vertical=new ScrollView(this);
+        android.widget.HorizontalScrollView horizontal=new android.widget.HorizontalScrollView(this);
+        // HorizontalScrollView measures its child with an unspecified width.
+        // Set both dimensions explicitly, including for very small attachments.
+        android.widget.FrameLayout canvas = new android.widget.FrameLayout(this);
+        ImageView picture=new ImageView(this);
+        picture.setContentDescription(file.title());
+        canvas.addView(picture); horizontal.addView(canvas); vertical.addView(horizontal);
+        container.addView(vertical,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout controls=row(); container.addView(controls);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(file.title()).setView(container)
+            .setPositiveButton(t("关闭","Bezárás"),null).create();
+        dialogs.add(dialog); applyCapturePolicy();
+        dialog.setOnDismissListener(ignored->{
+            dialogs.remove(dialog);
+            if (operation!=generation) return;
+            if (preview!=null) { preview.close(); preview=null; }
+            picture.setImageDrawable(null);
+        });
+        dialog.show();
+        dialog.getWindow().setLayout(-1,-1);
+        String error=t("暂时无法预览，请重新打开邮件。","Az előnézet nem érhető el. Nyissa meg újra a levelet.");
+        pendingRead=executor.submit(()->{
+            try {
+                PreviewService.Input fileData=client.preview(file,session);
+                runOnUiThread(()->{
+                    if (operation!=generation || !dialog.isShowing() || !foreground) { fileData.close(); return; }
+                    int[] index={0};
+                    preview=new AttachmentPreview(this,fileData,(bitmap,count)->{
+                        if (operation!=generation || !dialog.isShowing()) return;
+                        controls.removeAllViews();
+                        if (bitmap==null) { state.setText(error); picture.setImageDrawable(null); return; }
+                        picture.setImageBitmap(bitmap);
+                        java.util.function.IntConsumer resize = zoom -> {
+                            int width=container.getWidth()*zoom;
+                            int height=Math.round(width*((float)bitmap.getHeight()/bitmap.getWidth()));
+                            picture.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                                Math.max(1,width),Math.max(1,Math.min(16384,height))));
+                        };
+                        resize.accept(1);
+                        horizontal.scrollTo(0,0); vertical.scrollTo(0,0);
+                        state.setText(String.format(java.util.Locale.ROOT,"%d / %d",index[0]+1,count));
+                        if (index[0]>0) mailTab(controls,t("上一页","Előző"),false,()->{
+                            controls.removeAllViews(); preview.page(--index[0]);
+                        });
+                        mailTab(controls,t("缩放","Nagyítás"),false,()->{
+                            resize.accept(picture.getWidth()==container.getWidth()?2:1);
+                        });
+                        if (index[0]+1<count) mailTab(controls,t("下一页","Tovább"),false,()->{
+                            controls.removeAllViews(); preview.page(++index[0]);
+                        });
+                    });
+                    preview.open();
+                });
+            } catch (Exception e) {
+                runOnUiThread(()->{ if (generation==operation && dialog.isShowing()) state.setText(error); });
+            }
+        });
     }
 
     private void mailTab(LinearLayout tabs, String label, boolean selected, Runnable action) {
@@ -503,31 +649,148 @@ public class MainActivity extends Activity {
             .setView(scroll).setPositiveButton(t("关闭", "Bezárás"), null));
     }
 
+    private SalesInsights.Offer offer(PortalPage.Record record) {
+        if (page == null || page.snapshot == null || !page.snapshot.current()) return null;
+        return page.snapshot.offers().get(record.title.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private long priceOrder(PortalPage.Record record) {
+        SalesInsights.Offer promo = offer(record);
+        long value = promo == null ? record.inventory.base() : promo.price();
+        return value <= 0 ? Long.MAX_VALUE : priceSort == 1 ? value : -value;
+    }
+
+    private void priceBlock(LinearLayout parent, PortalPage.Record record) {
+        SalesInsights.Offer promo = offer(record);
+        space(parent,8);
+        if (promo == null) {
+            if (record.inventory.base()>0) parent.addView(text(t("库存价  ","Nyilvántartott ár: ")
+                + SalesInsights.money(record.inventory.base()),16,INK,true));
+            else parent.addView(text(t("价格待议","Ár egyeztetés alapján"),15,MUTED,false));
+            return;
+        }
+        parent.addView(text(t("特惠价  ","Akciós ár: ")+SalesInsights.money(promo.price()),19,OFFER,true));
+        parent.addView(text(SalesInsights.money(promo.perMeter())+"/m²",16,OFFER,false));
+        space(parent,6);
+        parent.addView(text(t("原价  ","Eredeti ár: ")+SalesInsights.money(promo.regular())
+            +"  ·  "+SalesInsights.money(promo.regularPerMeter())+"/m²",15,MUTED,false));
+    }
+
+    private void offerControls() {
+        SalesInsights.Snapshot snapshot = page.snapshot;
+        if (snapshot==null || !snapshot.current()) {
+            onlyOffers=false; priceSort=0;
+            content.addView(text(t("官网特惠待核实，以下仅列库存价。","Az akció nem ellenőrizhető. Csak a nyilvántartott árak láthatók."),15,OFFER,true));
+            space(content,12);
+            return;
+        }
+        if (!snapshot.offers().isEmpty()) {
+            String lastDay = java.time.Instant.ofEpochSecond(snapshot.until()-1).atZone(SalesInsights.BUDAPEST).toLocalDate().toString();
+            android.widget.CheckBox sale = new android.widget.CheckBox(this);
+            sale.setText(t("只看圣诞特惠","Csak karácsonyi ajánlatok")+" ("+snapshot.offers().size()+")");
+            sale.setChecked(onlyOffers); sale.setTextColor(GREEN); sale.setTextSize(17); sale.setMinHeight(dp(48));
+            sale.setOnCheckedChangeListener((v,checked)->{ onlyOffers=checked; visibleLimit=40; updateRecords(); });
+            content.addView(sale);
+            content.addView(text(t("认购截止：","Foglalási határidő: ")+lastDay,15,MUTED,false));
+            int operation = generation;
+            expiryTimer.postDelayed(()->{
+                if (operation==generation && foreground && page!=null && !snapshot.current()) {
+                    dismissDialogs(); onlyOffers=false; render();
+                }
+            },Math.max(1,snapshot.until()*1000L-System.currentTimeMillis()+100));
+        } else onlyOffers=false;
+        Spinner order = new Spinner(this);
+        order.setContentDescription(t("总价排序","Rendezés ár szerint"));
+        order.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,
+            new String[]{t("默认顺序","Alapértelmezett sorrend"),t("总价从低到高","Ár szerint növekvő"),t("总价从高到低","Ár szerint csökkenő")}));
+        order.setSelection(priceSort);
+        order.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            public void onNothingSelected(android.widget.AdapterView<?> a) {}
+            public void onItemSelected(android.widget.AdapterView<?> a,View v,int pos,long id) {
+                if (priceSort!=pos) { priceSort=pos; visibleLimit=40; updateRecords(); }
+            }
+        });
+        order.setMinimumHeight(dp(48)); content.addView(order); space(content,6);
+    }
+
+    private void openReport() {
+        if (!foreground || page==null || !page.canReport || cookie==null) return;
+        int operation=generation;
+        String session=cookie, lang=chinese?"zh":"hu";
+        LinearLayout body=column(); body.setPadding(dp(20),dp(12),dp(20),dp(16));
+        body.addView(new ProgressBar(this));
+        ScrollView scroll=new ScrollView(this); scroll.addView(body);
+        showDialog(new AlertDialog.Builder(this).setTitle(t("广告来源","Hirdetési források")).setView(scroll)
+            .setPositiveButton(t("关闭","Bezárás"),null));
+        pendingRead=executor.submit(()->{
+            try {
+                SalesInsights.Report report=client.report(lang,session);
+                runOnUiThread(()->{
+                    if (operation!=generation || !foreground || !body.isAttachedToWindow()) return;
+                    body.removeAllViews();
+                    body.addView(text(report.start()+"  /  "+report.end(),15,MUTED,false));
+                    space(body,12);
+                    body.addView(text(t("询价记录 ","Érdeklődések: ")+report.total()+t("   有效客户 ","   Minősített ügyfelek: ")+report.buyers(),18,GREEN,true));
+                    space(body,6);
+                    body.addView(text(t("其中来源待核实：","Azonosítatlan forrású rekordok: ")+report.unknown(),15,OFFER,false));
+                    for (SalesInsights.Channel source:report.channels()) {
+                        space(body,12); line(body); space(body,10);
+                        body.addView(text(source.name(),17,INK,true));
+                        body.addView(text(t("询价 ","Rekord: ")+source.records()+t("   ·   去重有效客户 ","   ·   Egyedi minősített ügyfél: ")+source.buyers(),15,GREEN,false));
+                    }
+                    space(body,12);
+                    body.addView(text(t("按 CRM 已确认的购房意向去重。未确认的询价不计入有效客户。",
+                        "A CRM szerint igazolt vételi szándékú ügyfelek, ismétlés nélkül."),14,MUTED,false));
+                });
+            } catch (PortalPage.AuthRequired expired) {
+                runOnUiThread(()->{ if (generation==operation) lock(); });
+            } catch (Exception error) {
+                runOnUiThread(()->{
+                    if (generation!=operation || !body.isAttachedToWindow()) return;
+                    body.removeAllViews();
+                    body.addView(text(t("无法核实来源统计，请稍后重试。","A kimutatás nem ellenőrizhető. Próbálja újra később."),16,OFFER,false));
+                });
+            }
+        });
+    }
+
     private void updateRecords() {
         if (results == null || page == null) return;
         results.removeAllViews(); int count = 0;
-        for (PortalPage.Record record : page.records) {
+        List<PortalPage.Record> ordered = page.records;
+        if (view.equals("properties") && priceSort!=0) {
+            ordered = new ArrayList<>(page.records);
+            ordered.sort(java.util.Comparator.comparingLong(this::priceOrder));
+        }
+        for (PortalPage.Record record : ordered) {
+            if (onlyOffers && view.equals("properties") && offer(record)==null) continue;
             if (!record.matches(query) || (!status.isEmpty() && !status.equals(record.status))) continue;
             count++; if (count <= visibleLimit) addRecord(results, record);
         }
         if (count == 0) results.addView(text(t("没有匹配的记录", "Nincs találat"), 18, MUTED, true));
         else {
-            space(results, 6); results.addView(text(count + t("条记录", " rekord"), 13, MUTED, false));
+            TextView found = text(count + t(" 条记录", " rekord"),14,MUTED,false);
+            found.setPadding(0,0,0,dp(9)); results.addView(found,0);
             if (count > visibleLimit) { space(results, 12); results.addView(command(t("加载更多", "Továbbiak"), () -> { visibleLimit += 40; updateRecords(); }, false)); }
         }
     }
     private void addRecord(LinearLayout parent, PortalPage.Record record) {
         LinearLayout item = column(); item.setPadding(dp(15), dp(16), dp(15), dp(16)); item.setBackground(shape(SURFACE, LINE));
         item.addView(text(record.title, 18, INK, true)); space(item, 8);
-        if (!record.status.isEmpty()) { item.addView(text(record.status, 14, GREEN, true)); space(item, 7); }
-        TextView subtitle = text(record.subtitle, 15, MUTED, false); subtitle.setMaxLines(3); item.addView(subtitle);
+        if (!record.status.isEmpty()) { item.addView(text(record.status, 15, GREEN, true)); space(item, 7); }
+        TextView subtitle = text(record.subtitle, 16, MUTED, false); subtitle.setMaxLines(3); item.addView(subtitle);
+        if (!record.updated.isEmpty()) item.addView(text((view.equals("inquiries") ? t("登记于 ","Rögzítve: ")
+            : t("更新于 ","Frissítve: "))+record.updated,14,MUTED,false));
+        if (record.inventory!=null) priceBlock(item,record);
         item.setContentDescription(record.title + t(" 详情", " adatlap")); item.setFocusable(true);
         item.setOnClickListener(v -> details(record)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(12); parent.addView(item, lp);
     }
     private void details(PortalPage.Record record) {
         if (!foreground || cookie == null || page == null) return;
         LinearLayout body = column(); body.setPadding(dp(22), dp(14), dp(22), dp(22));
+        if (record.inventory!=null) { priceBlock(body,record); space(body,14); }
         for (PortalPage.Field field : record.fields) {
+            if (offer(record)!=null && field.label.matches("前端价格|Nyilvános ár|总价 HUF|Teljes ár HUF")) continue;
             body.addView(text(field.label, 13, MUTED, true)); space(body, 6);
             body.addView(text(field.value, 16, INK, false)); space(body, 20);
         }
@@ -1075,6 +1338,7 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData();
     }
     private void lock() {
+        releaseReader(); onlyOffers=false; priceSort=0;
         generation++; if (pendingRead != null) pendingRead.cancel(true); client.cancel();
         cancelUpdate();
         biometricOwner.invalidate();

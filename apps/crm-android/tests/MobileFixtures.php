@@ -31,11 +31,48 @@ $post_meta[501] = array('property_status' => 'current', 'property_address_street
     'property_address_street_number' => '1', 'property_rooms' => '2', 'property_building_area' => '58.5',
     'property_land_area' => '12', '_harmat_hide_front_price' => 'yes');
 require $root . '/server-config/traffic-sources/fixture.php';
+foreach ([502=>80000000,503=>90000000] as $pid=>$price) {
+    $properties[] = (object) ['ID'=>$pid,'post_title'=>'DEMO-'.$pid,'post_date'=>'2026-11-04 10:00:00'];
+    $post_meta[$pid] = ['property_status'=>'current','property_price'=>$price,'property_building_area'=>'60'];
+}
+$cards = '<div class="hm-offer-tools" data-offer-end="'.(time()+86400).'"></div>';
+foreach ([502=>80000000,503=>90000000] as $pid=>$price) {
+    $cards .= '<article data-card data-status="current" data-price-hidden="0" data-query="demo-'.$pid.'" data-price="'
+        .($price-10000000).'" data-sqm-price="1200000"><div class="hm-sale-price" data-regular="'.$price.'" data-regular-sqm="1450000"></div></article>';
+}
+file_put_contents("$assets/offers.html",$cards);
+// Synthetic image and two-page document, only under ignored debug assets.
+function qa_chunk($type,$data) { return pack('N',strlen($data)).$type.$data.pack('N',crc32($type.$data)); }
+$pixels = str_repeat("\0".str_repeat("\x31\x67\x59",80).str_repeat("\xff\xc7\x68",80),100);
+file_put_contents(dirname($assets).'/demo.png',"\x89PNG\r\n\x1a\n".qa_chunk('IHDR',pack('NNCCCCC',160,100,8,2,0,0,0)).qa_chunk('IDAT',gzcompress($pixels)).qa_chunk('IEND',''));
+$pdf = "%PDF-1.4\n";
+$objects = ['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>'];
+foreach ([5,6] as $stream) $objects[] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << >> /Contents $stream 0 R >>";
+foreach (['0.1 0.6 0.4','0.9 0.4 0.2'] as $color) {
+    $data = "$color rg 30 180 240 80 re f\n";
+    $objects[] = '<< /Length '.strlen($data)." >>\nstream\n".$data.'endstream';
+}
+$xref = "xref\n0 7\n0000000000 65535 f \n";
+foreach ($objects as $i=>$obj) {
+    $xref .= sprintf("%010d 00000 n \n",strlen($pdf));
+    $pdf .= ($i+1)." 0 obj\n$obj\nendobj\n";
+}
+file_put_contents(dirname($assets).'/demo.pdf',$pdf.$xref."trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n".strlen($pdf)."\n%%EOF\n");
 $preview = $root . '/outputs/crm-traffic-sources-preview';
 if (!is_dir($preview)) mkdir($preview, 0700, true);
 foreach (array('manager', 'staff') as $mode) foreach (array('zh', 'hu') as $lang) {
     foreach (array('dashboard', 'inquiries', 'clients', 'deals', 'properties') as $view) {
-        $html = str_replace('https://crm.example.test/sales/?view=mailbox', 'https://harmat22.hu/sales/?view=mailbox', rendered($view, $lang));
+        $html = str_replace('https://crm.example.test/sales/', 'https://harmat22.hu/sales/', rendered($view, $lang));
+        if ($mode==='manager' && $view==='inquiries') {
+            $report = '<section class="ha-report"><input name="attribution_from" value="2026-12-01"><input name="attribution_to" value="2026-12-14">'
+                .'<strong id="ha-count-raw">4</strong><strong id="ha-count-effective">2</strong><strong id="ha-count-unknown">1</strong>'
+                .'<table class="ha-table" aria-labelledby="ha-title"><tbody>';
+            foreach (['youtube'=>['YouTube',1,1],'facebook'=>['Facebook',2,1],'unknown'=>['DEMO ?',1,0]] as $key=>[$name,$n,$q]) {
+                $report .= '<tr data-channel="'.$key.'"><th>'.$name.'</th><td class="ha-num">'.$n.'</td><td class="ha-num">'.$q.'</td></tr>';
+            }
+            $report .= '</tbody></table></section>';
+            file_put_contents("$assets/$lang-report.html",str_replace('</main>',$report.'</main>',$html));
+        }
         file_put_contents("$out/$mode-$lang-$view.html", $html);
         if ($mode === 'manager') file_put_contents("$assets/$lang-$view.html", $html);
         else file_put_contents("$assets/staff-$lang-$view.html", $html);
@@ -60,16 +97,20 @@ function demo_mailbox(string $lang, bool $julia, bool $sent, bool $detail, int $
     $title = 'DEMO ' . ucfirst($account) . ' ' . ucfirst($folder) . ($page > 1 ? ' page 2' : '');
     $role = $lang === 'hu' ? 'Vezető' : '主管';
     $paging = $julia ? '<div class="harmat-sales-nav"><a href="' . esc_url($url . '&mail_page=' . ($page === 1 ? '2' : '1')) . '">PAGE</a></div>' : '';
-    $article = $detail ? '<article><h3>' . esc_html($title) . '</h3><p>DEMO · 2026-12-11</p><p style="white-space:pre-wrap">'
-        . "DEMO plain text.\nSecond line: &lt;img src=&quot;https://example.invalid/pixel&quot;&gt;</p></article>" : '';
+    $a = $row.($julia ? '' : '&account=sales').'&preview_token=a1234bcdef&mail_preview=';
+    $article = $detail ? '<article><h3>' . esc_html($title) . '</h3><p>DEMO · 2026-12-11</p><p data-mail-original>'
+        . "DEMO plain text.\nSecond line: &lt;img src=&quot;https://example.invalid/pixel&quot;&gt;\n"
+        . ($lang==='zh'?'Érdekel a lakás. Mikor lehet megtekinteni?':'我想看房，什么时候方便？')
+        . '</p><section data-mail-attachments><ul><li><a href="'.esc_url($a.'1').'">demo.pdf</a></li>'
+        . '<li><a href="'.esc_url($a.'2').'">demo.png</a></li></ul></section></article>' : '';
     return '<!doctype html><meta charset="UTF-8"><body class="harmat-sales-portal-body" data-sales-lang="' . $lang . '">'
         . '<main class="harmat-sales-portal-shell"><header><div class="harmat-sales-user"><b class="harmat-sales-role-badge">' . $role
         . '</b><span>DEMO</span></div></header><nav class="harmat-sales-nav"><a href="' . $base . '">Mailbox</a></nav>'
-        . '<nav class="harmat-sales-nav"><a href="' . $base . '">Sales</a></nav><section class="harmat-sales-panel">'
+        . '<nav class="harmat-sales-nav"><a href="' . $base . '">Sales</a></nav><section class="harmat-sales-panel" data-mail-web>'
         . '<div class="harmat-sales-panel-head"><h2>DEMO</h2><span>' . $address . '</span></div>'
         . '<div class="harmat-sales-nav"><a href="' . esc_url($url) . '">Folder</a></div>'
-        . '<div style="display:grid"><div><p><a href="' . esc_url($row) . '">' . esc_html($title)
-        . '</a><br><small>demo@example.invalid · 2026-12-11</small></p>' . $paging . '</div><div>' . $article . '</div></div></section></main>';
+        . '<div data-hmb-split><div class="hmb-list"><p><a href="' . esc_url($row) . '">' . esc_html($title)
+        . '</a><br><small>demo@example.invalid · 2026-12-11</small></p>' . $paging . '</div><div class="hmb-reader">' . $article . '</div></div></section></main>';
 }
 
 foreach (array('zh', 'hu') as $lang) foreach (array(false, true) as $julia) foreach (array(false, true) as $sent) {

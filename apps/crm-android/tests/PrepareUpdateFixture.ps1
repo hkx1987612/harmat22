@@ -17,19 +17,19 @@ try {
     gradle :mobile:assembleDebug --offline --console=plain --quiet
     if ($LASTEXITCODE -ne 0) { throw 'Debug update target failed' }
     $data=(& "$AndroidSdk/build-tools/35.0.0/aapt.exe" dump badging $apk) -join "`n"
-    if ($LASTEXITCODE -ne 0 -or $data -notmatch "package: name='hu\.harmat22\.crm\.mobile\.qa' versionCode='10' versionName='(1\.0\.9-test-qa)'") {
+    if ($LASTEXITCODE -ne 0 -or $data -notmatch "package: name='hu\.harmat22\.crm\.mobile\.qa' versionCode='11' versionName='(1\.1\.0-test-qa)'") {
         throw 'Unexpected update fixture identity'
     }
     $name=$Matches[1]
     Copy-Item -LiteralPath $apk -Destination (Join-Path $assets 'update.apk')
     @{
-        schema=1; package='hu.harmat22.crm.mobile.qa'; version_code=10; version_name=$name; min_sdk=28
+        schema=1; package='hu.harmat22.crm.mobile.qa'; version_code=11; version_name=$name; min_sdk=28
         size=(Get-Item -LiteralPath $apk).Length; sha256=(Get-FileHash -LiteralPath $apk).Hash.ToLowerInvariant()
         notes_zh='仅供模拟器测试的更新包。'; notes_hu='Csak emulátoros tesztcsomag.'
     } | ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $assets 'update.json') -Encoding utf8NoBOM
     gradle :mobile:assembleDebug -PcrmUpdateQaBaseline=true --offline --console=plain --quiet
     if ($LASTEXITCODE -ne 0) { throw 'Debug update baseline failed' }
     $data=(& "$AndroidSdk/build-tools/35.0.0/aapt.exe" dump badging $apk) -join "`n"
-    if ($LASTEXITCODE -ne 0 -or $data -notmatch "versionCode='9'") { throw 'Baseline did not have lower version' }
+    if ($LASTEXITCODE -ne 0 -or $data -notmatch "versionCode='10'") { throw 'Baseline did not have lower version' }
     Write-Output $apk
 } finally { Pop-Location }

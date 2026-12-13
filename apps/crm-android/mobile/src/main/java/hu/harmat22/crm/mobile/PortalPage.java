@@ -23,6 +23,8 @@ public final class PortalPage {
     public static final class Record {
         public final String title, subtitle, status;
         public final List<Field> fields;
+        SalesInsights.Inventory inventory;
+        String updated = "";
         Record(String title, String subtitle, String status, List<Field> fields) {
             this.title = title; this.subtitle = subtitle; this.status = status;
             this.fields = java.util.Collections.unmodifiableList(new ArrayList<>(fields));
@@ -41,6 +43,8 @@ public final class PortalPage {
     public final List<Record> records = new ArrayList<>();
     TrafficSources trafficSources;
     boolean canViewMailbox;
+    boolean canReport;
+    SalesInsights.Snapshot snapshot;
     Mailbox.Page mailbox;
     public final long fetchedAt = System.currentTimeMillis();
 
@@ -109,6 +113,7 @@ public final class PortalPage {
         String language = body.attr("data-sales-lang");
         if (!language.equals("hu") && !language.equals("zh")) throw new SchemaChanged();
         boolean hu = language.equals("hu");
+        page.canReport = view.equals("inquiries") && Mailbox.managerEntry(body) && SalesInsights.hasReport(body, language);
         Element table = body.selectFirst(tableClass);
         if (table == null) {
             if (knownEmpty(body, view, hu)) return page;
@@ -135,10 +140,22 @@ public final class PortalPage {
             }
             Element pill = cells.get(statusColumn).selectFirst(".harmat-sales-contact-progress, .harmat-sales-pill, select");
             String status = pill == null ? cellText(cells.get(statusColumn)) : cellText(pill);
-            page.records.add(new Record(title, cellText(cells.get(propertyColumn)), status, fields));
+            if (view.equals("deals")) status = SalesInsights.dealStage(cells.get(2),status,hu);
+            String subtitle = cellText(cells.get(propertyColumn));
+            if (view.equals("clients")) {
+                Element unit = cells.get(1).clone();
+                unit.select("small").remove();
+                subtitle = cellText(unit);
+            }
+            Record record = new Record(title, subtitle, status, fields);
+            if (view.equals("inquiries")) record.updated = cellText(cells.get(1));
+            if (view.equals("properties")) record.inventory = SalesInsights.inventory(cells, status);
+            if (view.equals("deals")) record.updated = text(cells.get(cells.size()-2).selectFirst("span"));
+            page.records.add(record);
         }
         // The website sorts enquiries with JavaScript. Apply its ISO-date order natively.
-        if (view.equals("inquiries")) page.records.sort(Comparator.comparing((Record record) -> record.fields.get(1).value).reversed());
+        if (view.equals("inquiries") || view.equals("deals"))
+            page.records.sort(Comparator.comparing((Record record) -> record.updated).reversed());
         return page;
     }
 
@@ -237,7 +254,7 @@ public final class PortalPage {
             input.replaceWith(new TextNode((name.equals("property_price") || name.equals("sales_note"))
                 ? (input.tagName().equals("textarea") ? input.text() : input.attr("value")) : ""));
         }
-        for (Element part : copy.select("small, strong, span, p, br")) part.appendText(" ");
+        for (Element part : copy.select("small, strong, span, p, br, a")) part.appendText(" ");
         return copy.text().trim();
     }
 }

@@ -76,7 +76,11 @@ try {
     Assert '公司销售后台'; Assert '测试数据 · 不连接正式CRM'
     Tap '查看测试数据'; Assert '销售概览'; Assert '每日访问'; Screen 'overview-zh'
     Tap '邮箱'; Assert 'DEMO Sales Inbox'
-    Tap 'DEMO Sales Inbox'; AssertContains 'DEMO plain text.'; Tap '返回邮件列表'
+    Tap 'DEMO Sales Inbox'; AssertContains '预览：demo.pdf'; Tap '预览：demo.pdf'
+    AssertContains '1 / 2'; Tap '下一页'; AssertContains '2 / 2'; Screen 'pdf-zh'; Tap '关闭'
+    Tap '预览：demo.png'; AssertContains '1 / 1'; Tap '缩放'; Screen 'image-zh'; Tap '关闭'
+    AssertContains '匈牙利语译成中文'; Tap '匈牙利语译成中文'; Assert '本机翻译'; Tap '取消'
+    AssertContains 'DEMO plain text.'; [void](Run @('shell','input','keyevent','4'))
     Tap '已发送'; Assert 'DEMO Sales Sent'
     Tap 'Júlia'; Assert 'julia@harmat22.hu · 只读'; Assert 'DEMO Julia Inbox'
     Tap '下一页'; Assert 'DEMO Julia Inbox page 2'; Tap '上一页'
@@ -85,12 +89,14 @@ try {
     Tap '锁定'; Assert '公司销售后台'
     if ((Dump).OuterXml.Contains('DEMO Julia')) { throw 'Mailbox content visible while locked' }
     Tap '查看测试数据'; Assert '销售概览'
-    Tap '客户'; Assert '询价汇总'; Assert 'DEMO Inquiry 102'
+    Tap '客户'; Assert '询价汇总'; Assert '广告来源与有效客户'; Tap '广告来源与有效客户'
+    AssertContains '其中来源待核实：1'; Screen 'attribution-zh'; Tap '关闭'
     Tap '搜索记录'; [void](Run @('shell','input','text','missing-record'))
     [void](Run @('shell','input','keyevent','66')); Assert '没有匹配的记录'
-    Tap '跟单'; Assert '销售跟单'; Assert 'DEMO Deal 202'; Screen 'deals-zh'
+    Tap '跟单'; Assert '销售跟单'; AssertContains 'DEMO Deal 202'; Screen 'deals-zh'
     Tap 'DEMO Deal 202 详情'; AssertContains 'CRM: DEMO-202'; Tap '关闭'
-    Tap '房源'; Assert '房源库存'; Assert 'DEMO-A1-01'; Tap 'DEMO-A1-01 详情'; AssertContains '价格待议'; Tap '关闭'
+    Tap '房源'; Assert '房源库存'; AssertContains 'DEMO-A1-01'; Tap 'DEMO-A1-01 详情'; AssertContains '价格待议'; Tap '关闭'
+    Tap '房源'; Tap '只看圣诞特惠 (2)'; AssertContains '70 000 000 Ft'; Screen 'offers-zh'
     Tap '客户'; Tap '客户档案'; Assert 'DEMO Client 401'; Screen 'clients-zh'
     Tap '设置'; Tap '中文 / Magyar'; Assert 'Ügyféladatok'; Assert 'DEMO Client 401'; Screen 'clients-hu'
     Tap 'Zárolás'; Assert 'Értékesítési központ'
@@ -110,6 +116,8 @@ try {
     [void](Run @('shell','am','start','-W','-n',"$package/hu.harmat22.crm.mobile.MainActivity",'--ez','demo','true','--ez','staff','true'))
     Tap '查看测试数据'; Assert '销售概览'
     if (Find (Dump 'staff-overview') '邮箱') { throw 'Mailbox entry visible to sales staff' }
+    Tap '客户'
+    if (Find (Dump 'staff-inquiries') '广告来源与有效客户') { throw 'Attribution visible to sales staff' }
     $script:checks++
     $crashes=(Run @('logcat','-d','-b','crash','-v','brief')) -join "`n"
     if ($crashes -match 'Process: hu\.harmat22\.crm\.mobile') { throw 'App crash recorded' }

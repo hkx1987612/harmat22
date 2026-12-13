@@ -36,10 +36,10 @@ function Tap([string]$Text) {
 }
 function VersionUnchanged {
     $data=(Run @('shell','dumpsys','package',$package)) -join "`n"
-    if ($data -notmatch '\bversionCode=9\b') { throw 'Fixture APK was unexpectedly installed' }
+    if ($data -notmatch '\bversionCode=10\b') { throw 'Fixture APK was unexpectedly installed' }
 }
 function OfferUpdate {
-    Tap '设置'; Tap '检查更新'; [void](Node '可更新到 1.0.9-test-qa')
+    Tap '设置'; Tap '检查更新'; [void](Node '可更新到 1.1.0-test-qa')
 }
 try {
     [void](Run @('shell','pm','clear',$package))
@@ -49,7 +49,7 @@ try {
     Tap '查看测试数据'; OfferUpdate; Tap '下载更新'; [void](Node '需要系统安装许可')
     Tap '取消'; VersionUnchanged
     [void](Run @('shell','appops','set',$package,'REQUEST_INSTALL_PACKAGES','allow'))
-    OfferUpdate; Tap '下载更新'; [void](Node '安装 1.0.9-test-qa')
+    OfferUpdate; Tap '下载更新'; [void](Node '安装 1.1.0-test-qa')
     VersionUnchanged
     Tap '打开系统安装器'
     $prompt=Dump 'installer-confirmation'

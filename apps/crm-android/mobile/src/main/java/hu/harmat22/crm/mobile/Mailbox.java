@@ -49,7 +49,8 @@ final class Mailbox {
     }
 
     record Row(String id, String subject, String summary) {}
-    record Message(String subject, String header, String body, boolean truncated) {}
+    record Attachment(String title, URI uri) {}
+    record Message(String subject, String header, String body, boolean truncated, List<Attachment> attachments) {}
     record Page(List<Row> rows, Message message, boolean hasNext, boolean unavailable) {}
 
     static boolean managerEntry(Element body) {
@@ -75,11 +76,13 @@ final class Mailbox {
             }
         }
         if (panel == null) throw new PortalPage.SchemaChanged();
-        Elements main = panel.select("> div:not([class])");
+        boolean modern = panel.hasAttr("data-mail-web");
+        Elements main = panel.select(modern ? "> div[data-hmb-split]" : "> div:not([class])");
         if (main.isEmpty() && panel.selectFirst("> p") != null) return new Page(Collections.emptyList(), null, false, true);
         if (main.size() != 1 || main.first().childrenSize() != 2) throw new PortalPage.SchemaChanged();
         Element list = main.first().child(0);
         Element detail = main.first().child(1);
+        if (modern && (!list.hasClass("hmb-list") || !detail.hasClass("hmb-reader"))) throw new PortalPage.SchemaChanged();
         List<Row> rows = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (Element link : list.select("> p > a[href]")) {
@@ -106,7 +109,16 @@ final class Mailbox {
             Element subject = article.selectFirst("> h3");
             Elements lines = article.select("> p");
             if (request.id.isEmpty() || subject == null || lines.size() < 2) throw new PortalPage.SchemaChanged();
-            message = new Message(subject.text(), lines.get(0).text(), lines.get(1).wholeText(), lines.size() == 3);
+            Element original = modern ? article.selectFirst("> p[data-mail-original]") : lines.get(1);
+            if (original == null) throw new PortalPage.SchemaChanged();
+            List<Attachment> files = new ArrayList<>();
+            for (Element link : article.select("> section[data-mail-attachments] > ul > li > a[href]")) {
+                if (files.size() >= 20) break;
+                Attachment a = attachment(link, request);
+                if (a != null) files.add(a);
+            }
+            message = new Message(subject.text(), lines.get(0).text(), original.wholeText(), lines.size() == 3,
+                Collections.unmodifiableList(files));
         }
         return new Page(Collections.unmodifiableList(rows), message, hasNext, false);
     }
@@ -128,7 +140,26 @@ final class Mailbox {
         return value;
     }
 
-    private static Map<String, String> params(Element link) {
+    private static Attachment attachment(Element link, Request request) {
+        Map<String,String> p = params(link, true);
+        boolean julia = request.account == Account.JULIA;
+        if (p == null || request.id.isEmpty() || p.size() != (julia ? 7 : 6)
+            || !(julia ? "julia" : "sales").equals(p.get("account"))
+            || !(request.sent ? "sent" : "inbox").equals(p.get("folder"))
+            || !request.id.equals(p.get(request.account.key))
+            || (julia && !Integer.toString(request.page).equals(p.get("mail_page")))
+            || !p.getOrDefault("mail_preview","").matches("[1-9][0-9]?(?:\\.[1-9][0-9]?){0,7}")
+            || !p.getOrDefault("preview_token","").matches("[a-z0-9]{10}")) return null;
+        URI uri = URI.create(PortalPolicy.ORIGIN + "/sales/?view=mailbox&account="+p.get("account")
+            +"&folder="+p.get("folder")+"&"+request.account.key+"="+request.id
+            +(julia ? "&mail_page="+request.page : "")+"&mail_preview="+p.get("mail_preview")
+            +"&preview_token="+p.get("preview_token"));
+        return new Attachment(link.text(),uri);
+    }
+
+    private static Map<String, String> params(Element link) { return params(link, false); }
+
+    private static Map<String, String> params(Element link, boolean preview) {
         String href = link.attr("href");
         if (!PortalPolicy.sameOrigin(href)) return null;
         URI uri = URI.create(href);
@@ -136,7 +167,8 @@ final class Mailbox {
         Map<String, String> args = new HashMap<>();
         for (String part : uri.getRawQuery().split("&", -1)) {
             String[] pair = part.split("=", 2);
-            if (pair.length != 2 || !pair[0].matches("view|account|folder|mail_page|mail_uid|mail_ref")
+            if (pair.length != 2 || !pair[0].matches("view|account|folder|mail_page|mail_uid|mail_ref"
+                + (preview ? "|mail_preview|preview_token" : ""))
                 || args.putIfAbsent(pair[0], pair[1]) != null) return null;
         }
         return "mailbox".equals(args.get("view")) ? args : null;
