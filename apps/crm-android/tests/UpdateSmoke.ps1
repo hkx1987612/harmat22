@@ -36,29 +36,50 @@ function Tap([string]$Text) {
 }
 function VersionUnchanged {
     $data=(Run @('shell','dumpsys','package',$package)) -join "`n"
-    if ($data -notmatch '\bversionCode=10\b') { throw 'Fixture APK was unexpectedly installed' }
+    if ($data -notmatch '\bversionCode=11\b') { throw 'Fixture APK was unexpectedly installed' }
 }
 function OfferUpdate {
-    Tap '设置'; Tap '检查更新'; [void](Node '可更新到 1.1.0-test-qa')
+    Tap '设置'; Tap '检查更新'; [void](Node '可更新到 1.1.1-test-qa')
 }
 try {
     [void](Run @('shell','pm','clear',$package))
     [void](Run @('shell','appops','set',$package,'REQUEST_INSTALL_PACKAGES','default'))
-    [void](Run @('shell','am','start','-W','-n',"$package/hu.harmat22.crm.mobile.MainActivity",'--ez','demo','true'))
+    [void](Run @('shell','am','start','-W','-n',"$package/hu.harmat22.crm.mobile.MainActivity",'--ez','demo','true','--ez','qaConfirmUpdate','true'))
     VersionUnchanged
-    Tap '查看测试数据'; OfferUpdate; Tap '下载更新'; [void](Node '需要系统安装许可')
+    Tap '查看测试数据'; OfferUpdate; Tap '立即更新'; [void](Node '需要系统安装许可')
     Tap '取消'; VersionUnchanged
     [void](Run @('shell','appops','set',$package,'REQUEST_INSTALL_PACKAGES','allow'))
-    OfferUpdate; Tap '下载更新'; [void](Node '安装 1.1.0-test-qa')
+    OfferUpdate; Tap '立即更新'
+    # UI Automator waits for an idle hierarchy. Capture the moving bar before it settles.
+    Start-Sleep -Milliseconds 1800
+    [void](Run @('shell','screencap','-p','/sdcard/harmat-update.png'))
+    [void](Run @('shell','input','keyevent','4'))
+    [void](Run @('pull','/sdcard/harmat-update.png',(Join-Path $OutputDirectory 'progress.png')))
+    Start-Sleep -Seconds 7
     VersionUnchanged
-    Tap '打开系统安装器'
+    [void](Node '销售概览')
+    OfferUpdate; Tap '立即更新'
+    Start-Sleep -Seconds 9
     $prompt=Dump 'installer-confirmation'
     $actions=$prompt.SelectNodes('//node') | Where-Object { $_.package -match 'packageinstaller' -and $_.text -match '^(Update|Install)$' }
     if (!$actions) { throw 'Android system installation confirmation not shown' }
     VersionUnchanged
     [void](Run @('shell','input','keyevent','4'))
     VersionUnchanged
-    Write-Output 'PASS update offer, first-permission gate, verified private file, and visible Android confirmation cancelled without installing'
+    Write-Output 'PASS permission gate, progress, cancellation and OS confirmation fallback'
+    [void](Run @('shell','am','force-stop',$package))
+    [void](Run @('shell','am','start','-W','-n',"$package/hu.harmat22.crm.mobile.MainActivity",'--ez','demo','true'))
+    Tap '查看测试数据'; OfferUpdate; Tap '立即更新'
+    for ($i=0; $i -lt 24; $i++) {
+        Start-Sleep -Seconds 1
+        $data=(Run @('shell','dumpsys','package',$package)) -join ' '
+        if ($data -match '\bversionCode=12\b') { break }
+    }
+    if ($data -notmatch '\bversionCode=12\b') {
+        [void](Dump 'automatic-result')
+        throw 'Automatic test upgrade not observed'
+    }
+    Write-Output 'PASS verified same-signer self update 11 to 12 with no second tap'
 } finally {
     [void](Run @('shell','appops','set',$package,'REQUEST_INSTALL_PACKAGES','default'))
 }

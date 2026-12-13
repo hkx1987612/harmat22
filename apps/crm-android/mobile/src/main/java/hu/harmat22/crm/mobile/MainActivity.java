@@ -55,7 +55,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import javax.crypto.Cipher;
-import java.io.File;
+import android.content.pm.PackageInstaller;
 
 public class MainActivity extends Activity {
     private static final int INK = Color.rgb(36, 54, 49), GREEN = Color.rgb(49, 92, 77);
@@ -93,7 +93,8 @@ public class MainActivity extends Activity {
     private Future<?> pendingRead;
     private Future<?> pendingUpdate;
     private int updateOperation;
-    private File readyUpdate;
+    private AlertDialog updateProgress;
+    private int installing = -1;
     private final BroadcastReceiver screenLock = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) { promptOnResume = true; lock(); }
     };
@@ -844,7 +845,6 @@ public class MainActivity extends Activity {
 
     private void checkUpdate() {
         if (!foreground || page == null || cookie == null || pendingUpdate != null) return;
-        updater.discard(readyUpdate); readyUpdate = null;
         String session = cookie;
         int request = generation;
         int operation = ++updateOperation;
@@ -863,9 +863,11 @@ public class MainActivity extends Activity {
                         showMessage(t("新版本暂不支持这台手机的 Android 版本。", "Az új verzió nem támogatja a telefon Android-verzióját."));
                     } else {
                         showDialog(new AlertDialog.Builder(this).setTitle(t("可更新到 ", "Új verzió: ") + release.name())
-                            .setMessage(t(release.zh(), release.hu()))
+                            .setMessage(t(release.zh(), release.hu()) + "\n\n" +
+                                t("校验通过后将覆盖安装，系统可能要求确认。更新时 App 会关闭。",
+                                    "Ellenőrzés után a telepítés elindul. A rendszer jóváhagyást kérhet. Az app frissítéskor bezárul."))
                             .setNegativeButton(t("取消", "Mégse"), null)
-                            .setPositiveButton(t("下载更新", "Letöltés"), guarded((d,w) -> downloadUpdate(release))));
+                            .setPositiveButton(t("立即更新", "Frissítés"), guarded((d,w) -> downloadUpdate(release))));
                     }
                 });
             } catch (Exception failed) { runOnUiThread(() -> updateError(operation, request, failed)); }
@@ -876,7 +878,7 @@ public class MainActivity extends Activity {
         if (!foreground || page == null || cookie == null || pendingUpdate != null) return;
         if (!updater.canInstall()) {
             showDialog(new AlertDialog.Builder(this).setTitle(t("需要系统安装许可", "Telepítési engedély szükséges"))
-                .setMessage(t("首次通过 App 更新，请在安卓设置里允许 Harmat CRM 发起安装。开启后返回，再点下载更新。", "Az első frissítéshez engedélyezze a telepítést a Harmat CRM számára az Android beállításaiban. Ezután térjen vissza, és válassza újra a letöltést."))
+                .setMessage(t("首次更新，请在安卓设置里允许 Harmat CRM 发起安装。返回后重新检查更新，点「立即更新」。", "Az első frissítéshez engedélyezze a telepítést a Harmat CRM számára az Android beállításaiban. Ezután keressen újra frissítést, és válassza a Frissítés gombot."))
                 .setNegativeButton(t("取消", "Mégse"), null)
                 .setPositiveButton(t("打开系统设置", "Beállítások megnyitása"), guarded((d,w) -> {
                     try {
@@ -891,37 +893,97 @@ public class MainActivity extends Activity {
         final String session = cookie;
         final int request = generation;
         final int operation = ++updateOperation;
-        showMessage(t("正在下载并校验安装包…", "Letöltés és csomagellenőrzés…"));
+        LinearLayout panel = column();
+        panel.setPadding(dp(24),dp(18),dp(24),dp(6));
+        TextView phase = text(t("正在下载…","Letöltés…"),17,GREEN,true);
+        ProgressBar bar = new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(release.size());
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
+        TextView amount = text("",15,MUTED,false);
+        panel.addView(phase); space(panel,10);
+        panel.addView(bar,new LinearLayout.LayoutParams(-1,dp(14)));
+        space(panel,6); panel.addView(amount);
+        AlertDialog progress = new AlertDialog.Builder(this)
+            .setTitle(t("更新至 ","Frissítés: ")+release.name()).setView(panel)
+            .setNegativeButton(t("取消","Mégse"),(d,w)->cancelUpdate()).create();
+        updateProgress = progress;
+        dialogs.add(progress);
+        progress.setOnDismissListener(d->dialogs.remove(progress));
+        progress.setCanceledOnTouchOutside(false);
+        progress.setOnCancelListener(d->cancelUpdate());
+        applyCapturePolicy();
+        progress.show();
+        boolean forcePrompt = fixture && getIntent().getBooleanExtra("qaConfirmUpdate",false);
+        AppUpdate.Progress display = new AppUpdate.Progress() {
+            private void ui(Runnable change) {
+                runOnUiThread(()->{
+                    if (operation==updateOperation && request==generation && foreground && progress.isShowing()) change.run();
+                });
+            }
+            public void download(int bytes) {
+                ui(()->{
+                    bar.setProgress(bytes);
+                    amount.setText(String.format(chinese ? java.util.Locale.CHINA : java.util.Locale.forLanguageTag("hu-HU"),
+                        "%d%%    %.1f / %.1f MB",100L*bytes/release.size(),bytes/1000000.0,release.size()/1000000.0));
+                });
+            }
+            public void verifying() { ui(()->phase.setText(t("正在校验签名和文件…","Aláírás és fájl ellenőrzése…"))); }
+            public void preparing() { ui(()->phase.setText(t("准备覆盖安装…","Telepítés előkészítése…"))); }
+        };
         pendingUpdate = executor.submit(() -> {
             try {
-                File apk = updater.download(release, session);
+                int id = updater.prepare(release, session, display, forcePrompt);
                 runOnUiThread(() -> {
-                    if (!finishUpdate(operation, request)) { updater.discard(apk); return; }
-                    readyUpdate = apk;
-                    showDialog(new AlertDialog.Builder(this).setTitle(t("安装 ", "Telepítés: ") + release.name())
-                        .setMessage(t("安装包已通过校验。系统将请你确认是否覆盖安装。", "A csomag ellenőrzése sikerült. A rendszer megerősítést kér a frissítés előtt."))
-                        .setNegativeButton(t("取消", "Mégse"), guarded((d,w) -> { updater.discard(readyUpdate); readyUpdate = null; }))
-                        .setPositiveButton(t("打开系统安装器", "Rendszertelepítő megnyitása"), guarded((d,w) -> installUpdate(apk))));
+                    if (operation!=updateOperation || request!=generation || !foreground || cookie==null
+                        || page==null || !progress.isShowing()) {
+                        UpdateResult.abandon(this,id);
+                        if (operation==updateOperation) cancelUpdate();
+                        return;
+                    }
+                    try {
+                        if (!updater.canInstall()) throw new SecurityException();
+                        progress.setCancelable(false);
+                        progress.getButton(AlertDialog.BUTTON_NEGATIVE).setVisibility(View.GONE);
+                        phase.setText(t("正在覆盖安装…","Frissítés telepítése…"));
+                        amount.setText(t("安装后请重新打开 App。","Telepítés után nyissa meg újra az appot."));
+                        installing = id;
+                        UpdateResult.commit(this,id);
+                    } catch (Exception failed) {
+                        UpdateResult.abandon(this,id);
+                        updateError(operation,request,failed);
+                    }
                 });
             } catch (Exception failed) { runOnUiThread(() -> updateError(operation, request, failed)); }
         });
     }
 
-    private void installUpdate(File apk) {
-        if (apk != readyUpdate) return;
-        try {
-            Intent install = updater.installer(apk);
-            readyUpdate = null; // Only the system installer keeps read access to this verified APK.
-            startActivity(install);
-        } catch (Exception unavailable) {
-            updater.discard(apk); readyUpdate = null;
-            showMessage(t("无法打开系统安装器，现有版本未改动。", "A telepítő nem nyitható meg. A jelenlegi verzió nem változott."));
+    boolean installResult(int id, int status, Intent confirm) {
+        if (id!=installing || !foreground || isFinishing() || cookie==null || page==null) return false;
+        finishUpdate(updateOperation,generation);
+        if (status==PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            try {
+                if (confirm==null) throw new IllegalStateException();
+                startActivity(confirm);
+            } catch (RuntimeException failed) {
+                UpdateResult.abandon(this,id);
+                showMessage(t("无法打开系统确认，更新已取消。","A rendszer jóváhagyása nem indítható. A frissítés megszakadt."));
+            }
+        } else if (status!=PackageInstaller.STATUS_SUCCESS) {
+            showMessage(t("未完成安装，原版本仍可用。请检查安装权限和存储空间。",
+                "A telepítés sikertelen, az előző verzió használható. Ellenőrizze az engedélyt és a tárhelyet."));
         }
+        return true;
+    }
+
+    private void closeProgress() {
+        installing = -1;
+        if (updateProgress!=null) { updateProgress.dismiss(); updateProgress=null; }
     }
 
     private boolean finishUpdate(int operation, int request) {
         if (operation != updateOperation) return false;
         pendingUpdate = null;
+        closeProgress();
         return foreground && request == generation && cookie != null && page != null;
     }
 
@@ -937,7 +999,7 @@ public class MainActivity extends Activity {
         if (pendingUpdate != null) pendingUpdate.cancel(true);
         pendingUpdate = null;
         updater.cancel();
-        updater.discard(readyUpdate); readyUpdate = null;
+        closeProgress();
     }
 
     private void screenshotSettings() {

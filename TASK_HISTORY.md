@@ -2,6 +2,21 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-13 - Android CRM 1.1.1-test (12)
+
+- Published to the private channel and NAS. The prior client still needs its
+  manual confirmation to receive this version. Starting with this client, each
+  update requires one explicit tap. Byte progress and cancellation precede the
+  existing digest, package, version, minimum SDK and signer checks. Installation
+  uses a self-only Android session. System consent remains when required.
+- Android 15 emulator: observed progress, download cancellation, installation
+  permission prompt, required confirmation and cancellation, and a synthetic
+  same-signer self-update 11 to 12 with no second tap. Separately installed the
+  signed phone build over 1.1.0. Not tested on a physical Samsung device.
+- Verified package and channel hashes, rejected unauthenticated, stale and
+  wrong-digest downloads. Restore the private pre-12 manifest under the release
+  lock after checking the active release and retained APK. No database changes.
+
 ## 2026-12-13 - Android CRM 1.1.0-test (11)
 
 - Published the same-signer phone build to the private channel and NAS.

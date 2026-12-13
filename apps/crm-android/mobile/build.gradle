@@ -7,8 +7,8 @@ android {
         applicationId "hu.harmat22.crm.mobile"
         minSdk 28
         targetSdk 35
-        versionCode 11
-        versionName "1.1.0-test"
+        versionCode 12
+        versionName "1.1.1-test"
     }
     buildFeatures { buildConfig true }
     // Keep the installed 1.0.9 updater's 16 MiB ceiling without dropping either phone ABI.
@@ -42,7 +42,7 @@ dependencies {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         if (providers.gradleProperty("crmUpdateQaBaseline").orElse("false").get() == "true") {
-            variant.outputs.each { it.versionCode.set(10); it.versionName.set("1.0.9-fixture") }
+            variant.outputs.each { it.versionCode.set(11); it.versionName.set("1.1.0-fixture") }
         }
     }
 }

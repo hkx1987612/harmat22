@@ -3,8 +3,8 @@
 Native Android9/API28+ application, package `hu.harmat22.crm.mobile`.
 Separate from the existing offline preview and older maintenance app.
 
-Current internal test version: `1.1.0-test` (versionCode 11). Same package and
-private signing identity as 1.0.9-test. The existing biometric vault, seven-day
+Current internal test version: `1.1.1-test` (versionCode 12). Same package and
+private signing identity as 1.1.0-test. The existing biometric vault, seven-day
 inactivity record and screenshot preference are retained on update.
 The optional manager traffic breakdown needs the staged CRM web report to be
 enabled. Until then the installed app uses the existing daily traffic view.
@@ -139,10 +139,21 @@ endpoint, without redirects or any URL from the manifest. Only a strictly newer
 compatible release with the same package and signing certificate, matching
 size and SHA-256, can be passed to Android's installer.
 
-The user must first allow this app as an installation source in Android, if
-requested, and confirm each installation. There is no background or silent
-installation. AndroidX FileProvider grants the system installer temporary read
-access to the verified APK in a dedicated private cache, not CRM storage.
+The installed version controls the upgrade experience: 1.0.9 and 1.1.0 still
+require manual installer confirmation to install this build. Starting with
+1.1.1, the user explicitly chooses Update now for each new version. The app
+reports downloaded bytes, then checks the signed package and prepares an
+Android PackageInstaller session constrained to the current package. Only
+that session receives the verified APK. Cancel or leave before commit to
+stop the operation. There is no polling, remote trigger or unattended download.
+
+Android 12+ may allow the self-update to complete without another tap after
+the user grants installation-source permission. Older Android versions and
+devices requiring additional consent use the system confirmation screen.
+The app may close during replacement. Reopen normally instead of uninstalling.
+UpdateSmoke runs exclusively against synthetic emulator packages; it checks
+permission denial, progress, cancellation, mandatory confirmation, and an
+actual same-signer self-update on a compatible emulator.
 Private distribution operation and rollback:
 `server-config/maintenance/2026-12-11-crm-app-update.md`.
 
@@ -163,7 +174,7 @@ gradle :mobile:assembleDebug :mobile:assembleRelease :mobile:lintRelease --offli
 ./tests/EdgeSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-edge
 ./tests/BiometricSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-biometric
 ./tests/InquiryNoticeSmoke.ps1
-./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.1.0-test
+./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.1.1-test
 ./tests/ReleaseLoginSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-login
 ./tests/ReleaseLoginSmoke.ps1 -Compact -AutofillFields -OutputDirectory C:/path/to/ignored/qa-login-compact
 ./tests/PrepareUpdateFixture.ps1

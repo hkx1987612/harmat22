@@ -1,21 +1,20 @@
 package hu.harmat22.crm.mobile;
 
-import android.content.ClipData;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.content.pm.Signature;
-import android.net.Uri;
+import android.os.Build;
 
-import androidx.core.content.FileProvider;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URI;
 import java.security.MessageDigest;
 import javax.net.ssl.HttpsURLConnection;
@@ -89,20 +88,25 @@ final class AppUpdate {
         return value;
     }
 
-    File download(Release release, String cookie) throws Exception {
+    interface Progress {
+        void download(int bytes);
+        void verifying();
+        void preparing();
+    }
+
+    int prepare(Release release, String cookie, Progress progress, boolean requirePrompt) throws Exception {
         if (release.code() <= installedVersion() || release.minSdk() > android.os.Build.VERSION.SDK_INT) {
             throw new IOException("Not an applicable update");
         }
         File directory = new File(app.getCacheDir(), "crm-update");
         if (!directory.isDirectory() && !directory.mkdir()) throw new IOException("Private cache unavailable");
-        // Recent files may still be open in the system installer.
+        // A killed process may leave a temporary package in the private cache.
         File[] stale = directory.listFiles((d, name) -> name.matches("update-[0-9]+\\.apk"));
         if (stale != null) {
             for (File file : stale) if (file.lastModified() < System.currentTimeMillis() - 86400000L) discard(file);
         }
         File file = File.createTempFile("update-", ".apk", directory);
         HttpsURLConnection conn = null;
-        boolean verified = false;
         try {
             if (!fixture) {
                 conn = connect("apk&v=" + release.code() + "&sha=" + release.sha(), cookie);
@@ -113,23 +117,31 @@ final class AppUpdate {
             try (InputStream input = fixture ? app.getAssets().open("crm-fixtures/update.apk") : conn.getInputStream();
                  FileOutputStream output = new FileOutputStream(file)) {
                 byte[] buffer = new byte[16384];
-                int total = 0;
+                int total = 0, percent = -1;
                 for (int count; (count = input.read(buffer)) != -1;) {
                     if (Thread.currentThread().isInterrupted() || (total += count) > release.size()) throw new IOException("APK interrupted or oversized");
                     output.write(buffer, 0, count);
                     sha.update(buffer, 0, count);
+                    int next = (int)(100L * total / release.size());
+                    if (next != percent) {
+                        percent = next;
+                        progress.download(total);
+                        if (BuildConfig.DEBUG && fixture) Thread.sleep(60);
+                    }
                 }
                 if (total != release.size()) throw new IOException("APK incomplete");
             }
+            progress.verifying();
             StringBuilder digest = new StringBuilder(64);
             for (byte b : sha.digest()) digest.append(Character.forDigit((b & 255) >>> 4, 16)).append(Character.forDigit(b & 15, 16));
             if (!release.sha().contentEquals(digest)) throw new IOException("APK digest mismatch");
             verifyPackage(file, release);
-            verified = true;
-            return file;
+            if (Thread.currentThread().isInterrupted() || !canInstall()) throw new IOException("Cancelled");
+            progress.preparing();
+            return stage(file,release,requirePrompt);
         } finally {
             if (conn != null) close(conn);
-            if (!verified) discard(file);
+            discard(file);
         }
     }
 
@@ -148,18 +160,36 @@ final class AppUpdate {
             || !MessageDigest.isEqual(before[0].toByteArray(), after[0].toByteArray())) throw new IOException("APK signing certificate mismatch");
     }
 
-    Intent installer(File verified) throws IOException {
-        if (!canInstall()) throw new IOException("Package installation not allowed");
-        Uri uri = FileProvider.getUriForFile(app, app.getPackageName() + ".updates", verified);
-        Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, APK_MIME)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        view.setClipData(ClipData.newRawUri("Harmat CRM", uri));
-        ResolveInfo target = app.getPackageManager().resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY | PackageManager.MATCH_SYSTEM_ONLY);
-        if (target == null || target.activityInfo == null) throw new IOException("System installer unavailable");
-        return view.setClassName(target.activityInfo.packageName, target.activityInfo.name);
+    // The UI can cancel right up to commit. A session is only for our own verified APK.
+    private int stage(File file, Release release, boolean requirePrompt) throws Exception {
+        PackageInstaller installer = app.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setAppPackageName(app.getPackageName());
+        params.setSize(release.size());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.setRequireUserAction(requirePrompt ? PackageInstaller.SessionParams.USER_ACTION_REQUIRED
+                : PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+        }
+        int id = installer.createSession(params);
+        try (PackageInstaller.Session session = installer.openSession(id);
+             InputStream in = new FileInputStream(file);
+             OutputStream out = session.openWrite("base.apk",0,release.size())) {
+            byte[] buffer = new byte[65536];
+            int total = 0;
+            for (int n; (n=in.read(buffer)) != -1;) {
+                if (Thread.currentThread().isInterrupted() || (total+=n)>release.size()) throw new IOException("Interrupted");
+                out.write(buffer,0,n);
+            }
+            if (total!=release.size()) throw new IOException("Changed file length");
+            session.fsync(out);
+            return id;
+        } catch (Exception failed) {
+            UpdateResult.abandon(app,id);
+            throw failed;
+        }
     }
 
-    void discard(File file) {
+    private void discard(File file) {
         if (file != null && new File(app.getCacheDir(), "crm-update").equals(file.getParentFile())
             && file.getName().matches("update-[0-9]+\\.apk")) file.delete();
     }
