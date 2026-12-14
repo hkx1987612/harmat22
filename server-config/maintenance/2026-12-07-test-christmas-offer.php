@@ -75,7 +75,8 @@ if (in_array('--click-stats', $argv, true)) {
     check(substr_count($active, 'id="hco-click-script"') === 1, 'Isolated homepage click script');
     check(substr_count($active, 'data-hco-click="A1-1-L2"') === 2
         && substr_count($active, 'data-hco-click="A1-2-L2"') === 2
-        && substr_count($active, 'data-hco-click="') === 4, 'Only the four intended links are tracked');
+        && substr_count($active, 'data-hco-click="A1-F-L2"') === 2
+        && substr_count($active, 'data-hco-click="') === 6, 'One shortcut and one card per unit');
     $wpdb = new class {
         public $options = 'mock_options';
         public $values = array();
@@ -98,7 +99,7 @@ if (in_array('--click-stats', $argv, true)) {
     $_COOKIE[$consent_cookie] = '{"analytics":true}';
     $count('A1-1-L2', $when, 'https://other.invalid');
     $count('A1-1-L2', $when, 'https://harmat22.hu', 'cross-site');
-    $count('A1-F-L2', $when);
+    $count('A2-F-L2', $when);
     $count(array('A1-1-L2'), $when);
     $count('A1-1-L2', '2026-12-31T23:00:00Z');
     check(!$wpdb->values, 'Reject out-of-scope requests and expired dates');
@@ -108,8 +109,13 @@ if (in_array('--click-stats', $argv, true)) {
     $fixture[1]['status'] = 'reserved';
     $count('A1-1-L2', $when);
     $fixture[1]['status'] = 'current';
-    check(harmat_hco_click_totals('2026-12-08') === array('A1-1-L2'=>2, 'A1-2-L2'=>1)
-        && harmat_hco_click_totals('2026-12-09') === array('A1-1-L2'=>0, 'A1-2-L2'=>1),
+    $count('A1-F-L2', '2026-12-14T12:00:00Z');
+    $fixture[0]['status'] = 'reserved';
+    $count('A1-F-L2', '2026-12-14T12:01:00Z');
+    $fixture[0]['status'] = 'current';
+    check(harmat_hco_click_totals('2026-12-08') === array('A1-F-L2'=>null, 'A1-1-L2'=>2, 'A1-2-L2'=>1)
+        && harmat_hco_click_totals('2026-12-09') === array('A1-F-L2'=>null, 'A1-1-L2'=>0, 'A1-2-L2'=>1)
+        && harmat_hco_click_totals('2026-12-14') === array('A1-F-L2'=>1, 'A1-1-L2'=>0, 'A1-2-L2'=>0),
         'Separate the units and Budapest days; skip a reserved unit');
     unset($_COOKIE[$consent_cookie]);
 }
@@ -119,8 +125,8 @@ check(substr_count($active, 'id="hco-question-answer"') === 1 && substr_count($a
     'Question and styles inserted once');
 check(strpos($active, 'id="hco-question-answer"') < strpos($active, 'class="hco-grid"'), 'Question appears before retained cards');
 $with_plans = !in_array('--without-qa-plans', $argv, true);
-check(substr_count($active, 'data-plan="') === 2 && substr_count($active, 'class="qa-details"') === 2,
-    'Both question cards and detail links retained');
+check(substr_count($active, 'data-plan="') === 3 && substr_count($active, 'class="qa-details"') === 3,
+    'All three shortcuts shown');
 check(substr_count($active, 'data-plan-full=""') === ($with_plans ? 2 : 0), 'Question zoom link visibility');
 foreach (array('A1-1-L2', 'A1-2-L2') as $unit) {
     check(substr_count($active, '/uploads/2026/05/'.$unit.'-cn-floorplan-display.jpg') === ($with_plans ? 2 : 0),
@@ -132,22 +138,43 @@ check(substr_count($active, '<img ') === ($with_plans ? 5 : 3)
     && strpos($active, '.pdf') === false, 'Original interior images retained with no other plans or PDF changes');
 if ($price_led) {
     check(preg_match('~<h3 id="hco-title">(.*?)</h3>~s', $active, $head)
-        && str_contains($head[1], 'Két erkélyes új lakás Kőbányán')
-        && str_contains($head[1], "Bruttó 1\u{00a0}050\u{00a0}000\u{00a0}Ft/m²")
-        && str_contains($head[1], '布达佩斯第十区两套带阳台新房')
-        && str_contains($head[1], "含税 105\u{00a0}万福林/㎡"), 'Keep grouped prices in HU and ZH');
+        && str_contains($head[1], '3 új építésű lakás Kőbányán')
+        && str_contains($head[1], '布达佩斯第十区 3 套特惠新房')
+        && !str_contains($head[1], 'Ft/m²'), 'Three homes, not a single shared rate');
     $hero = str_replace('<div class="hhf-apartment-grid"', '<section class="hhf-hero" id="hhf-kezdolap"></section><div class="hhf-apartment-grid"', $raw);
     $linked = harmat_hco_inject($hero, $rows);
     check(substr_count($linked, 'id="hco-jump" href="#harmat-christmas-offer"') === 1
-        && !str_contains($linked, 'class="qa-price"')
+        && str_contains($linked, 'Karácsonyi ajánlat · 3 lakás')
+        && str_contains($linked, '圣诞特惠 · 3 套在售')
+        && substr_count($linked, harmat_hco_start_price(60228000)) === 2
+        && substr_count($linked, 'class="qa-price"') === 3
         && strpos($linked, 'data-unit="A1-2-L2"') < strpos($linked, 'data-unit="A1-F-L2"'), 'Compact pair before separate ground-floor offer');
     $reserved = $rows;
     $reserved['A1-1-L2']['status'] = 'reserved';
     check(!str_contains(harmat_hco_inject($hero, $reserved), 'id="hco-jump"'), 'Never announce an unavailable pair');
+    foreach (array('reserved', 'sold', 'missing') as $state) {
+        $changed = $rows;
+        if ($state === 'missing') unset($changed['A1-F-L2']);
+        else $changed['A1-F-L2']['status'] = $state;
+        $two = harmat_hco_inject($hero, $changed);
+        check(str_contains($two, '圣诞特惠 · 2 套在售') && str_contains($two, '2 új építésű lakás Kőbányán')
+            && substr_count($two, 'data-plan="') === 2 && !str_contains($two, 'data-hco-click="A1-F-L2"')
+            && !str_contains($two, harmat_hco_money(70696831)), 'Ground floor is not on offer: '.$state);
+    }
+    $ground_only = harmat_hco_inject($hero, array('A1-F-L2'=>$rows['A1-F-L2']));
+    check(str_contains($ground_only, harmat_hco_start_price(70696831))
+        && !str_contains($ground_only, '万福林') && !str_contains($ground_only, harmat_hco_money(60228000)),
+        'Ground floor never inherits the balcony offer');
+    $readable = str_replace("\u{00a0}", ' ', $active);
     check(str_contains($active, '1,1 millió Ft/m² alatt') && str_contains($active, '57,36 m²-es értékesítési terület')
-        && str_contains($active, '含税单价低于 110 万福林/㎡') && str_contains($active, '57.36 ㎡销售面积'), 'Threshold and sale area basis');
-    foreach (array('A1-1-L2', 'A1-2-L2') as $unit) {
-        check(str_contains($active, '查看 '.$unit.' 详情') && str_contains($active, $unit.' adatlapja'), 'Named detail link: '.$unit);
+        && str_contains($readable, '每平方米含税价为 105 万福林，低于 110 万福林') && str_contains($readable, '销售计价面积为 57.36 ㎡')
+        && str_contains($readable, '首层 A1-F-L2 的销售计价面积为 52.45 ㎡')
+        && str_contains($active, harmat_hco_money(1347890).'/m²'), 'Separate rates and sale area basis');
+    foreach ($codes as $unit) {
+        check(preg_match('~<a class="qa-details" href="'.preg_quote($rows[$unit]['url'], '~').'"[^>]*>(.*?)</a>~s', $active, $link)
+            && str_contains($link[0], 'data-hco-click="'.$unit.'"') && str_contains($link[1], '查看 '.$unit.' 详情')
+            && str_contains($link[1], $unit.' adatlapja') && str_contains($link[1], harmat_hco_money($expected[$unit][1])),
+            'Correct shortcut, total and tracking: '.$unit);
     }
 } else {
     check(strpos($active, '在布达佩斯第十区，6,022.8万福林能买到怎样的带阳台新房？') !== false
@@ -171,7 +198,7 @@ check(substr_count($active, 'datetime="2026-12-31"') === 1 && strpos($active, '2
 check(substr_count($active, 'data-hco-zh="一室一厅"') === 3 && substr_count($active, '销售面积 52.45 平方米') === 1
     && substr_count($active, '销售面积 57.36 平方米') === 2, 'Chinese rooms and sale-area labels');
 foreach (array('地面层', '地面以上第 1 层', '地面以上第 2 层') as $floor) {
-    check(substr_count($active, 'data-hco-zh="'.$floor.'"') === ($floor === '地面层' ? 1 : 2), 'Chinese floor labels');
+    check(substr_count($active, 'data-hco-zh="'.$floor.'"') === 2, 'Chinese floor labels');
 }
 check(harmat_hco_inject($active, $rows) === $active, 'Cannot insert a second campaign');
 $other = str_replace('harmat-home-family', 'secondary-route', $raw);
@@ -233,5 +260,5 @@ $fixture[1]['sales_area']++;
 $fixture[2]['hide_price'] = true;
 check(harmat_hco_rows() === array(), 'Hidden and changed price or area do not leak');
 check(harmat_hco_inject($raw, harmat_hco_rows()) === $raw, 'No campaign when none can be reserved');
-echo in_array('--render-fixture', $argv, true) ? $active
+echo in_array('--render-fixture', $argv, true) ? ($linked ?? $active)
     : "Christmas offer: window, approved totals, inventory states, content boundary and fallback passed.\n";

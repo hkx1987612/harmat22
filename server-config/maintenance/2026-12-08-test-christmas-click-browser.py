@@ -67,10 +67,12 @@ def main():
             with context.expect_event('request', predicate=lambda req: req.url == ENDPOINT, timeout=8000):
                 b.click()
             page.wait_for_url('**/property/a1-2-l2/')
-            page.goto(ORIGIN)
-            page.locator('[data-unit="A1-F-L2"] .hco-detail').click()
-            page.wait_for_url('**/property/a1-f-l2/')
-            assert observed == ['A1-1-L2', 'A1-2-L2'], 'Do not count fake events, a third unit, or duplicate clicks'
+            for selector in ('.qa-details[data-plan="A1-F-L2"]', '[data-unit="A1-F-L2"] .hco-detail'):
+                page.goto(ORIGIN)
+                with context.expect_event('request', predicate=lambda req: req.url == ENDPOINT, timeout=8000):
+                    page.locator(selector).click()
+                page.wait_for_url('**/property/a1-f-l2/')
+            assert observed == ['A1-1-L2', 'A1-2-L2', 'A1-F-L2', 'A1-F-L2'], 'One event per genuine click'
             context.close()
             print(f'Isolated Chromium passed at {width}px: consent, independent clicks and native navigation', flush=True)
         browser.close()

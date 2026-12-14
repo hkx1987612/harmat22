@@ -2,11 +2,11 @@
 /**
  * Plugin Name: Harmat Home Christmas Offer
  * Description: Time-limited 2026 A1 offer on the homepage and eligible property details. Inventory is read-only.
- * Version: 1.3.0
+ * Version: 1.3.1
  */
 defined('ABSPATH') || exit;
 
-const HARMAT_HCO_CLICK_UNITS = array('A1-1-L2', 'A1-2-L2');
+const HARMAT_HCO_BALCONY_UNITS = array('A1-1-L2', 'A1-2-L2');
 
 function harmat_hco_end(): int {
     return (new DateTimeImmutable('2027-01-01 00:00:00', new DateTimeZone('Europe/Budapest')))->getTimestamp();
@@ -114,41 +114,65 @@ function harmat_hco_terms(): string {
 }
 
 function harmat_hco_featured_codes(array $rows): array {
-    $codes = HARMAT_HCO_CLICK_UNITS;
+    $codes = HARMAT_HCO_BALCONY_UNITS;
     foreach ($codes as $code) {
         $row = $rows[$code] ?? array();
         if (($row['status'] ?? '') !== 'current' || ($row['offer'] ?? 0) !== 60228000
             || ($row['area_hundredths'] ?? 0) !== 5736 || ($row['interior_hundredths'] ?? 0) !== 4946
             || ($row['outdoor_hundredths'] ?? 0) !== 1581) return array();
     }
+    if (($rows['A1-F-L2']['status'] ?? '') === 'current') $codes[] = 'A1-F-L2';
     return $codes;
+}
+
+function harmat_hco_floor(string $code, string $class = ''): string {
+    [$hu, $zh, $en] = array(
+        'F' => array('Földszint', '地面层', 'Ground floor'),
+        '1' => array('1. emelet', '地面以上第 1 层', '1st floor'),
+        '2' => array('2. emelet', '地面以上第 2 层', '2nd floor'),
+    )[explode('-', $code)[1]];
+    return harmat_hco_copy($hu, $zh, $en, $class);
+}
+
+function harmat_hco_start_price(int $min): string {
+    return harmat_hco_copy('Bruttó', '含税总价', 'Gross from').' <span class="hco-from"><strong>'.harmat_hco_money($min)
+        .'</strong>'.harmat_hco_copy('-tól', '起', '').'</span>';
 }
 
 function harmat_hco_featured_offer(array $rows, array $codes): string {
     $basis = harmat_hco_copy(
-        'Az A1-1-L2 és az A1-2-L2 bruttó négyzetméterára 1,1 millió Ft/m² alatt van, az 57,36 m²-es értékesítési terület alapján számítva.',
-        'A1-1-L2 和 A1-2-L2 均按 57.36 ㎡销售面积计算，含税单价低于 110 万福林/㎡。',
-        'A1-1-L2 and A1-2-L2 are both under HUF 1.1 million per m² including tax, based on a sales area of 57.36 m² each.'
+        "A1-1-L2 és A1-2-L2: két erkélyes lakás 1,1 millió Ft/m² alatt. A bruttó ár az 57,36 m²-es értékesítési terület alapján 1\u{00a0}050\u{00a0}000\u{00a0}Ft/m².",
+        "A1-1-L2 和 A1-2-L2 每平方米含税价为 105\u{00a0}万福林，低于 110\u{00a0}万福林。每套的销售计价面积为 57.36\u{00a0}㎡。",
+        'The two apartments with balconies, A1-1-L2 and A1-2-L2, are under HUF 1.1 million per m²: HUF 1,050,000 per m² including tax, based on a sales area of 57.36 m² each.'
     );
     $answer = harmat_hco_copy(
-        'Mindkét lakásban egy nappali és egy hálószoba van. A lakások belső alapterülete egyenként 49,46 m², az erkélyük 15,81 m².',
-        '两套均为一室一厅，每套室内面积 49.46 ㎡，另带 15.81 ㎡阳台。',
+        "Mindkét lakásban egy nappali és egy hálószoba van. A belső alapterület 49,46\u{00a0}m², az erkély 15,81\u{00a0}m².",
+        "两套都是一室一厅，室内面积各 49.46\u{00a0}㎡，另有 15.81\u{00a0}㎡阳台。",
         'Both apartments have one bedroom and a separate living room, with 49.46 m² of indoor space and a 15.81 m² balcony each.'
     );
+    $ground = '';
+    if (in_array('A1-F-L2', $codes, true)) {
+        $row = $rows['A1-F-L2'];
+        $rate = harmat_hco_unit_price($row['offer'], $row['area_hundredths']);
+        $ground = '<span class="qa-ground">'.harmat_hco_copy(
+            'A1-F-L2: földszinti lakás, '.harmat_sai_format_area($row['area']).' értékesítési területtel. Bruttó négyzetméterár: ',
+            '首层 A1-F-L2 的销售计价面积为 '.number_format($row['area'], 2, '.', '')."\u{00a0}㎡，含税单价为 ",
+            'A1-F-L2: ground floor, '.number_format($row['area'], 2, '.', '').' m² sales area. Gross price: '
+        ).'<span class="qa-rate">'.harmat_hco_money($rate).'/m²</span>'.harmat_hco_copy('.', '。', '.').'</span>';
+    }
     $date = harmat_hco_copy('2026. december 31.', '2026年12月31日（含）', '31 December 2026');
     $terms = harmat_hco_copy('A karácsonyi árhoz a foglalást legkésőbb', '圣诞特惠截止：', 'To qualify, complete the reservation by')
         .' <strong><time datetime="2026-12-31">'.$date.'</time></strong> '
         .harmat_hco_copy('napján véglegesíteni kell. Az érdeklődés elküldése önmagában nem minősül foglalásnak.',
             '须在当天或之前完成认购，提交询价不算认购。',
             'inclusive. Sending an inquiry does not count as a reservation.');
-    $markup = '<div id="hco-question-answer"><p class="qa-answer">'.$basis.' '.$answer.'</p>'
-        .'<p class="hco-terms">'.$terms.'</p><div class="qa-plans">';
-    foreach ($codes as $i => $code) {
-        $n = $i + 1;
-        $floor = harmat_hco_copy($n.'. emelet', '地面以上第 '.$n.' 层', $n === 1 ? '1st floor' : '2nd floor', 'qa-floor');
+    $markup = '<div id="hco-question-answer"><p class="qa-answer">'.$basis.' '.$answer.$ground.'</p>'
+        .'<p class="hco-terms">'.$terms.'</p><div class="qa-plans" data-count="'.count($codes).'">';
+    foreach ($codes as $code) {
         $details = harmat_hco_copy($code.' adatlapja', '查看 '.$code.' 详情', 'View '.$code.' details');
         $markup .= '<a class="qa-details" href="'.esc_url($rows[$code]['url']).'" data-plan="'.esc_attr($code).'"'
-            .harmat_hco_click_attr($code).'>'.$floor.$details.'<span aria-hidden="true">→</span></a>';
+            .harmat_hco_click_attr($code).'><span class="qa-unit">'.$details.harmat_hco_floor($code, 'qa-floor').'</span>'
+            .'<strong class="qa-price">'.harmat_hco_money($rows[$code]['offer']).'</strong><span aria-hidden="true">→</span></a>';
     }
     return $markup.'</div></div>';
 }
@@ -160,25 +184,34 @@ function harmat_hco_qa_styles(): string {
 #hco-jump>span:first-child{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:2px 14px}
 #hco-jump strong{font-weight:700;color:#ffdfa3;font-variant-numeric:tabular-nums}
 #hco-jump [aria-hidden]{font-size:19px;color:#ffdfa3}
-#hco-jump:hover strong,#hco-question-answer .qa-details:hover span:nth-child(2){text-decoration:underline;text-underline-offset:3px}
+#hco-jump:hover strong,#hco-question-answer .qa-details:hover .qa-unit>span:first-child{text-decoration:underline;text-underline-offset:3px}
 #harmat-christmas-offer #hco-question-answer{padding:16px 0}
 #harmat-home-family #harmat-christmas-offer .hco-featured #hco-title{font-size:31px;line-height:1.24;text-wrap:balance}
-#hco-title .hco-rate{display:block;font-variant-numeric:tabular-nums}
+#harmat-christmas-offer .hco-from,#hco-jump .hco-from{display:inline-block;white-space:nowrap}
+#harmat-christmas-offer .hco-featured .hco-from strong{display:inline}
+#harmat-christmas-offer:lang(zh) .hco-from strong,#hco-jump:lang(zh) .hco-from strong{margin-inline-end:4px}
+#hco-question-answer .qa-rate{white-space:nowrap}
+#hco-question-answer .qa-ground{display:block;margin-top:6px}
 #harmat-christmas-offer .hco-intro .hco-kicker{margin:0 0 6px;font-size:14px;font-weight:650}
 #harmat-christmas-offer .qa-answer{color:#40574e;margin-bottom:12px;text-wrap:pretty}
 #harmat-christmas-offer #hco-question-answer .hco-terms{margin-bottom:12px}
-#hco-question-answer .qa-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#hco-question-answer .qa-details{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 12px;padding:10px 14px;min-height:48px;color:#143b34;border:1px solid #b2c7ba;border-radius:6px;background:#f2f7f4;font-size:16px;line-height:1.35;font-weight:650;text-decoration:none}
+#hco-question-answer .qa-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#hco-question-answer .qa-plans[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#hco-question-answer .qa-details{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:10px 14px;min-height:48px;color:#143b34;border:1px solid #b2c7ba;border-radius:6px;background:#f2f7f4;font-size:16px;line-height:1.35;font-weight:650;text-decoration:none}
+#hco-question-answer .qa-unit{display:grid;gap:2px}
+#hco-question-answer .qa-price{font-variant-numeric:tabular-nums;color:#7d272a}
 #hco-question-answer .qa-floor{color:#405c51;font-size:14px;font-weight:500}
 #hco-question-answer [aria-hidden]{font-size:20px}
 #hco-question-answer a:focus-visible,#hco-jump:focus-visible{outline:3px solid #c49040;outline-offset:-3px}
+@media(max-width:1120px){
+ #hco-question-answer .qa-plans[data-count]{grid-template-columns:1fr;gap:8px}
+}
 @media(max-width:760px){
  #harmat-home-family #hco-jump{gap:6px;padding:8px 12px;font-size:14px}
  #harmat-home-family #harmat-christmas-offer .hco-featured #hco-title{font-size:23px}
  #harmat-home-family #harmat-christmas-offer:lang(zh) .hco-featured #hco-title{font-size:21px}
- #hco-question-answer .qa-plans{gap:8px}
- #hco-question-answer .qa-details{grid-template-columns:minmax(0,1fr) auto;gap:2px;padding:9px;font-size:14px}
- #hco-question-answer .qa-floor{grid-column:1/-1;font-size:13px}
+ #hco-question-answer .qa-details{gap:6px;padding:9px;font-size:14px}
+ #hco-question-answer .qa-floor{font-size:13px}
  #hco-question-answer [aria-hidden]{font-size:16px}
 }
 @media(max-width:380px){
@@ -199,22 +232,14 @@ function harmat_hco_markup(array $rows): string {
     $heading = harmat_hco_copy('Karácsonyi lakásajánlat', '圣诞购房特惠', 'Christmas apartment offer');
     $lead = harmat_hco_copy('A1 épület · '.$count.' kiválasztott új építésű lakás Kőbányán',
         '布达佩斯第十区（Kőbánya）A1 栋 '.$count.' 套精选新房', 'Building A1 · '.$count.' selected new-build apartments in Kőbánya');
-    $start = harmat_hco_copy('Bruttó', '含税总价', 'Gross from').' <strong>'.harmat_hco_money($min)
-        .'</strong>'.harmat_hco_copy('-tól', '起', '');
+    $start = harmat_hco_start_price($min);
     $featured = harmat_hco_featured_codes($rows);
     $intro = '<div class="hco-intro"><h3 id="hco-title">'.$heading.'</h3><p>'.$lead.'</p><p class="hco-start">'.$start.'</p></div>';
     if ($featured) {
-        $title = harmat_hco_copy(
-            'Két erkélyes új lakás Kőbányán', '布达佩斯第十区两套带阳台新房',
-            'Two new apartments with balconies in Budapest District X'
-        ).' '.harmat_hco_copy(
-            "Bruttó 1\u{00a0}050\u{00a0}000\u{00a0}Ft/m²", "含税 105\u{00a0}万福林/㎡",
-            "HUF 1,050,000 per m² including tax", 'hco-rate'
-        );
-        $total_label = harmat_hco_copy('Bruttó vételár lakásonként:', '每套含税总价：', 'Gross price per apartment:');
+        $title = harmat_hco_copy($count.' új építésű lakás Kőbányán', '布达佩斯第十区 '.$count.' 套特惠新房',
+            $count.' new apartments in Budapest District X');
         $intro = '<div class="hco-intro hco-featured"><p class="hco-kicker">'.$heading.'</p>'
-            .'<h3 id="hco-title">'.$title.'</h3><p class="hco-start">'.$total_label.' <strong>'
-            .harmat_hco_money($rows[$featured[0]]['offer']).'</strong></p></div>';
+            .'<h3 id="hco-title">'.$title.'</h3><p class="hco-start">'.$start.'</p></div>';
     }
     $markup = '<section id="harmat-christmas-offer" aria-labelledby="hco-title" data-language-protect="" lang="hu"'
         .' data-hco-click-endpoint="'.esc_url(rest_url('harmat-christmas/v1/click')).'">'
@@ -227,11 +252,6 @@ function harmat_hco_markup(array $rows): string {
             'reserved' => array('Foglalva', '已预订', 'Reserved'),
             'sold' => array('Eladva', '已售出', 'Sold'),
         )[$row['status']];
-        $floor = array(
-            'F' => array('Földszint', '地面层', 'Ground floor'),
-            '1' => array('1. emelet', '地面以上第 1 层', '1st floor'),
-            '2' => array('2. emelet', '地面以上第 2 层', '2nd floor'),
-        )[explode('-', $code)[1]];
         $sale = $row['status'] === 'current';
         $markup .= '<article class="hco-card" data-unit="'.esc_attr($code).'" data-status="'.esc_attr($row['status']).'">'
             .'<figure><img src="'.esc_url($row['image']).'" width="640" height="360" alt="'.esc_attr($row['alt'])
@@ -239,7 +259,7 @@ function harmat_hco_markup(array $rows): string {
                 '室内效果图 · 仅供参考', 'Interior rendering · illustration').'</figcaption></figure>'
             .'<div class="hco-card-content"><div class="hco-row"><h4>'.esc_html($code).'</h4>'
             .harmat_hco_copy($status[0], $status[1], $status[2], 'hco-status').'</div><p class="hco-facts">'
-            .harmat_hco_copy(...$floor).' · '.harmat_hco_copy('2 szoba', '一室一厅', '2 rooms').' · '
+            .harmat_hco_floor($code).' · '.harmat_hco_copy('2 szoba', '一室一厅', '2 rooms').' · '
             .harmat_hco_area($row).'</p>'.harmat_hco_price_rows($row);
         if ($sale) {
             $markup .= '<p class="hco-saving">'.harmat_hco_copy('Megtakarítás:', '节省：', 'Save:')
@@ -253,7 +273,7 @@ function harmat_hco_markup(array $rows): string {
 }
 
 function harmat_hco_click_attr(string $code): string {
-    return in_array($code, HARMAT_HCO_CLICK_UNITS, true) ? ' data-hco-click="'.esc_attr($code).'"' : '';
+    return in_array($code, harmat_hco_active_codes(), true) ? ' data-hco-click="'.esc_attr($code).'"' : '';
 }
 
 function harmat_hco_click_key(string $day, string $code): string {
@@ -263,10 +283,11 @@ function harmat_hco_click_key(string $day, string $code): string {
 function harmat_hco_click_totals(string $day): array {
     global $wpdb;
     $totals = array();
-    foreach (HARMAT_HCO_CLICK_UNITS as $code) {
+    foreach (harmat_hco_active_codes() as $code) {
         $value = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s",
             harmat_hco_click_key($day, $code)));
-        $totals[$code] = (int) $value;
+        // Earlier counters excluded the ground floor. Missing observations are not measured zeros.
+        $totals[$code] = $code === 'A1-F-L2' && $value === null ? null : (int) $value;
     }
     return $totals;
 }
@@ -281,7 +302,7 @@ function harmat_hco_record_click(WP_REST_Request $request, ?int $timestamp = nul
         return new WP_REST_Response(null, 204);
     }
     $code = $request->get_json_params()['unit'] ?? null;
-    if (!in_array($code, HARMAT_HCO_CLICK_UNITS, true) || !function_exists('harmat_sai_property_summary_data')) {
+    if (!in_array($code, harmat_hco_active_codes(), true) || !function_exists('harmat_sai_property_summary_data')) {
         return new WP_REST_Response(null, 204);
     }
     $rows = harmat_hco_rows($code);
@@ -381,7 +402,7 @@ function harmat_hco_detail(string $html, string $code, array $row): string {
         $copy = $match[2];
         $duplicate = ' Az aktuális vételár '.esc_html($money($row['price'])).'.';
         if (str_ends_with($copy, $duplicate)) $copy = substr($copy, 0, -strlen($duplicate));
-        if (in_array($code, HARMAT_HCO_CLICK_UNITS, true) && ($row['outdoor_hundredths'] ?? 0) === 1581) {
+        if (in_array($code, HARMAT_HCO_BALCONY_UNITS, true) && ($row['outdoor_hundredths'] ?? 0) === 1581) {
             $copy = str_replace('15,81 m²-es terasz / erkély kapcsolódik.', '15,81 m²-es erkély tartozik.', $copy);
         }
         return $match[1].$copy.$match[3];
@@ -487,10 +508,12 @@ function harmat_hco_inject(string $html, array $rows): string {
     $styles = strpos($promo, 'id="hco-question-answer"') === false ? '' : harmat_hco_qa_styles();
     $hero = '<section class="hhf-hero" id="hhf-kezdolap"';
     if ($styles !== '' && substr_count($html, $hero) === 1 && strpos($html, 'id="hco-jump"') === false) {
+        $featured = harmat_hco_featured_codes($rows);
+        $count = count($featured);
+        $min = min(array_column(array_intersect_key($rows, array_flip($featured)), 'offer'));
         $jump = '<a id="hco-jump" href="#harmat-christmas-offer" data-language-protect="" lang="hu"><span>'
-            .harmat_hco_copy('Karácsonyi ajánlat · 2 lakás', '圣诞特惠 · 两套带阳台新房', 'Christmas offer · 2 apartments')
-            .'<strong>'.harmat_hco_copy('Bruttó', '每套含税', 'Gross').' '.harmat_hco_money($rows['A1-1-L2']['offer'])
-            .harmat_hco_copy('/lakás', '', ' per apartment').'</strong></span><span aria-hidden="true">↓</span></a>';
+            .harmat_hco_copy('Karácsonyi ajánlat · '.$count.' lakás', '圣诞特惠 · '.$count.' 套在售', 'Christmas offer · '.$count.' apartments')
+            .'<span>'.harmat_hco_start_price($min).'</span></span><span aria-hidden="true">↓</span></a>';
         $html = str_replace($hero, $jump.$hero, $html);
     }
     return str_replace(array('</head>', $anchor), array(harmat_hco_resources().$styles.harmat_hco_click_resources().'</head>', $promo.$anchor), $html);
