@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Construction Updates
  * Description: Removable, read-only construction registry shared by the journal and homepage.
- * Version: 1.0.7
+ * Version: 1.0.8
  */
 defined('ABSPATH') || exit;
 
@@ -203,7 +203,7 @@ function harmat_cu_home_teaser($html) {
     $record = $records[0];
     $date_label = harmat_cu_record_date_label($record);
     $journal_link = array('hu' => 'Összes építési hír', 'zh' => '查看全部施工动态');
-    $short = '2026-12-05-harmat-home-structure-51s-hu';
+    $short = '2026-12-14-harmat-home-structure-51s-hu-v3';
     if ($record['id'] === '2026-11-27' && harmat_cu_media_ready($short)) {
         $record = array_replace($record, array(
             'video' => HARMAT_CU_MEDIA_BASE . $short . '.mp4',

@@ -4,10 +4,12 @@ const { chromium } = require(path.join(process.env.USERPROFILE,
     '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
 
 const origin = 'https://harmat22.hu';
-const technical = process.argv.includes('--technical');
+const redub = process.argv.includes('--redub');
+const technical = redub || process.argv.includes('--technical');
 const short = process.argv.includes('--short');
 const clip = origin + '/wp-content/uploads/2026/10/construction-updates/' +
-    (technical ? '2026-12-05-harmat-home-structure-51s-hu' :
+    (redub ? '2026-12-14-harmat-home-structure-51s-hu-v3' :
+        technical ? '2026-12-05-harmat-home-structure-51s-hu' :
         short ? '2026-11-27-harmat-home-42s-hu' : '2026-11-27-harmat-epitkezes-hu');
 
 async function check(browser, width) {
@@ -35,6 +37,10 @@ async function check(browser, width) {
         assert.equal(await player.getAttribute('data-hcu-video'), clip + '.mp4');
         assert.equal(await player.getAttribute('data-hcu-poster'), clip + '.jpg');
         await player.scrollIntoViewIfNeeded();
+        await page.waitForFunction(() => {
+            const poster = document.querySelector('#hhf-epitesi-naplo [data-hcu-player] img');
+            return poster?.complete && poster.naturalWidth > 0;
+        }, undefined, { timeout: 15000 });
         const dimensions = await player.locator('img').evaluate(async img => {
             await img.decode();
             return [img.naturalWidth, img.naturalHeight];
