@@ -1,4 +1,4 @@
-// Read-only query interpreter. Questions and results never leave this document.
+// Read-only local interpreter. Never delegate calculations to a model.
 function reply(report, input, previous = {}) {
  const unit={HUF:'福林',EUR:'欧元',USD:'美元'};
  const n=(v,u='福林')=>Number.isFinite(v)?v.toLocaleString('zh-CN',{maximumFractionDigits:2})+' '+u:'未列示';
@@ -31,9 +31,9 @@ function reply(report, input, previous = {}) {
  const category=categories.find(([, ,pattern])=>pattern.test(q));
  const personal=/([\u4e00-\u9fa5]总|先生|女士|他还|她还|股东名|分别是谁)/.test(q);
  if(personal)return out('请在股东融资页核对个人明细','这里可以查各轮的应缴、实缴和待缴合计。');
- if(/下个?月|明年|去年|今年|年初|季度|去年同期|下周|上周|昨天|明天|本周|今天|利润|赚了|盈利|分红|利息|汇率|税率|估值|预算|同比|环比|比较|对比|多了多少|少了多少|预测|预计|哪天|原因|具体哪些|明细|逐笔|哪几笔|10天|万福林|万欧元|\d{1,2}[日号]|20\d\d-\d\d-|20\d\d年(?!\d+月)/.test(q)
+ if(/下个?月|明年|去年|今年|年初|季度|去年同期|下周|上周|昨天|明天|本周|今天|利润|赚了|盈利|分红|利息|汇率|税率|估值|预算|同比|环比|比较|对比|比上|比本|比这|跟上.*比|这两个月|最近两个月|多了多少|少了多少|预测|预计|哪天|原因|具体哪些|明细|逐笔|哪几笔|10天|万福林|万欧元|\d{1,2}[日号]|20\d\d-\d\d-|20\d\d年(?!\d+月)/.test(q)
     ||(q.match(/\d+月/g)||[]).length>1||/(\d+)天/.test(q)&&!(/(?:^|\D)(7|30)天/.test(q)))
-  return out('这个问题暂时不能直接从汇总得出','可以按月份查收支与成交，或查未来 7 天、30 天和本月底前的待付。');
+  return {...out('这个问题暂时不能直接从汇总得出','可以按月份查收支与成交，或查未来 7 天、30 天和本月底前的待付。'),unsupported:true};
  let key=/融资|股东出资|待缴|实缴|认缴|还要缴|还要交|出资款|增资/.test(q)||which?'fund':
   /应收|催收|待收|未收|欠我们|房款.*(欠|没收|未到|逾期|还差|到期|还要收)|回款.*逾期/.test(q)?'ar':
   /应付|待付|未付|要付|需要付|还得付|还没付|还需付|还要支出|欠款|付款预报|需付款|要交的款/.test(q)?'ap':
@@ -116,5 +116,5 @@ function reply(report, input, previous = {}) {
   const extra=id==='salary'?'人工和工资税合并列示。':id==='marketing'?'包含推广等费用，不是单独的广告费。':id==='build'?'不含监理和监管账户服务费。':'';
   return finish(label+'累计已付 '+n(numbers.all),titleMonth+'已付 '+n(numbers.current)+'。'+extra,'项目预算',{cat:id});
  }
- return out('换个问法试试','可以问「银行还有多少钱」「11 月卖了几套」「第六笔欧元融资还差多少」或「月底资金够吗」。');
+ return {...out('换个问法试试','可以问「银行还有多少钱」「11 月卖了几套」「第六笔欧元融资还差多少」或「月底资金够吗」。'),retryIntent:true};
 }

@@ -58,6 +58,11 @@ nav{white-space:nowrap}
 .fa-bottom{border-top:1px solid var(--line);padding:10px 14px 14px}
 #fa-status{margin:0 2px 8px;line-height:1.5}
 #fa-status[data-live]{color:var(--accent);font-weight:650}
+.fa-options{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.fa-options #fa-status{flex:1;margin-bottom:0}
+#assistant #fa-smart{flex:none;padding:6px 9px;min-height:36px;border-radius:12px;border:1px solid var(--line);font-size:12px;color:var(--muted);background:var(--paper)}
+#assistant #fa-smart[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+#fa-smart::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
 #fa-compose{display:flex;gap:7px;align-items:center}
 #fa-input{font:inherit;font-size:16px;flex:1;min-width:0;height:46px;color:var(--ink);padding:8px 11px;background:var(--bg);border:1px solid var(--line);border-radius:13px}
 #fa-input::placeholder{color:var(--muted);font-size:14px}
@@ -100,7 +105,10 @@ nav{white-space:nowrap}
   <button type="button" id="fa-more" hidden>查看常用问题</button>
  </div>
  <div class="fa-bottom">
-  <div id="fa-status" role="status">只读查询 · 问题不上传，关闭后清空</div>
+  <div class="fa-options">
+   <button id="fa-smart" type="button" aria-pressed="false" aria-describedby="fa-status" hidden>智能理解</button>
+   <div id="fa-status" role="status">只读查询 · 问题不上传，关闭后清空</div>
+  </div>
   <form id="fa-compose" autocomplete="off">
    <button id="fa-talk" type="button" aria-pressed="false" aria-label="语音提问" title="语音提问" disabled>
     <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/></svg><span>取消</span>
@@ -114,6 +122,7 @@ nav{white-space:nowrap}
 (() => {
  'use strict';
  <?php readfile(__DIR__.'/answers.js'); ?>
+ <?php readfile(__DIR__.'/intent.js'); ?>
  <?php readfile(__DIR__.'/dialog.js'); ?>
 })();
 </script>

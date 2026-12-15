@@ -4,11 +4,20 @@ const field=by('fa-input'),formBar=by('fa-compose'),mic=by('fa-talk'),send=by('f
 const notice=by('fa-status'),topics=by('fa-topics'),intro=by('fa-intro'),more=by('fa-more');
 const fail=by('fa-error'),retry=by('fa-retry'),date=by('fa-date'),clear=by('fa-clear');
 const readyHint='只读查询 · 问题不上传，关闭后清空';
+const smart=by('fa-smart');
+let inference=null;
+function optIn(){return !smart.hidden&&smart.getAttribute('aria-pressed')==='true'}
+function cancelIntent(){
+ if(!inference)return;
+ inference.abort();inference=null;
+ field.readOnly=false;send.disabled=mic.disabled=!data;chat.removeAttribute('aria-busy');
+}
 const typing='本机中文识别不可用，可打字或用键盘听写。';
 const samples=['银行还有多少钱','本月卖了几套','房款逾期多少','月底资金够吗','欧元融资还差多少','福林融资还差多少','总包付了多少','本月收支'];
 let data=null, context={}, request=null, voiceTurn=0, capture=null, timer=0, utter=null, playing=null;
 const el=(tag,cls,label='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=label;return e};
-function hint(value=readyHint,live=false){
+function hint(value,live=false){
+ if(value===undefined)value=smart.hidden?readyHint:optIn()?'智能已开 · 仅向 OpenAI 发送预设关键词':'本机查询 · 开启后仅向 OpenAI 发送预设关键词';
  notice.textContent=value;notice.toggleAttribute('data-live',live);
 }
 function stopReading(){
@@ -45,13 +54,41 @@ function speak(button,words){
   service.speak(msg);
  }catch{stopReading();hint('当前设备无法本机朗读，请查看文字回答。')}
 }
-function ask(raw,spoken=false){
+async function ask(raw,spoken=false,shortcut=false){
  const question=raw.trim().slice(0,160);
- if(!question||!data||!panel.open)return;
+ if(!question||!data||!panel.open||inference)return;
  stopVoice();
- let answer;
+ let answer,mode='';
  try{answer=reply(data,question,context)}
  catch{answer={title:'无法核对这个问题',body:'请查看报表明细或换个问法。',context:{}}}
+ const terms=optIn()&&!shortcut?intentTerms(data.smart,question,answer,context):[];
+ if(terms.length){
+  const form=document.querySelector('form[target="review"]');
+  const version=data.sha,task=new AbortController();
+  inference=task;field.readOnly=true;mic.disabled=send.disabled=true;
+  chat.setAttribute('aria-busy','true');hint('正在识别查询内容…',true);
+  const timeout=setTimeout(()=>task.abort(),11000);
+  mode='本机查询 · ';
+  try{
+   const body=new URLSearchParams({action:'interpret',version,ticket:form.elements.ticket.value,terms:JSON.stringify(terms)});
+   const r=await fetch('./',{method:'POST',body,signal:task.signal,cache:'no-store',redirect:'error'});
+   if(task!==inference)return;
+   if(r.status===401||r.status===403){clearReport();location.replace('./');return}
+   if(r.status===409){reset();check(true);return}
+   if(r.ok){
+    const intent=await r.json();
+    if(task!==inference)return;
+    const interpreted=answerIntent(data,question,answer,intent);
+    if(interpreted){answer=interpreted;mode='智能理解 · '}
+   }
+  }catch{ /* Keep the original local result. */ }
+  finally{clearTimeout(timeout)}
+  if(task!==inference)return;
+  cancelIntent();
+  if(!panel.open||document.hidden||data?.sha!==version||form.elements.version.value!==version)return;
+  hint(mode==='本机查询 · '?'智能理解未返回可用结果，已切回本机查询。':undefined);
+  if(mode==='本机查询 · ')smart.setAttribute('aria-pressed','false');
+ }
  context=answer.context;
  field.value='';intro.hidden=true;more.hidden=false;
  const pair=el('div','fa-pair'), bubble=el('div','fa-a'),meta=el('div','fa-meta');
@@ -60,7 +97,7 @@ function ask(raw,spoken=false){
  read.type='button';read.setAttribute('aria-pressed','false');
  const words=answer.title+'。'+answer.body;
  read.onclick=()=>speak(read,words);
- meta.append(el('small','',answer.source?answer.source+' · '+data.day:'财务助手 · 只读'),read);
+ meta.append(el('small','',mode+(answer.source?answer.source+' · '+data.day:'财务助手 · 只读')),read);
  pair.append(el('div','fa-q',question),bubble,meta);
  chat.append(pair);
  while(chat.childElementCount>15)chat.firstElementChild.remove();
@@ -112,11 +149,13 @@ function available(enabled){
  for(const control of [field,mic,send,clear])control.disabled=!enabled;
 }
 function clearChat(){
+ cancelIntent();
  stopVoice();field.value='';context={};chat.replaceChildren();more.hidden=true;
  intro.hidden=!data;historyBox.scrollTop=0;
 }
 function forget(){
  request?.abort();request=null;data=null;
+ smart.hidden=true;smart.setAttribute('aria-pressed','false');
  clearChat();available(false);fail.textContent='';retry.hidden=true;date.textContent='股东报表 · 只读';
 }
 function reset(){
@@ -142,6 +181,7 @@ async function loadAnswers(){
   if(task!==request||!panel.open||form.elements.version.value!==version)return;
   if(next?.schema!==1||next.sha!==version||!next.day||!next.period||!next.fund)throw Error();
   data=next;fail.textContent='';date.textContent='截至 '+data.day+' · 只读';
+  smart.hidden=!Array.isArray(data.smart)||!data.smart.length;
   available(true);clearChat();
   try{window.speechSynthesis?.getVoices()}catch{}
  }catch{if(request===task)failed('当前报表的问答数据未就绪，请重试或直接查看报表。')}
@@ -149,7 +189,7 @@ async function loadAnswers(){
 }
 for(const label of samples){
  const button=el('button','',label);button.type='button';
- button.onclick=()=>ask(label);topics.append(button);
+ button.onclick=()=>ask(label,false,true);topics.append(button);
 }
 function fitKeyboard(){
  const view=window.visualViewport;
@@ -173,11 +213,14 @@ panel.addEventListener('click',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)reset();
 });
 retry.onclick=loadAnswers;clear.onclick=clearChat;
+smart.onclick=()=>{
+ cancelIntent();smart.setAttribute('aria-pressed',String(!optIn()));stopVoice();
+};
 more.onclick=()=>{intro.hidden=false;more.hidden=true;historyBox.scrollTop=0;topics.firstElementChild.focus({preventScroll:true})};
 formBar.onsubmit=e=>{e.preventDefault();ask(field.value)};
 field.addEventListener('input',()=>{if(capture||playing||mic.getAttribute('aria-pressed')==='true')stopVoice()});
 mic.onclick=listen;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&panel.open)stopVoice()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&panel.open){cancelIntent();stopVoice()}});
 window.addEventListener('blur',()=>{if(panel.open&&capture)stopVoice()});
 window.financeHelper={reset};
 

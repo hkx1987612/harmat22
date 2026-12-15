@@ -1,4 +1,6 @@
 # Sensitive login/session files
+/.env.local
+/.local-key-setup-*/
 wp-cookies*.txt
 *cookies*.txt
 *-headers.txt

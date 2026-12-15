@@ -78,7 +78,7 @@ if($method==='POST'){
             echo wp_json_encode($v);
             exit;
         }
-        if ($button==='assistant') {
+        if ($button==='assistant' || $button==='interpret') {
             header('Content-Type: application/json; charset=utf-8');
             if (!$v || $v['sha']!==($_POST['version']??'')) {
                 http_response_code(409);exit('null');
@@ -90,6 +90,9 @@ if($method==='POST'){
                 || !hash_equals($v['sha'],(string)@hash_file('sha256',$dir.'/'.$v['sha'].'.html.gz'))) {
                 http_response_code(503);exit('null');
             }
+            require_once __DIR__.'/interpret.php';
+            if ($button==='interpret') respondIntent($dir);
+            if (smartEnabled()) $data['smart']=TERMS;
             echo wp_json_encode($data);
             exit;
         }
