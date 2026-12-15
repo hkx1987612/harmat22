@@ -2,6 +2,24 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-15 - Sales web mailbox: attach files to compose and reply
+
+- Released the manager-only paperclip, multiple selection, drop, thumbnails,
+  size checks and removal in both ZH and HU. Up to 5 files, 8 MiB each and
+  12 MiB combined. PDF, JPEG/PNG/WebP/GIF, DOCX, XLSX and PPTX only.
+- Validate the entire batch before consuming a send token. PHPMailer uses
+  PHP's temporary uploads directly; the Sent copy uses the same MIME message.
+  No public media, forwarding, Julia, translation, CRM controller or app changes.
+- Local fixture: real multipart requests, MIME preSend, reply threading,
+  failures and retry, ZH/HU Chrome widths 320/390/720/820/1440 with portal CSS.
+  Run 2026-12-15-test-mailbox-send.cjs with Playwright, JSZip, PHP fileinfo
+  and MAIL_TEST_WP pointing to an isolated WordPress tree. Optional
+  MAIL_TEST_CSS points to a copy of the portal stylesheet.
+- Live checks: protected hashes, roles, Julia POST denial, both form renderers
+  and a synthetic MIME preSend. Browser reached login; no real delivery test.
+  Rollback: python server-config/maintenance/2026-12-15-deploy-mailbox-send.py
+  --rollback /home/harmath2/codex-backups/mailbox-send-20261215-125143Z-0c2436fe
+
 ## 2026-12-13 - Open apartment comparison directly on property pages
 
 - Finder 1.3.1 reuses the already loaded public availability data for the

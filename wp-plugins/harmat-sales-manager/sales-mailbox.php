@@ -5,6 +5,7 @@ namespace Harmat\SalesMailbox;
 
 defined('ABSPATH') || exit;
 require_once __DIR__.'/sales-mailbox-transport.php';
+require_once __DIR__.'/mailbox-uploads.php';
 require_once __DIR__.'/mailbox-translation.php';
 require_once __DIR__.'/mailbox-web.php';
 
@@ -22,7 +23,7 @@ final class Gateway {
         return [200, ['rows'=>$this->transport->headers($folder), 'message'=>$uid ? $this->transport->read($folder, $uid) : null]];
     }
 
-    public function send(string $method, array $input): string {
+    public function send(string $method, array $input, array $files = []): string {
         if (!(($this->isManager)()) || $method !== 'POST') return 'denied';
         $token = $input['mail_token'] ?? '';
         $nonce = $input['mail_nonce'] ?? '';
@@ -36,6 +37,12 @@ final class Gateway {
             || preg_match('/[\x00-\x1F\x7F]/', $subject)
             || !is_string($body) || trim($body) === '' || strlen($body) > 20000 || str_contains($body, "\0")) return 'invalid';
         try {
+            $attachments = MailboxUploads::collect($files, $input['mail_file_count'] ?? null);
+            if (is_string($attachments)) return $attachments;
+        } catch (\Throwable $e) {
+            return 'upload_error';
+        }
+        try {
             $references = '';
             $uid = filter_var($input['mail_reply'] ?? '0', FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
             if ($uid === false) return 'invalid';
@@ -45,7 +52,7 @@ final class Gateway {
                 $references = $original['message_id'] ?? '';
             }
             if (!(($this->reserveSend)($token))) return 'repeated';
-            return $this->transport->send($to, $subject, $body, $references) ? 'sent' : 'sent_no_archive';
+            return $this->transport->send($to, $subject, $body, $references, $attachments) ? 'sent' : 'sent_no_archive';
         } catch (\Throwable $e) {
             return 'unconfirmed';
         }
@@ -105,8 +112,12 @@ final class Portal {
         }
         if ($method === 'POST') {
             $transport = EncryptedMailbox::configured();
-            $status = $transport ? self::managerGateway($transport)->send($method, wp_unslash($_POST)) : 'unconfigured';
-            wp_safe_redirect(self::url(['folder'=>str_starts_with($status, 'sent') ? 'sent' : 'inbox', 'mail_result'=>$status]), 303);
+            $status = $transport ? self::managerGateway($transport)->send($method, wp_unslash($_POST), $_FILES) : 'unconfigured';
+            $url = self::url(['folder'=>str_starts_with($status, 'sent') ? 'sent' : 'inbox', 'mail_result'=>$status]);
+            if (($_POST['mail_response'] ?? '') === 'json') {
+                wp_send_json(['status'=>$status, 'url'=>$url]);
+            }
+            wp_safe_redirect($url, 303);
             return false;
         }
         if ($method !== 'GET' && $method !== 'HEAD') { status_header(405); return false; }
@@ -150,7 +161,7 @@ final class Portal {
         $folder = ($_GET['folder'] ?? '') === 'sent' ? 'sent' : 'inbox';
         $uid = max(0, (int)filter_var($_GET['mail_uid'] ?? 0, FILTER_VALIDATE_INT));
         $status = is_string($_GET['mail_result'] ?? null) ? $_GET['mail_result'] : '';
-        $messages = [
+        $messages = self::UPLOAD_ERRORS + [
             'sent'=>['已发送并存档。','Az üzenet elküldve és archiválva.'],
             'sent_no_archive'=>['邮件已发送，但未存入已发送文件夹。请勿重发。','Az üzenet elküldve, de mentése nem sikerült. Ne küldje újra.'],
             'unconfirmed'=>['无法确认是否已发送。请先核对邮箱，不要直接重发。','A küldés nem igazolható. Újraküldés előtt ellenőrizze a postafiókot.'],
@@ -198,17 +209,24 @@ final class Portal {
         MailboxWeb::close();
     }
 
+    private const UPLOAD_ERRORS = [
+        'upload_error'=>['附件未完整上传，邮件未发送。请重新选择文件。','A feltöltés nem sikerült, a levél nem ment el. Válassza ki újra a fájlokat.'],
+        'upload_limit'=>['附件数量或大小超限，邮件未发送。','Túl sok vagy túl nagy a melléklet. A levél nem ment el.'],
+        'upload_type'=>['附件格式或文件名不符合要求，邮件未发送。','Nem megfelelő fájltípus vagy fájlnév. A levél nem ment el.'],
+    ];
+
     private static function form(callable $tr, array $reply = []): void {
         $token = bin2hex(random_bytes(16));
         $from = $tr('发件人','Feladó');
         $subject = $reply ? 'Re: '.preg_replace('/^Re:\s*/i', '', $reply['subject']) : '';
-        echo '<form class="hmb-compose" method="post" action="'.esc_url(self::url()).'" style="display:grid;max-width:640px;gap:8px;margin:12px 0">';
+        echo '<form class="hmb-compose" method="post" enctype="multipart/form-data" action="'.esc_url(self::url()).'">';
         echo '<p>'.$from.'：'.esc_html(EncryptedMailbox::ADDRESS).'</p>';
         echo '<input type="hidden" name="mail_token" value="'.esc_attr($token).'"><input type="hidden" name="mail_nonce" value="'.esc_attr(wp_create_nonce('harmat-mail-send:'.$token)).'">';
         echo '<input type="hidden" name="mail_reply" value="'.esc_attr((string)($reply['uid'] ?? 0)).'">';
         echo '<label>'.$tr('收件人','Címzett').'<input style="display:block;width:100%" type="email" name="mail_to" required maxlength="254" value="'.esc_attr($reply['reply_to'] ?? '').'"'.($reply ? ' readonly' : '').'></label>';
         echo '<label>'.$tr('主题','Tárgy').'<input style="display:block;width:100%" required maxlength="160" name="mail_subject" value="'.esc_attr($subject).'"></label>';
         echo '<label>'.$tr('正文','Üzenet').'<textarea style="display:block;width:100%" name="mail_body" rows="8" maxlength="5000" required></textarea></label>';
-        echo '<button type="submit" style="justify-self:start">'.$tr('发送邮件','Küldés').'</button></form>';
+        MailboxWeb::uploadControls($tr, self::UPLOAD_ERRORS);
+        echo '</form><script>'; readfile(__DIR__.'/mailbox-uploads.js'); echo '</script>';
     }
 }

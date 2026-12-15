@@ -9,7 +9,7 @@ require_once __DIR__.'/mailbox-attachments.php';
 interface Transport {
     public function headers(string $folder): array;
     public function read(string $folder, int $uid): ?array;
-    public function send(string $to, string $subject, string $body, string $references): bool;
+    public function send(string $to, string $subject, string $body, string $references, array $attachments = []): bool;
 }
 
 final class EncryptedMailbox implements Transport {
@@ -212,15 +212,34 @@ final class EncryptedMailbox implements Transport {
         });
     }
 
-    public function send(string $to, string $subject, string $body, string $references): bool {
+    private static function message(string $to, string $subject, string $body, string $references, array $attachments): \PHPMailer\PHPMailer\PHPMailer {
         require_once ABSPATH.WPINC.'/PHPMailer/Exception.php';
         require_once ABSPATH.WPINC.'/PHPMailer/PHPMailer.php';
         require_once ABSPATH.WPINC.'/PHPMailer/SMTP.php';
 
-        return $this->withConnection(function ($link) use ($to, $subject, $body, $references): bool {
+        $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+        $mail->isSMTP();
+        $mail->CharSet = 'UTF-8';
+        $mail->setFrom(self::ADDRESS, 'Harmat Lakópark', false);
+        $mail->addAddress($to);
+        $mail->Subject = $subject;
+        $mail->Body = $body;
+        foreach ($attachments as $file) {
+            if (!$mail->addAttachment($file['path'], $file['name'], $mail::ENCODING_BASE64, $file['type'])) {
+                throw new \RuntimeException('attachment unavailable');
+            }
+        }
+        if ($references !== '') {
+            $mail->addCustomHeader('In-Reply-To', $references);
+            $mail->addCustomHeader('References', $references);
+        }
+        return $mail;
+    }
+
+    public function send(string $to, string $subject, string $body, string $references, array $attachments = []): bool {
+        return $this->withConnection(function ($link) use ($to, $subject, $body, $references, $attachments): bool {
             $sentFolder = $this->name($link, 'sent');
-            $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-            $mail->isSMTP();
+            $mail = self::message($to, $subject, $body, $references, $attachments);
             $mail->Host = self::HOST;
             $mail->Port = 465;
             $mail->SMTPSecure = $mail::ENCRYPTION_SMTPS;
@@ -228,15 +247,6 @@ final class EncryptedMailbox implements Transport {
             $mail->Username = self::ADDRESS;
             $mail->Password = $this->password;
             $mail->Timeout = 12;
-            $mail->CharSet = 'UTF-8';
-            $mail->setFrom(self::ADDRESS, 'Harmat Lakópark', false);
-            $mail->addAddress($to);
-            $mail->Subject = $subject;
-            $mail->Body = $body;
-            if ($references !== '') {
-                $mail->addCustomHeader('In-Reply-To', $references);
-                $mail->addCustomHeader('References', $references);
-            }
             if (!$mail->send()) throw new \RuntimeException('delivery unconfirmed');
             // SMTP accepted delivery. A failed Sent append must never cause a resend.
             try { return @imap_append($link, $sentFolder, $mail->getSentMIMEMessage(), '\\Seen'); }

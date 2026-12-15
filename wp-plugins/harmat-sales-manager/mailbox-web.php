@@ -87,9 +87,29 @@ final class MailboxWeb {
             'inbox' => '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
             'sent' => '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
             'close' => '<path d="m18 6-12 12M6 6l12 12"/>',
+            'paperclip' => '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
             default => '',
         };
         return '<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'.$shape.'</svg>';
+    }
+
+    public static function uploadControls(callable $tr, array $errors): void {
+        $attach = $tr('添加附件','Fájl csatolása');
+        $limit = sprintf($tr('最多 %d 个，单个 %d MB，合计 %d MB','Legfeljebb %d fájl, fájlonként %d MB, összesen %d MB'),
+            MailboxUploads::MAX_FILES, MailboxAttachments::MAX_BYTES >> 20, MailboxUploads::MAX_TOTAL >> 20);
+        echo '<div class="hmb-uploads" data-max="'.MailboxUploads::MAX_FILES.'" data-bytes="'.MailboxAttachments::MAX_BYTES.'"'
+            .' data-total="'.MailboxUploads::MAX_TOTAL.'" data-remove="'.$tr('移除附件','Melléklet eltávolítása').'"'
+            .' data-sending="'.$tr('正在发送…','Küldés…').'"'
+            .' data-unknown="'.$tr('无法确认是否已发送。请先核对已发送邮件，不要重发。','A küldés nem igazolható. Ellenőrizze az elküldött leveleket, ne küldje újra.').'"';
+        foreach ($errors as $code=>$labels) echo ' data-'.$code.'="'.$tr(...$labels).'"';
+        echo '><ul class="hmb-files" hidden></ul><div class="hmb-compose-actions">'
+            .'<button type="submit">'.self::icon('sent').$tr('发送邮件','Küldés').'</button>'
+            .'<label class="hmb-attach">'.self::icon('paperclip').$attach
+            .'<input type="file" name="mail_files[]" aria-label="'.$attach.'" multiple accept="'.MailboxUploads::accept().'"></label>'
+            .'<span role="status" data-file-size></span></div>'
+            .'<small>PDF · JPG · PNG · GIF · WebP · DOCX · XLSX · PPTX<br>'.$limit.'</small>'
+            .'<div role="alert" hidden></div>'
+            .'<template><button type="button" class="hmb-icon">'.self::icon('close').'</button></template></div>';
     }
 
     public static function open(string $account, string $folder, string $address, callable $tr): void {
