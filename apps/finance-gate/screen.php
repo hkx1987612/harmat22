@@ -1,6 +1,7 @@
 <?php
 namespace Harmat\Finance;
 defined('ABSPATH') || exit;
+header('Permissions-Policy: microphone=(self), camera=()');
 ?>
 <!doctype html>
 <html lang="zh-CN">
@@ -68,7 +69,11 @@ iframe{width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-rig
 <?php } ?>
 <header>
 <div class="row"><?php brand() ?><div class="when"><b>财务管理 · 只读</b><span id="stamp">正在读取报表…</span></div></div>
-<nav><button id="refresh" type="button"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4"/></svg>刷新报表</button><form method="post" action="./"><input type="hidden" name="action" value="signout"><input type="hidden" name="ticket" value="<?= esc_attr($ticket) ?>"><button id="exit" type="submit">退出</button></form></nav>
+<nav><button aria-label="刷新报表" title="刷新报表" id="refresh" type="button"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4"/></svg><span>刷新报表</span></button><form method="post" action="./"><input type="hidden" name="action" value="signout"><input type="hidden" name="ticket" value="<?= esc_attr($ticket) ?>"><button id="exit" type="submit">退出</button></form>
+<button type="button" id="ask" aria-haspopup="dialog" aria-controls="assistant" aria-label="财务助手">
+ <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19 3 22V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8Z"/><path d="M8 10v2m4-5v8m4-6v4"/></svg>
+ <span>财务助手</span>
+</button></nav>
 </header>
 <div id="info" hidden><span id="message" role="status"></span><button type="button" id="apply" hidden>切换新版</button><button type="button" id="later" hidden>稍后</button></div>
 <form method="post" target="review" action="?view=1&amp;tab=dashboard" hidden>
@@ -76,6 +81,7 @@ iframe{width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-rig
 </form>
 <iframe hidden name="review" title="雨露花园财务管理" sandbox="allow-scripts allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>
 <noscript>请启用 JavaScript 后查看。</noscript>
+<?php require __DIR__.'/assistant.php' ?>
 <script nonce="<?= $nonce ?>">
 'use strict';
 const form=document.querySelector('form[target="review"]'), frame=document.querySelector('iframe'), statusLine=document.getElementById('info');
@@ -93,10 +99,12 @@ function note(message,version=''){
  offer=version;
 }
 function clearReport(){
+ window.financeHelper?.reset();
  closed=true;note('');postponed='';
  frame.hidden=true;frame.src='about:blank';form.elements.version.value='';stamp.textContent='已锁定';
 }
 function load(v,moment,reason){
+ window.financeHelper?.reset();
  form.elements.version.value=v.sha;
  frame.hidden=false;
  form.submit();
@@ -116,6 +124,7 @@ async function check(manual=false,expected=''){
   const v=await r.json();
   if(closed)return;
   if(!v){
+   window.financeHelper?.reset();
    frame.hidden=true;frame.src='about:blank';form.elements.version.value='';
    stamp.textContent='尚无可用版本';note('请在财务电脑上运行「同步伙伴云到网站」。');return;
   }

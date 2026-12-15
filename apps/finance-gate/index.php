@@ -78,6 +78,21 @@ if($method==='POST'){
             echo wp_json_encode($v);
             exit;
         }
+        if ($button==='assistant') {
+            header('Content-Type: application/json; charset=utf-8');
+            if (!$v || $v['sha']!==($_POST['version']??'')) {
+                http_response_code(409);exit('null');
+            }
+            $summary=@file_get_contents($dir.'/'.$v['sha'].'.assistant.json',false,null,0,65536);
+            $data=$summary && strlen($summary)<65536 ? json_decode($summary,true,16) : null;
+            if (($data['schema']??null)!==1 || ($data['sha']??null)!==$v['sha']
+                || ($data['time']??null)!==$v['time'] || !preg_match('/^\d{4}-\d\d-\d\d$/D',$data['day']??'')
+                || !hash_equals($v['sha'],(string)@hash_file('sha256',$dir.'/'.$v['sha'].'.html.gz'))) {
+                http_response_code(503);exit('null');
+            }
+            echo wp_json_encode($data);
+            exit;
+        }
         if (!$inner || !$v || $v['sha']!==($_POST['version']??'')) {
             http_response_code(409);
             exit('报表版本已变更，请刷新。');

@@ -1,0 +1,183 @@
+const by=id=>document.getElementById(id);
+const panel=by('assistant'), launch=by('ask'), chat=by('fa-chat'), historyBox=by('fa-scroll');
+const field=by('fa-input'),formBar=by('fa-compose'),mic=by('fa-talk'),send=by('fa-go');
+const notice=by('fa-status'),topics=by('fa-topics'),intro=by('fa-intro'),more=by('fa-more');
+const fail=by('fa-error'),retry=by('fa-retry'),date=by('fa-date'),clear=by('fa-clear');
+const readyHint='只读查询 · 问题不上传，关闭后清空';
+const typing='本机中文识别不可用，可打字或用键盘听写。';
+const samples=['银行还有多少钱','本月卖了几套','房款逾期多少','月底资金够吗','欧元融资还差多少','福林融资还差多少','总包付了多少','本月收支'];
+let data=null, context={}, request=null, voiceTurn=0, capture=null, timer=0, utter=null, playing=null;
+const el=(tag,cls,label='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=label;return e};
+function hint(value=readyHint,live=false){
+ notice.textContent=value;notice.toggleAttribute('data-live',live);
+}
+function stopReading(){
+ const old=playing;
+ if(!old)return;
+ playing=null;utter=null;
+ old.setAttribute('aria-pressed','false');old.textContent='朗读';
+ try{window.speechSynthesis.cancel()}catch{}
+}
+function stopVoice(){
+ voiceTurn++;clearTimeout(timer);
+ const rec=capture;capture=null;
+ if(rec)try{rec.abort()}catch{}
+ mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','语音提问');
+ stopReading();hint();
+}
+function speak(button,words){
+ const toggle=button===playing;
+ stopVoice();
+ if(toggle||!data||!panel.open||document.hidden)return;
+ try{
+  const service=window.speechSynthesis;
+  const voices=service?.getVoices()?.filter(v=>v.localService===true&&/^zh([_-]|$)/i.test(v.lang))||[];
+  const v=voices.find(v=>/^zh[-_]CN/i.test(v.lang))||voices[0];
+  if(!v){hint('未找到本机中文朗读语音，请查看文字回答。');return}
+  const text=words.replaceAll(',','').replace(/(\d{4})-(\d\d)-(\d\d)/g,'$1年$2月$3日');
+  const msg=new SpeechSynthesisUtterance(text);
+  msg.voice=v;msg.lang=v.lang;msg.rate=0.96;
+  utter=msg;playing=button;
+  button.textContent='停止';button.setAttribute('aria-pressed','true');
+  msg.onend=()=>{if(utter===msg){stopReading();hint()}};
+  msg.onerror=()=>{if(utter===msg){stopReading();hint('朗读未启动，请点「朗读」重试。')}};
+  hint('正在本机朗读，点「停止」可中断。',true);
+  service.speak(msg);
+ }catch{stopReading();hint('当前设备无法本机朗读，请查看文字回答。')}
+}
+function ask(raw,spoken=false){
+ const question=raw.trim().slice(0,160);
+ if(!question||!data||!panel.open)return;
+ stopVoice();
+ let answer;
+ try{answer=reply(data,question,context)}
+ catch{answer={title:'无法核对这个问题',body:'请查看报表明细或换个问法。',context:{}}}
+ context=answer.context;
+ field.value='';intro.hidden=true;more.hidden=false;
+ const pair=el('div','fa-pair'), bubble=el('div','fa-a'),meta=el('div','fa-meta');
+ bubble.append(el('b','',answer.title),document.createTextNode(answer.body));
+ const read=el('button','fa-plain','朗读');
+ read.type='button';read.setAttribute('aria-pressed','false');
+ const words=answer.title+'。'+answer.body;
+ read.onclick=()=>speak(read,words);
+ meta.append(el('small','',answer.source?answer.source+' · '+data.day:'财务助手 · 只读'),read);
+ pair.append(el('div','fa-q',question),bubble,meta);
+ chat.append(pair);
+ while(chat.childElementCount>15)chat.firstElementChild.remove();
+ if('ontouchstart' in window)field.blur();
+ historyBox.scrollTop=historyBox.scrollHeight;
+ if(spoken)speak(read,words);
+}
+async function listen(){
+ const busy=mic.getAttribute('aria-pressed')==='true';
+ stopVoice();
+ if(busy||!data||!panel.open)return;
+ const turn=voiceTurn;
+ const active=()=>turn===voiceTurn&&panel.open&&!!data&&!document.hidden;
+ const unavailable=(s=typing)=>{
+  if(!active())return;
+  stopVoice();hint(s);field.focus({preventScroll:true});
+ };
+ try{
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!window.isSecureContext||!Speech||typeof Speech.available!=='function'||!('processLocally' in Speech.prototype)){
+   unavailable();return;
+  }
+  mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','取消语音提问');
+  hint('正在检查本机中文识别…',true);
+  timer=setTimeout(()=>unavailable('本机识别超时，请重试或打字。'),6000);
+  const supported=await Speech.available({langs:['zh-CN'],processLocally:true});
+  if(!active())return;
+  if(supported!=='available'){unavailable();return}
+  const rec=new Speech();
+  rec.lang='zh-CN';rec.continuous=false;rec.interimResults=false;
+  rec.processLocally=true;
+  if(rec.processLocally!==true){unavailable();return}
+  capture=rec;
+  clearTimeout(timer);
+  timer=setTimeout(()=>unavailable('已停止收音，请重新提问。'),18000);
+  rec.onstart=()=>{if(active())hint('正在听，请说一个问题。说完会自动朗读回答。',true)};
+  rec.onerror=e=>unavailable(e.error==='not-allowed'?'未获麦克风权限，可打字或用键盘听写。':'这次没有听清，请重试或打字。');
+  rec.onresult=e=>{
+   if(!active())return;
+   const result=e.results[e.resultIndex||0];
+   if(result?.isFinal&&result[0]?.transcript?.trim())ask(result[0].transcript,true);
+  };
+  rec.onend=()=>unavailable('没有听到问题，请重新提问。');
+  hint('请允许麦克风，语音提问后会朗读回答。',true);
+  rec.start();
+ }catch{unavailable()}
+}
+function available(enabled){
+ for(const control of [field,mic,send,clear])control.disabled=!enabled;
+}
+function clearChat(){
+ stopVoice();field.value='';context={};chat.replaceChildren();more.hidden=true;
+ intro.hidden=!data;historyBox.scrollTop=0;
+}
+function forget(){
+ request?.abort();request=null;data=null;
+ clearChat();available(false);fail.textContent='';retry.hidden=true;date.textContent='股东报表 · 只读';
+}
+function reset(){
+ forget();if(panel.open)panel.close();
+}
+async function loadAnswers(){
+ forget();
+ const form=document.querySelector('form[target="review"]');
+ const version=form.elements.version.value;
+ const task=new AbortController();request=task;
+ const timeout=setTimeout(()=>task.abort(),12500);
+ const failed=msg=>{fail.textContent=msg;retry.hidden=false};
+ fail.textContent='正在核对报表版本…';
+ try{
+  if(!version){failed('报表尚未加载，请稍后重试。');return}
+  const body=new URLSearchParams({action:'assistant',version,ticket:form.elements.ticket.value});
+  const r=await fetch('./',{method:'POST',body,signal:task.signal,cache:'no-store',redirect:'error'});
+  if(task!==request||!panel.open)return;
+  if(r.status===401||r.status===403){clearReport();location.replace('./');return}
+  if(r.status===409){failed('报表已更新，请先关闭助手并切换到新版报表。');check(true);return}
+  if(!r.ok)throw Error();
+  const next=await r.json();
+  if(task!==request||!panel.open||form.elements.version.value!==version)return;
+  if(next?.schema!==1||next.sha!==version||!next.day||!next.period||!next.fund)throw Error();
+  data=next;fail.textContent='';date.textContent='截至 '+data.day+' · 只读';
+  available(true);clearChat();
+  try{window.speechSynthesis?.getVoices()}catch{}
+ }catch{if(request===task)failed('当前报表的问答数据未就绪，请重试或直接查看报表。')}
+ finally{clearTimeout(timeout);if(task===request)request=null}
+}
+for(const label of samples){
+ const button=el('button','',label);button.type='button';
+ button.onclick=()=>ask(label);topics.append(button);
+}
+function fitKeyboard(){
+ const view=window.visualViewport;
+ if(!panel.open||!view)return;
+ const raised=view.scale===1&&innerHeight-view.height>115;
+ panel.toggleAttribute('data-keyboard',raised);
+ if(raised){
+  panel.style.setProperty('--keyboard-top',view.offsetTop+'px');
+  panel.style.setProperty('--keyboard-height',view.height+'px');
+ }
+}
+window.visualViewport?.addEventListener('resize',fitKeyboard);
+window.visualViewport?.addEventListener('scroll',fitKeyboard);
+launch.onclick=()=>{if(!panel.open){panel.showModal();fitKeyboard();loadAnswers()}};
+by('fa-close').onclick=reset;
+panel.addEventListener('cancel',e=>{e.preventDefault();reset()});
+panel.addEventListener('close',()=>{if(!panel.open)forget()});
+panel.addEventListener('click',e=>{
+ if(e.target!==panel)return;
+ const r=panel.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)reset();
+});
+retry.onclick=loadAnswers;clear.onclick=clearChat;
+more.onclick=()=>{intro.hidden=false;more.hidden=true;historyBox.scrollTop=0;topics.firstElementChild.focus({preventScroll:true})};
+formBar.onsubmit=e=>{e.preventDefault();ask(field.value)};
+field.addEventListener('input',()=>{if(capture||playing||mic.getAttribute('aria-pressed')==='true')stopVoice()});
+mic.onclick=listen;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&panel.open)stopVoice()});
+window.addEventListener('blur',()=>{if(panel.open&&capture)stopVoice()});
+window.financeHelper={reset};
+

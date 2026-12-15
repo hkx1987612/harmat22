@@ -11,6 +11,15 @@ $meta=json_decode((string)fgets(STDIN,240),true);
 if(!is_array($meta)||!preg_match('/^[a-f0-9]{64}$/D',$meta['sha']??'')
     ||!preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/D',$meta['time']??'')
     ||strtotime($meta['time'])>time()+300)exit(4);
+$summary=null;
+if(isset($meta['summary'])){
+    $summary=rtrim((string)fgets(STDIN,65538),"\n");
+    if(strlen($summary)>65535||!is_string($meta['summary'])||
+        !hash_equals($meta['summary'],hash('sha256',$summary)))exit(10);
+    $data=json_decode($summary,true,16);
+    if(($data['schema']??null)!==1||($data['sha']??null)!==$meta['sha']||
+        ($data['time']??null)!==$meta['time'])exit(11);
+}
 $raw=stream_get_contents(STDIN,8000001);
 if(!$raw || strlen($raw)>8000000 || !hash_equals($meta['sha'],hash('sha256',$raw)))exit(5);
 $page=@gzdecode($raw,24000000);
@@ -28,6 +37,11 @@ function saveVersion(string $path,string $s):void {
 $file=$dir.'/'.$meta['sha'].'.html.gz';
 saveVersion($file,$raw);
 if(!hash_equals(hash_file('sha256',$file),$meta['sha']))exit(9);
+if($summary!==null){
+    $path=$dir.'/'.$meta['sha'].'.assistant.json';
+    saveVersion($path,$summary);
+    if(!hash_equals($meta['summary'],hash_file('sha256',$path)))exit(12);
+}
 if($old!==null&&$meta['sha']!==$v['sha'])saveVersion($dir.'/previous.json',$old);
 saveVersion($target,json_encode(['sha'=>$meta['sha'],'time'=>$meta['time']], JSON_THROW_ON_ERROR));
 echo "OK ".$meta['sha']."\n";
