@@ -8,7 +8,7 @@ defined('ABSPATH') || exit;
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#123f37">
+<meta name="theme-color" content="#113957">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>财务管理登录 · 雨露花园</title>
 <style>
@@ -74,6 +74,52 @@ button:focus-visible{outline:3px solid #be9048;outline-offset:3px}
  .field input{height:48px}
  label{margin:14px 0 6px}.submit{min-height:50px;margin-top:22px}.internal{margin-top:14px}
 }
+.cover .brand{text-shadow:0 2px 12px #0f263c70}
+.brand svg{filter:drop-shadow(0 1px 5px #0e254b40)}
+.field{border-color:#cddadf;box-shadow:0 2px 4px #0e335005}
+.field input::placeholder{color:#5d7180}
+.field input{width:0}
+.field:focus-within{border-color:#12756b;box-shadow:0 0 0 4px #137e701b}
+button{touch-action:manipulation}
+.internal{color:#476360}
+.msg:not([hidden]){padding:10px 12px;background:#fff2e9;border-radius:10px;line-height:1.55;border-left:3px solid #c75c36}
+.panel:before{opacity:.83}
+@media(max-width:820px){
+ .cover{padding-top:calc(22px + env(safe-area-inset-top,0px));padding-inline:max(24px,env(safe-area-inset-left,0px),calc((100vw - 396px)/2))}
+ .cover:after{background:linear-gradient(150deg,#082d49ba,transparent 58%),linear-gradient(0deg,#0834436e,transparent 32%)}
+ .panel{border-radius:24px 24px 0 0;padding-inline:max(22px,6.6vw,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));box-shadow:0 -8px 32px #0d395622}
+ .field input{font-size:16px}
+}
+@media(max-width:820px) and (min-height:730px){
+ .cover{height:clamp(196px,31svh,332px)}
+ .eyebrow{display:flex;font-size:13px;margin:2px 0 11px;gap:8px;letter-spacing:.15em}
+ .panel{padding-top:clamp(29px,4.6svh,58px)}
+ h1{font-size:clamp(29px,6.9vw,34px);margin-bottom:26px}
+}
+@media(min-width:650px) and (max-height:520px) and (orientation:landscape){
+ main{display:grid;grid-template-columns:42fr 58fr}
+ .cover{height:auto;min-height:100svh;padding:calc(21px + env(safe-area-inset-top,0px)) 18px 26px max(22px,env(safe-area-inset-left,0px))}
+ .cover img{object-position:center}
+ .brand{font-size:17px}
+ .brand svg{width:32px;height:32px}
+ .place,.eyebrow,.internal{display:none}
+ .panel{margin:0;padding:16px max(28px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px));border-radius:0;display:grid;place-items:center}
+ h1{font-size:24px;margin:0 0 12px}
+ .field input{height:44px}
+ label{font-size:14px;margin:9px 0 5px}
+ .submit{margin-top:16px;min-height:46px}
+ #toggle{height:44px}
+}
+@media(max-width:600px) and (max-height:540px){
+ .cover{height:82px;padding-top:12px}
+ .brand{font-size:16px}
+ .brand svg{height:29px;width:29px}
+ .panel{padding-top:18px}
+ h1{margin-bottom:12px;font-size:24px}
+}
+@media(max-width:820px) and (max-height:730px){
+ input{scroll-margin-block:14px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -96,12 +142,12 @@ button:focus-visible{outline:3px solid #be9048;outline-offset:3px}
 <label for="user">账号</label>
 <div class="field">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 21v-1a7.5 6 0 0 1 15 0v1"/></svg>
-<input type="text" name="log" id="user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="100" placeholder="请输入账号" required value="<?= esc_attr($name) ?>">
+<input type="text" name="log" id="user" autocomplete="username" enterkeyhint="next" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="100" placeholder="请输入账号" required value="<?= esc_attr($name) ?>">
 </div>
 <label for="pass">密码</label>
 <div class="field">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"/></svg>
-<input type="password" name="pwd" id="pass" autocomplete="current-password" maxlength="1024" placeholder="请输入密码" required>
+<input type="password" name="pwd" id="pass" autocomplete="current-password" enterkeyhint="go" maxlength="1024" placeholder="请输入密码" required>
 <button type="button" id="toggle" aria-label="显示密码" aria-pressed="false" aria-controls="pass">
 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 12S5.4 5 12 5s10 7 10 7-3.4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 3l16 18"/></svg>
 </button>
@@ -122,6 +168,9 @@ function reveal(show){
  toggle.setAttribute('aria-pressed',String(show));
  toggle.setAttribute('aria-label',show?'隐藏密码':'显示密码');
 }
+document.getElementById('user').addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.isComposing&&!pass.value){e.preventDefault();pass.focus()}
+});
 toggle.onclick=()=>reveal(pass.type==='password');
 pass.onkeyup=e=>{caps.hidden=!e.getModifierState('CapsLock')};
 pass.onblur=()=>caps.hidden=true;
