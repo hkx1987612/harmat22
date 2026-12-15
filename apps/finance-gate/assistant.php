@@ -58,13 +58,39 @@ nav{white-space:nowrap}
 .fa-bottom{border-top:1px solid var(--line);padding:10px 14px 14px}
 #fa-status{margin:0 2px 8px;line-height:1.5}
 #fa-status[data-live]{color:var(--accent);font-weight:650}
-.fa-options{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.fa-options{display:flex;gap:5px 8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .fa-options #fa-status{flex:1;margin-bottom:0}
 #assistant #fa-smart{flex:none;padding:6px 9px;min-height:36px;border-radius:12px;border:1px solid var(--line);font-size:12px;color:var(--muted);background:var(--paper)}
 #assistant #fa-smart[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
 #fa-smart::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+#assistant #fa-online{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:13px;font-weight:650;white-space:nowrap;border:1px solid var(--line);border-radius:12px;padding:7px 10px;background:var(--tint);color:var(--accent)}
+#fa-online svg{width:17px;height:17px}
+.fa-options #fa-online:not([hidden])+#fa-status,.fa-options #fa-smart:not([hidden])~#fa-status{flex-basis:100%}
+#assistant #fa-type,#assistant .fa-format button,#assistant .fa-format select{background:var(--paper);color:var(--ink);font:inherit;font-size:13px;border:1px solid var(--line);border-radius:10px;min-height:36px;min-width:36px;padding:4px 8px}
+#assistant #fa-type{color:var(--accent);font-size:15px;font-weight:650}
+#assistant #fa-type[aria-expanded=true],#assistant .fa-format button[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+.fa-format{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0 10px}
+.fa-pickers{flex-basis:100%;min-width:0;display:grid;grid-template-columns:1.13fr .92fr 1.15fr;gap:6px}
+#assistant .fa-format select{max-width:100%;width:100%;min-width:0}
+#assistant .fa-format button{font-size:15px}
+#assistant #fa-plain{font-size:12px;margin-left:auto}
+#assistant .fa-format select:focus{outline:2px solid var(--accent)}
+.fa-q[data-ink]{background:var(--tint);border:1px solid var(--line)}
+.fa-q[data-ink=jade],#fa-input[data-ink=jade]{color:var(--accent)}
+.fa-q[data-ink=blue],#fa-input[data-ink=blue]{color:#1d579c}
+.fa-q[data-ink=red],#fa-input[data-ink=red]{color:#a13425}
+@media(prefers-color-scheme:dark){
+ .fa-q[data-ink=blue],#fa-input[data-ink=blue]{color:#abcfff}
+ .fa-q[data-ink=red],#fa-input[data-ink=red]{color:#ffb5a4}
+}
+#fa-recorder{background:var(--bg);border:1px solid var(--line);border-radius:15px;padding:12px}
+#fa-rec-info{font-size:14px;font-weight:650}
+#fa-recorder p{font-size:12px;color:var(--muted);margin:4px 0 10px}
+#fa-recorder .fa-actions{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#assistant #fa-rec-send{background:#086858;color:white;border-radius:12px;padding:10px 14px;min-height:42px}
+#assistant button:disabled{opacity:.55}
 #fa-compose{display:flex;gap:7px;align-items:center}
-#fa-input{font:inherit;font-size:16px;flex:1;min-width:0;height:46px;color:var(--ink);padding:8px 11px;background:var(--bg);border:1px solid var(--line);border-radius:13px}
+#fa-input{font:inherit;font-size:16px;line-height:1.45;flex:1;min-width:0;height:46px;max-height:100px;resize:none;color:var(--ink);padding:10px 11px;background:var(--bg);border:1px solid var(--line);border-radius:13px}
 #fa-input::placeholder{color:var(--muted);font-size:14px}
 #fa-talk,#fa-go{min-width:46px;height:46px;padding:8px;border-radius:14px;gap:2px;font-size:14px}
 #fa-go{background:#086858;color:white;padding:8px 13px}
@@ -98,7 +124,7 @@ nav{white-space:nowrap}
  <div class="fa-history" id="fa-scroll" tabindex="0" aria-label="财务问答记录">
   <div id="fa-error" role="status"></div><button hidden id="fa-retry" type="button">重新读取</button>
   <div id="fa-intro" hidden>
-   <div class="fa-greeting"><b>想了解哪笔账？</b><p>点下方问题，或按麦克风说话。语音提问后会朗读回答。</p></div>
+   <div class="fa-greeting"><b>想了解哪笔账？</b><p>点选常用问题，或用下方麦克风提问。支持时会在本机朗读回答。</p></div>
    <div class="fa-choices" id="fa-topics"></div>
   </div>
   <div id="fa-chat" role="log" aria-live="polite" aria-relevant="additions"></div>
@@ -106,14 +132,43 @@ nav{white-space:nowrap}
  </div>
  <div class="fa-bottom">
   <div class="fa-options">
+   <button id="fa-type" type="button" aria-controls="fa-format" aria-expanded="false" aria-label="文字格式" title="文字格式">Aa</button>
    <button id="fa-smart" type="button" aria-pressed="false" aria-describedby="fa-status" hidden>智能理解</button>
+   <button id="fa-online" type="button" aria-controls="fa-recorder" aria-expanded="false" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>在线语音
+   </button>
    <div id="fa-status" role="status">只读查询 · 问题不上传，关闭后清空</div>
+  </div>
+  <div id="fa-format" role="group" aria-label="整条问题的文字格式" class="fa-format" hidden>
+   <div class="fa-pickers">
+   <select id="fa-family" aria-label="字体">
+    <option value="">默认字体</option><option value="serif">宋体</option><option value="kai">楷体</option><option value="mono">等宽</option>
+   </select>
+   <select id="fa-size" aria-label="字号">
+    <option value="">标准</option><option value="small">小号</option><option value="large">大号</option><option value="xl">特大</option>
+   </select>
+   <select id="fa-color" aria-label="文字颜色">
+    <option value="">自动颜色</option><option value="jade">深绿</option><option value="blue">蓝色</option><option value="red">红色</option>
+   </select>
+   </div>
+   <button type="button" aria-label="粗体" aria-pressed="false" id="fa-bold"><b>B</b></button>
+   <button type="button" aria-label="斜体" aria-pressed="false" id="fa-italic"><i>I</i></button>
+   <button type="button" aria-label="下划线" aria-pressed="false" id="fa-underline"><u>U</u></button>
+   <button type="button" id="fa-plain">清除格式</button>
+  </div>
+  <div id="fa-recorder" hidden>
+   <div id="fa-rec-info" role="status"></div>
+   <p id="fa-rec-disclosure">点「发送语音」后，仅将本段录音交给 OpenAI 转文字。请勿说出密码或账号。</p>
+   <div class="fa-actions">
+    <button type="button" id="fa-rec-cancel" class="fa-plain">取消</button>
+    <button type="button" id="fa-rec-send" aria-describedby="fa-rec-disclosure" disabled>发送语音</button>
+   </div>
   </div>
   <form id="fa-compose" autocomplete="off">
    <button id="fa-talk" type="button" aria-pressed="false" aria-label="语音提问" title="语音提问" disabled>
     <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/></svg><span>取消</span>
    </button>
-   <input id="fa-input" aria-label="财务问题" enterkeyhint="send" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="160" placeholder="输入问题，或点麦克风" disabled>
+   <textarea rows="1" id="fa-input" aria-label="财务问题" enterkeyhint="send" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="160" placeholder="输入问题，或点麦克风" disabled></textarea>
    <button id="fa-go" type="submit" disabled>发送</button>
   </form>
  </div>
@@ -124,5 +179,6 @@ nav{white-space:nowrap}
  <?php readfile(__DIR__.'/answers.js'); ?>
  <?php readfile(__DIR__.'/intent.js'); ?>
  <?php readfile(__DIR__.'/dialog.js'); ?>
+ <?php readfile(__DIR__.'/voice.js'); ?>
 })();
 </script>

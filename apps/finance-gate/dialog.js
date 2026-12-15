@@ -5,19 +5,62 @@ const notice=by('fa-status'),topics=by('fa-topics'),intro=by('fa-intro'),more=by
 const fail=by('fa-error'),retry=by('fa-retry'),date=by('fa-date'),clear=by('fa-clear');
 const readyHint='只读查询 · 问题不上传，关闭后清空';
 const smart=by('fa-smart');
+const typeToggle=by('fa-type'),fmtBar=by('fa-format'),family=by('fa-family'),size=by('fa-size'),color=by('fa-color');
+const styles=[by('fa-bold'),by('fa-italic'),by('fa-underline')];
+function toggleFormat(open){
+ fmtBar.hidden=!open;typeToggle.setAttribute('aria-expanded',String(open));
+}
+function fitInput(){
+ field.style.height='46px';
+ if(field.value||size.value)field.style.height=Math.max(46,field.scrollHeight+2)+'px';
+}
+function setFormat(element){
+ const fonts={serif:'"Songti SC",SimSun,"Noto Serif SC",serif',kai:'KaiTi,STKaiti,"Kaiti SC",cursive',mono:'ui-monospace,Consolas,monospace'};
+ const sizes={small:'14px',large:'19px',xl:'22px'};
+ element.style.fontFamily=fonts[family.value]||'';
+ element.style.fontSize=sizes[size.value]||'';
+ const [bold,italic,underline]=styles.map(b=>b.getAttribute('aria-pressed')==='true');
+ element.style.fontWeight=bold?'700':'';
+ element.style.fontStyle=italic?'italic':'';
+ element.style.textDecoration=underline?'underline':'';
+ if(color.value)element.dataset.ink=color.value;
+ else delete element.dataset.ink;
+ if(element===field)fitInput();
+}
+function resetFormat(){
+ for(const x of [family,size,color])x.selectedIndex=0;
+ for(const x of styles)x.setAttribute('aria-pressed','false');
+ setFormat(field);
+}
+typeToggle.onclick=()=>toggleFormat(fmtBar.hidden);
+by('fa-plain').onclick=resetFormat;
+for(const x of [family,size,color])x.onchange=()=>setFormat(field);
+for(const x of styles)x.onclick=()=>{
+ x.setAttribute('aria-pressed',String(x.getAttribute('aria-pressed')!=='true'));
+ setFormat(field);
+};
+field.addEventListener('keydown',e=>{
+ if(e.isComposing||e.keyCode===229)return;
+ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send.click();return}
+ if(e.ctrlKey||e.metaKey){
+  const i=['b','i','u'].indexOf(e.key.toLowerCase());
+  if(i>=0){e.preventDefault();styles[i].click()}
+ }
+});
+field.addEventListener('input',fitInput);
 let inference=null;
 function optIn(){return !smart.hidden&&smart.getAttribute('aria-pressed')==='true'}
 function cancelIntent(){
  if(!inference)return;
  inference.abort();inference=null;
- field.readOnly=false;send.disabled=mic.disabled=!data;chat.removeAttribute('aria-busy');
+ field.readOnly=false;online.disabled=send.disabled=mic.disabled=!data;chat.removeAttribute('aria-busy');
 }
 const typing='本机中文识别不可用，可打字或用键盘听写。';
 const samples=['银行还有多少钱','本月卖了几套','房款逾期多少','月底资金够吗','欧元融资还差多少','福林融资还差多少','总包付了多少','本月收支'];
 let data=null, context={}, request=null, voiceTurn=0, capture=null, timer=0, utter=null, playing=null;
 const el=(tag,cls,label='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=label;return e};
 function hint(value,live=false){
- if(value===undefined)value=smart.hidden?readyHint:optIn()?'智能已开 · 仅向 OpenAI 发送预设关键词':'本机查询 · 开启后仅向 OpenAI 发送预设关键词';
+ if(value===undefined)value=smart.hidden?readyHint:optIn()?'智能理解仅向 OpenAI 发送预设关键词。':'默认本机查询。开启智能理解后仅向 OpenAI 发送预设关键词。';
  notice.textContent=value;notice.toggleAttribute('data-live',live);
 }
 function stopReading(){
@@ -28,6 +71,7 @@ function stopReading(){
  try{window.speechSynthesis.cancel()}catch{}
 }
 function stopVoice(){
+ stopOnline();
  voiceTurn++;clearTimeout(timer);
  const rec=capture;capture=null;
  if(rec)try{rec.abort()}catch{}
@@ -65,7 +109,7 @@ async function ask(raw,spoken=false,shortcut=false){
  if(terms.length){
   const form=document.querySelector('form[target="review"]');
   const version=data.sha,task=new AbortController();
-  inference=task;field.readOnly=true;mic.disabled=send.disabled=true;
+  inference=task;field.readOnly=true;online.disabled=mic.disabled=send.disabled=true;
   chat.setAttribute('aria-busy','true');hint('正在识别查询内容…',true);
   const timeout=setTimeout(()=>task.abort(),11000);
   mode='本机查询 · ';
@@ -90,7 +134,7 @@ async function ask(raw,spoken=false,shortcut=false){
   if(mode==='本机查询 · ')smart.setAttribute('aria-pressed','false');
  }
  context=answer.context;
- field.value='';intro.hidden=true;more.hidden=false;
+ field.value='';fitInput();toggleFormat(false);intro.hidden=true;more.hidden=false;
  const pair=el('div','fa-pair'), bubble=el('div','fa-a'),meta=el('div','fa-meta');
  bubble.append(el('b','',answer.title),document.createTextNode(answer.body));
  const read=el('button','fa-plain','朗读');
@@ -98,7 +142,9 @@ async function ask(raw,spoken=false,shortcut=false){
  const words=answer.title+'。'+answer.body;
  read.onclick=()=>speak(read,words);
  meta.append(el('small','',mode+(answer.source?answer.source+' · '+data.day:'财务助手 · 只读')),read);
- pair.append(el('div','fa-q',question),bubble,meta);
+ const questionBox=el('div','fa-q',question);
+ if(!shortcut&&!spoken)setFormat(questionBox);
+ pair.append(questionBox,bubble,meta);
  chat.append(pair);
  while(chat.childElementCount>15)chat.firstElementChild.remove();
  if('ontouchstart' in window)field.blur();
@@ -111,9 +157,11 @@ async function listen(){
  if(busy||!data||!panel.open)return;
  const turn=voiceTurn;
  const active=()=>turn===voiceTurn&&panel.open&&!!data&&!document.hidden;
- const unavailable=(s=typing)=>{
+ const alternative=()=>online.hidden?typing:'本机中文识别不可用，可点「在线语音」或用键盘听写。';
+ const unavailable=(s=alternative())=>{
   if(!active())return;
-  stopVoice();hint(s);field.focus({preventScroll:true});
+  stopVoice();hint(s);
+  if(online.hidden)field.focus({preventScroll:true});
  };
  try{
   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -122,7 +170,7 @@ async function listen(){
   }
   mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','取消语音提问');
   hint('正在检查本机中文识别…',true);
-  timer=setTimeout(()=>unavailable('本机识别超时，请重试或打字。'),6000);
+  timer=setTimeout(()=>unavailable(),1800);
   const supported=await Speech.available({langs:['zh-CN'],processLocally:true});
   if(!active())return;
   if(supported!=='available'){unavailable();return}
@@ -132,9 +180,15 @@ async function listen(){
   if(rec.processLocally!==true){unavailable();return}
   capture=rec;
   clearTimeout(timer);
-  timer=setTimeout(()=>unavailable('已停止收音，请重新提问。'),18000);
-  rec.onstart=()=>{if(active())hint('正在听，请说一个问题。说完会自动朗读回答。',true)};
-  rec.onerror=e=>unavailable(e.error==='not-allowed'?'未获麦克风权限，可打字或用键盘听写。':'这次没有听清，请重试或打字。');
+  timer=setTimeout(()=>unavailable('麦克风未启动，请检查浏览器权限或用键盘听写。'),25000);
+  rec.onstart=()=>{
+   if(!active())return;
+   clearTimeout(timer);
+   timer=setTimeout(()=>unavailable('没有听到完整问题，请重试或用键盘听写。'),25000);
+   hint('正在听，请说一个问题。说完会自动朗读回答。',true);
+  };
+  rec.onerror=e=>unavailable(e.error==='not-allowed'?'未获麦克风权限，可打字或用键盘听写。':
+    e.error==='no-speech'?'没有听到声音，请靠近麦克风重试。':alternative());
   rec.onresult=e=>{
    if(!active())return;
    const result=e.results[e.resultIndex||0];
@@ -146,16 +200,18 @@ async function listen(){
  }catch{unavailable()}
 }
 function available(enabled){
- for(const control of [field,mic,send,clear])control.disabled=!enabled;
+ for(const control of [field,mic,send,clear,online,typeToggle])control.disabled=!enabled;
 }
 function clearChat(){
  cancelIntent();
  stopVoice();field.value='';context={};chat.replaceChildren();more.hidden=true;
+ toggleFormat(false);resetFormat();
  intro.hidden=!data;historyBox.scrollTop=0;
 }
 function forget(){
  request?.abort();request=null;data=null;
  smart.hidden=true;smart.setAttribute('aria-pressed','false');
+ online.hidden=true;
  clearChat();available(false);fail.textContent='';retry.hidden=true;date.textContent='股东报表 · 只读';
 }
 function reset(){
@@ -182,6 +238,7 @@ async function loadAnswers(){
   if(next?.schema!==1||next.sha!==version||!next.day||!next.period||!next.fund)throw Error();
   data=next;fail.textContent='';date.textContent='截至 '+data.day+' · 只读';
   smart.hidden=!Array.isArray(data.smart)||!data.smart.length;
+  online.hidden=data.onlineVoice!==true;
   available(true);clearChat();
   try{window.speechSynthesis?.getVoices()}catch{}
  }catch{if(request===task)failed('当前报表的问答数据未就绪，请重试或直接查看报表。')}
@@ -221,6 +278,6 @@ formBar.onsubmit=e=>{e.preventDefault();ask(field.value)};
 field.addEventListener('input',()=>{if(capture||playing||mic.getAttribute('aria-pressed')==='true')stopVoice()});
 mic.onclick=listen;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&panel.open){cancelIntent();stopVoice()}});
-window.addEventListener('blur',()=>{if(panel.open&&capture)stopVoice()});
+window.addEventListener('pagehide',()=>{if(panel.open)reset()});
 window.financeHelper={reset};
 

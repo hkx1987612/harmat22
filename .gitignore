@@ -1,5 +1,6 @@
 # Sensitive login/session files
 /.env.local
+/.env.finance.local
 /.local-key-setup-*/
 wp-cookies*.txt
 *cookies*.txt

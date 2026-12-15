@@ -78,7 +78,7 @@ if($method==='POST'){
             echo wp_json_encode($v);
             exit;
         }
-        if ($button==='assistant' || $button==='interpret') {
+        if (in_array($button,['assistant','interpret','transcribe'],true)) {
             header('Content-Type: application/json; charset=utf-8');
             if (!$v || $v['sha']!==($_POST['version']??'')) {
                 http_response_code(409);exit('null');
@@ -92,7 +92,15 @@ if($method==='POST'){
             }
             require_once __DIR__.'/interpret.php';
             if ($button==='interpret') respondIntent($dir);
-            if (smartEnabled()) $data['smart']=TERMS;
+            if ($button==='transcribe') {
+                require_once __DIR__.'/transcribe.php';
+                respondVoice($dir);
+            }
+            unset($data['smart'],$data['onlineVoice']);
+            if (smartEnabled()) {
+                $data['smart']=TERMS;
+                $data['onlineVoice']=class_exists('CURLFile') && (bool)ini_get('file_uploads');
+            }
             echo wp_json_encode($data);
             exit;
         }
@@ -103,6 +111,13 @@ if($method==='POST'){
         $buf = @file_get_contents($dir.'/'.$v['sha'].'.html.gz');
         if (!$buf || !hash_equals($v['sha'], hash('sha256',$buf)) || !($html = @gzdecode($buf,24000000))) {
             http_response_code(503); exit('版本校验失败，请重新同步。');
+        }
+        // The signed-in shareholder view has its own actions. Keep the saved authoring
+        // artifact and its checksum intact; do not suppress tabs, evidence or chart menus.
+        $head=stripos($html,'</head>');
+        if ($head!==false) {
+            $viewer='<style media="screen">.dashboard-topbar .dashboard-topbar-mode-controls{display:none!important}</style>';
+            $html=substr_replace($html,$viewer,$head,0);
         }
         echo $html;
         exit;

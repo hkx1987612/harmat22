@@ -20,8 +20,25 @@ const TERMS = [
 const TOPICS = ['homes','cost','flow','wallet','cash','ar','ap','gap','fund','build','check','unknown'];
 const PERIODS = ['current','previous','compare','default'];
 
+// No client-supplied path, generic process key, WordPress option or web-root config.
+function financeKey(): string {
+    $env=getenv('HARMAT_FINANCE_OPENAI_API_KEY',true);
+    if ($env!==false && $env!=='') return $env;
+    $root=dirname(__DIR__,2).'/harmat-finance-private';
+    $vault=$root.'/credentials';
+    $path=$vault.'/.env.finance.local';
+    if (is_link($root) || is_link($vault) || is_link($path) || !is_file($path)) return '';
+    $dir=@stat($vault);
+    $file=@stat($path);
+    if (!$dir || !$file || ($dir['mode']&0077)!==0 || ($file['mode']&0022)!==0
+        || $file['uid']!==$dir['uid'] || $file['nlink']!==1 || $file['size']>600) return '';
+    $line=@file_get_contents($path,false,null,0,601);
+    if (!is_string($line)||!preg_match('/\AOPENAI_API_KEY=(sk-[A-Za-z0-9_-]{20,512})\r?\n?\z/D',$line,$m)) return '';
+    return $m[1];
+}
+
 function smartEnabled(): bool {
-    return function_exists('curl_init') && (bool)getenv('HARMAT_FINANCE_OPENAI_API_KEY', true);
+    return function_exists('curl_init') && financeKey()!=='';
 }
 
 // Reject arbitrary text and numeric data. Rebuild a short synthetic prompt from trusted words.
@@ -88,7 +105,7 @@ function classifyTerms(array $words): ?array {
         CURLOPT_POST=>true, CURLOPT_POSTFIELDS=>$body, CURLOPT_RETURNTRANSFER=>true,
         CURLOPT_FOLLOWLOCATION=>false, CURLOPT_CONNECTTIMEOUT=>3, CURLOPT_TIMEOUT=>9,
         CURLOPT_HTTPHEADER=>['Content-Type: application/json',
-            'Authorization: Bearer '.getenv('HARMAT_FINANCE_OPENAI_API_KEY',true)]
+            'Authorization: Bearer '.financeKey()]
     ])) return null;
     $result=curl_exec($ch);
     if (curl_getinfo($ch,CURLINFO_RESPONSE_CODE)!==200 || !is_string($result) || strlen($result)>65536) return null;
