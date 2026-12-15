@@ -23,11 +23,15 @@ final class FixtureMailer implements Transport {
     public function read(string $folder, int $uid): ?array {
         return $uid===7 ? ['uid'=>7,'subject'=>'Alaprajz','reply_to'=>'reply@example.test','message_id'=>'<7@example.test>'] : null;
     }
-    public function send(string $to, string $subject, string $body, string $references, array $attachments = []): bool {
+    public function send(string $to, string $subject, string $body, string $references, array $attachments = [], ?string $html = null): bool {
         $compose = new ReflectionMethod(EncryptedMailbox::class, 'message');
-        $mail = $compose->invoke(null, $to, $subject, $body, $references, $attachments);
+        $mail = $compose->invoke(null, $to, $subject, $body, $references, $attachments, $html);
         $mail->preSend();
         $mime = $mail->getSentMIMEMessage();
+        if ($html !== null && (!str_contains($mime,'multipart/alternative') || !str_contains($mime,'text/plain')
+            || !str_contains($mime,'text/html') || $mail->AltBody !== $body || $mail->Body !== $html)) {
+            throw new RuntimeException('Formatted body mismatch');
+        }
         $files = [];
         foreach ($attachments as $item) {
             $encoded = chunk_split(base64_encode(file_get_contents($item['path'])));
@@ -37,6 +41,7 @@ final class FixtureMailer implements Transport {
             $files[] = $item['name'];
         }
         $this->receipt = ['files'=>$files,'parts'=>substr_count($mime, 'Content-Disposition: attachment'),
+            'html'=>$html,'text'=>$body,'formatted'=>str_contains($mime,'text/html'),
             'thread'=>str_contains($mime,'In-Reply-To: <7@example.test>'),'to'=>$to];
         return true;
     }

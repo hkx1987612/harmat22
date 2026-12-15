@@ -37,7 +37,7 @@ async function check(browser) {
         return route.fulfill({response});
     });
     const form = page.locator('.hmb-compose');
-    const field = form.locator('input[type=file]');
+    const field = form.locator('input[name="mail_files[]"]');
     const send = form.locator('button[type=submit]');
     const remove = form.locator('.hmb-files button');
     const message = form.locator('[role=alert]');
@@ -58,15 +58,33 @@ async function check(browser) {
         if (!reply) await form.locator('[name=mail_to]').fill('demo@example.test');
         else assert.ok(await form.locator('[name=mail_to]').isEditable()===false);
         await form.locator('[name=mail_subject]').fill('Harmat árlista');
-        await form.locator('textarea').fill('模拟邮件 / Próba');
-        await field.setInputFiles([png]);
-        if (reply) {
-            await form.evaluate((element,content)=>{
+        await form.locator('.ql-editor').fill('模拟邮件 / Próba');
+        const rich=reply || lang==='zh';
+        if(rich){
+            await page.keyboard.press('Control+a');
+            await form.locator('[data-hmb-format]').click();
+            await form.locator('[data-font]').selectOption('georgia');
+            await form.locator('select[data-size]').selectOption('20');
+            await form.locator('[data-hmb-bold]').click();
+            await form.locator('[data-hmb-color]').click();
+            await form.locator('button[data-color="#176d62"]').click();
+        }
+        if (lang==='zh' || reply) {
+            await form.locator(".ql-editor").evaluate((element,files)=>{
                 const transfer = new DataTransfer();
-                transfer.items.add(new File([content], 'A1-户型图.pdf', {type:'application/pdf'}));
-                element.dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}));
-            },pdf.buffer.toString());
-        } else await field.setInputFiles([pdf]);
+                for (const f of files) transfer.items.add(new File([new Uint8Array(f.bytes)],f.name,{type:f.mimeType,lastModified:1001}));
+                for (const type of ['dragenter','dragover','drop','drop']) {
+                    if (element.dispatchEvent(new DragEvent(type,{dataTransfer:transfer,bubbles:true,cancelable:true})))
+                        throw new Error('Editor did not accept '+type);
+                }
+            },[png,pdf].map(({name,mimeType,buffer})=>({name,mimeType,bytes:[...buffer]})));
+            assert.equal(await remove.count(),2);
+            assert.ok(await form.locator('.hmb-drop').isHidden());
+            assert.equal(await form.locator("textarea").inputValue(),'模拟邮件 / Próba');
+        } else {
+            await form.locator('.hmb-photo input').setInputFiles([png]);
+            await field.setInputFiles([pdf]);
+        }
         await field.setInputFiles([doc,xls,ppt]);
         assert.equal(await remove.count(),5);
         await page.waitForFunction(()=>document.querySelector('.hmb-files img')?.naturalWidth===1);
@@ -75,7 +93,7 @@ async function check(browser) {
             assert.ok(await form.evaluate(f=>document.documentElement.scrollWidth<=innerWidth &&
                 f.scrollWidth<=f.clientWidth+1 && Array.from(f.querySelectorAll('button,.hmb-attach')).every(el=>{
                     const r=el.getBoundingClientRect();
-                    return r.x>=0 && r.right<=innerWidth+1 && r.height>=32;
+                    return !el.getClientRects().length || (r.x>=0 && r.right<=innerWidth+1 && r.height>=32);
                 })),lang+' '+width+' '+reply);
             if ([1440,390].includes(width) && !reply) await form.screenshot({path:path.join(out,'compose-'+lang+'-'+width+'.png')});
         }
@@ -98,6 +116,12 @@ async function check(browser) {
         assert.equal(sent.thread,reply);
         assert.equal(sent.claims,1);
         assert.equal(sent.to,reply?'reply@example.test':'demo@example.test');
+        assert.equal(sent.formatted,rich);
+        assert.equal(sent.text,'模拟邮件 / Próba');
+        if(rich){
+            for(const value of ['font-family:Georgia','color:#176d62','font-size:20px','font-weight:bold','模拟邮件 / Próba'])
+                assert.ok(sent.html.includes(value),value);
+        }
         await page.waitForURL('**/?mail_result=sent');
     }
     await page.goto(base+'/sales/');
@@ -113,6 +137,13 @@ async function check(browser) {
         assert.equal(reply.claims,expect==='sent'?1:0);
     };
     await post([],'sent');
+    await post([],'sent',{mail_styles:JSON.stringify([{insert:'Test',attributes:{color:'#bb3333'}}])});
+    await post([],'invalid',{mail_styles:JSON.stringify([{insert:'other text',attributes:{bold:true}}])});
+    await post([],'invalid',{mail_styles:JSON.stringify([{insert:'Test',attributes:{font:'unrecognized'}}])});
+    await post([],'invalid',{mail_styles:JSON.stringify([{insert:'Test',attributes:{color:'custom string'}}])});
+    await post([],'invalid',{mail_styles:JSON.stringify([{insert:'Test',attributes:{size:'900'}}])});
+    await post([],'invalid',{mail_styles:JSON.stringify([{insert:'Test',attributes:{link:'not supported'}}])});
+    await post([],'invalid',{mail_styles:'invalid'});
     await post([png],'sent');
     await post([pdf,png],'denied',{mail_nonce:'invalid'});
     await post([pdf,png],'invalid',{mail_reply:'7'});

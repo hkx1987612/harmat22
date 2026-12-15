@@ -9,7 +9,7 @@ require_once __DIR__.'/mailbox-attachments.php';
 interface Transport {
     public function headers(string $folder): array;
     public function read(string $folder, int $uid): ?array;
-    public function send(string $to, string $subject, string $body, string $references, array $attachments = []): bool;
+    public function send(string $to, string $subject, string $body, string $references, array $attachments = [], ?string $html = null): bool;
 }
 
 final class EncryptedMailbox implements Transport {
@@ -212,7 +212,7 @@ final class EncryptedMailbox implements Transport {
         });
     }
 
-    private static function message(string $to, string $subject, string $body, string $references, array $attachments): \PHPMailer\PHPMailer\PHPMailer {
+    private static function message(string $to, string $subject, string $body, string $references, array $attachments, ?string $html = null): \PHPMailer\PHPMailer\PHPMailer {
         require_once ABSPATH.WPINC.'/PHPMailer/Exception.php';
         require_once ABSPATH.WPINC.'/PHPMailer/PHPMailer.php';
         require_once ABSPATH.WPINC.'/PHPMailer/SMTP.php';
@@ -223,7 +223,12 @@ final class EncryptedMailbox implements Transport {
         $mail->setFrom(self::ADDRESS, 'Harmat Lakópark', false);
         $mail->addAddress($to);
         $mail->Subject = $subject;
-        $mail->Body = $body;
+        $mail->Body = $html ?? $body;
+        if ($html !== null) {
+            $mail->isHTML(true);
+            $mail->AltBody = $body;
+            $mail->Encoding = $mail::ENCODING_QUOTED_PRINTABLE;
+        }
         foreach ($attachments as $file) {
             if (!$mail->addAttachment($file['path'], $file['name'], $mail::ENCODING_BASE64, $file['type'])) {
                 throw new \RuntimeException('attachment unavailable');
@@ -236,10 +241,10 @@ final class EncryptedMailbox implements Transport {
         return $mail;
     }
 
-    public function send(string $to, string $subject, string $body, string $references, array $attachments = []): bool {
-        return $this->withConnection(function ($link) use ($to, $subject, $body, $references, $attachments): bool {
+    public function send(string $to, string $subject, string $body, string $references, array $attachments = [], ?string $html = null): bool {
+        return $this->withConnection(function ($link) use ($to, $subject, $body, $references, $attachments, $html): bool {
             $sentFolder = $this->name($link, 'sent');
-            $mail = self::message($to, $subject, $body, $references, $attachments);
+            $mail = self::message($to, $subject, $body, $references, $attachments, $html);
             $mail->Host = self::HOST;
             $mail->Port = 465;
             $mail->SMTPSecure = $mail::ENCRYPTION_SMTPS;

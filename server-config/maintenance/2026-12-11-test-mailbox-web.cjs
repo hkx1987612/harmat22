@@ -75,12 +75,18 @@ async function check() {
                 const bounds = await page.locator('.hmb-list, .hmb-reader').evaluateAll(nodes =>
                     nodes.map(node => node.getBoundingClientRect().toJSON()));
                 const [inbox, reader] = bounds;
-                assert.ok(width<=720 ? inbox.bottom<=reader.top : inbox.right<=reader.left);
+                assert.ok(width<=970 ? inbox.width===0 && reader.width>0 : inbox.width>0 && inbox.right<=reader.left);
                 await page.locator('[data-hmb-open]').click();
                 assert.ok(await page.locator('#hmb-filters').isVisible());
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
                 await page.locator('[data-hmb-close]').click();
             }
+            await page.locator('.hmb-search input').fill('kiss');
+            await page.locator('.hmb-search input').press('Enter');
+            await list.first().waitFor({state:'visible', timeout:3000});
+            assert.equal(await list.count(),1);
+            assert.ok(await page.locator('.hmb-reader').isHidden());
+            await page.locator('[data-hmb-clear]').click();
         }
         assert.deepEqual(indexCalls,['sales','sales','julia','julia']);
         assert.deepEqual(failures,[]);

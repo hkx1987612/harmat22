@@ -22,7 +22,7 @@ final class TestTransport implements Transport {
         $this->calls[] = ['read', $folder, $uid];
         return $uid === 4 ? ['reply_to'=>'customer@example.test','message_id'=>'<mail4@example.test>'] : null;
     }
-    public function send(string $to, string $subject, string $body, string $references, array $attachments = []): bool {
+    public function send(string $to, string $subject, string $body, string $references, array $attachments = [], ?string $html = null): bool {
         if ($attachments) throw new RuntimeException('unexpected attachments in plain mail');
         $this->calls[] = ['send', $to, $subject, $body, $references];
         if ($this->uncertain) throw new RuntimeException('fixture uncertain');

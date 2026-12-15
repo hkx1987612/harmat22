@@ -2,6 +2,26 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-15 - CRM mailbox split view and formatting
+
+- Released the approved desktop reader and docked composer, adjustable width,
+  floating window, compact phone view, rich text and drop/paste attachments.
+  Only the sales mailbox sends. No controller, access policy, Julia reader,
+  attachment policy, translation, forwarding or native app changes.
+- The packaged editor is Quill 2.0.3 (vendor/quill, BSD license). The server
+  regenerates styles from approved operations that match the plain text; HTML
+  and plain parts travel together. Unformatted mail stays plain.
+- Before and after: sales and Julia, ZH/HU, 1440/1280/390/320 Chrome layouts.
+  The deployed PHP rendered synthetic messages with portal CSS/JS; tested
+  compose, reply, list, reader, search, widths, formats and attachments.
+  Confirmed live manager/staff/guest checks and Julia POST denial. Both public
+  routes in both languages returned the login gate with no-store. No customer
+  mail, physical-device session or live SMTP delivery used.
+- Baseline bcf9ba2. Private server snapshot mailbox-ui-20261215-190042Z-b8e1527c.
+  Use server-config/maintenance/2026-12-15-deploy-mailbox-ui.py --verify or
+  --rollback with its absolute backup path. Verification needs Playwright and
+  Chrome; local send tests also use the test WordPress tree described below.
+
 ## 2026-12-15 - Sales web mailbox: attach files to compose and reply
 
 - Released the manager-only paperclip, multiple selection, drop, thumbnails,

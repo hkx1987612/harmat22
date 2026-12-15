@@ -36,6 +36,8 @@ final class Gateway {
             || !is_string($subject) || trim($subject) === '' || strlen($subject) > 640
             || preg_match('/[\x00-\x1F\x7F]/', $subject)
             || !is_string($body) || trim($body) === '' || strlen($body) > 20000 || str_contains($body, "\0")) return 'invalid';
+        $html = MailboxFormat::html($body, $input['mail_styles'] ?? '');
+        if ($html === false) return 'invalid';
         try {
             $attachments = MailboxUploads::collect($files, $input['mail_file_count'] ?? null);
             if (is_string($attachments)) return $attachments;
@@ -52,7 +54,7 @@ final class Gateway {
                 $references = $original['message_id'] ?? '';
             }
             if (!(($this->reserveSend)($token))) return 'repeated';
-            return $this->transport->send($to, $subject, $body, $references, $attachments) ? 'sent' : 'sent_no_archive';
+            return $this->transport->send($to, $subject, $body, $references, $attachments, $html) ? 'sent' : 'sent_no_archive';
         } catch (\Throwable $e) {
             return 'unconfirmed';
         }
@@ -175,7 +177,7 @@ final class Portal {
         if (!$transport) { echo '<p>'.$tr('邮箱尚未连接。','A postafiók nincs csatlakoztatva.').'</p>'; MailboxWeb::close(); return; }
         $compose = ($_GET['compose'] ?? '') === '1';
         $reply = ($_GET['reply'] ?? '') === '1' && $folder === 'inbox';
-        if ($compose) self::form($tr);
+        if (!$reply) self::form($tr, [], !$compose);
         try {
             [, $data] = self::managerGateway($transport)->read($folder, $uid);
         } catch (\Throwable $e) {
@@ -200,7 +202,7 @@ final class Portal {
             echo '</article>';
             if ($folder==='inbox' && $mail['reply_to'] !== '') {
                 if ($reply) self::form($tr, $mail);
-                else echo '<a class="hmb-reply" href="'.esc_url(self::url(['mail_uid'=>$uid,'reply'=>'1'])).'">'.$tr('回复','Válasz').'</a>';
+                else echo '<a class="hmb-reply" href="'.esc_url(self::url(['mail_uid'=>$uid,'reply'=>'1'])).'">'.MailboxWeb::icon('Reply').$tr('回复','Válasz').'</a>';
             }
         } else {
             echo '<p class="hmb-empty">'.$tr('未选中邮件','Nincs kiválasztott levél').'</p>';
@@ -215,17 +217,28 @@ final class Portal {
         'upload_type'=>['附件格式或文件名不符合要求，邮件未发送。','Nem megfelelő fájltípus vagy fájlnév. A levél nem ment el.'],
     ];
 
-    private static function form(callable $tr, array $reply = []): void {
+    private static function form(callable $tr, array $reply = [], bool $hidden = false): void {
         $token = bin2hex(random_bytes(16));
         $from = $tr('发件人','Feladó');
         $subject = $reply ? 'Re: '.preg_replace('/^Re:\s*/i', '', $reply['subject']) : '';
-        echo '<form class="hmb-compose" method="post" enctype="multipart/form-data" action="'.esc_url(self::url()).'">';
-        echo '<p>'.$from.'：'.esc_html(EncryptedMailbox::ADDRESS).'</p>';
+        $title=$reply ? $tr('回复邮件','Válasz') : $tr('新邮件','Új levél');
+        MailboxFormat::assets();
+        echo '<form class="hmb-compose" method="post" enctype="multipart/form-data" action="'.esc_url(self::url()).'"'
+            .' aria-label="'.$title.'" data-discard="'.$tr('放弃这封邮件和所选附件？','Elveti a levelet a csatolt fájlokkal együtt?').'"'.($hidden?' hidden':'').'>';
+        echo '<div class="hmb-window"><strong>'.$title.'</strong><div hidden>'
+            .MailboxWeb::tool('float','PictureInPicture2',$tr('切换到浮窗','Megnyitás lebegő ablakban'),true)
+            .MailboxWeb::tool('dock','PanelRight',$tr('停靠到右侧','Rögzítés a jobb oldalon'),true)
+            .MailboxWeb::tool('min','Minus',$tr('最小化','Kis méret'))
+            .MailboxWeb::tool('max','Maximize2',$tr('放大','Nagyítás'))
+            .MailboxWeb::tool('restore','Minimize2',$tr('还原','Visszaállítás'),true)
+            .MailboxWeb::tool('discard','close',$tr('关闭写信窗口','Bezárás')).'</div></div>';
+        echo '<div class="hmb-origin"><span>'.$from.'</span>'.esc_html(EncryptedMailbox::ADDRESS).'</div>';
         echo '<input type="hidden" name="mail_token" value="'.esc_attr($token).'"><input type="hidden" name="mail_nonce" value="'.esc_attr(wp_create_nonce('harmat-mail-send:'.$token)).'">';
         echo '<input type="hidden" name="mail_reply" value="'.esc_attr((string)($reply['uid'] ?? 0)).'">';
-        echo '<label>'.$tr('收件人','Címzett').'<input style="display:block;width:100%" type="email" name="mail_to" required maxlength="254" value="'.esc_attr($reply['reply_to'] ?? '').'"'.($reply ? ' readonly' : '').'></label>';
-        echo '<label>'.$tr('主题','Tárgy').'<input style="display:block;width:100%" required maxlength="160" name="mail_subject" value="'.esc_attr($subject).'"></label>';
-        echo '<label>'.$tr('正文','Üzenet').'<textarea style="display:block;width:100%" name="mail_body" rows="8" maxlength="5000" required></textarea></label>';
+        echo '<label><span>'.$tr('收件人','Címzett').'</span><input type="email" name="mail_to" required maxlength="254" value="'.esc_attr($reply['reply_to'] ?? '').'"'.($reply ? ' readonly' : '').'></label>';
+        echo '<label><span>'.$tr('主题','Tárgy').'</span><input required maxlength="160" name="mail_subject" value="'.esc_attr($subject).'"></label>';
+        echo '<textarea aria-label="'.$tr('正文','Üzenet').'" name="mail_body" rows="8" maxlength="5000" required></textarea>';
+        echo '<div class="hmb-rich" hidden></div><input type="hidden" name="mail_styles" value="">';
         MailboxWeb::uploadControls($tr, self::UPLOAD_ERRORS);
         echo '</form><script>'; readfile(__DIR__.'/mailbox-uploads.js'); echo '</script>';
     }
