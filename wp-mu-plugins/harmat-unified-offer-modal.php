@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Unified Offer Modal
  * Description: Single public offer modal and CRM submission flow for Harmat Lakopark.
- * Version: 1.0.10
+ * Version: 1.1.0
  */
 
 if (!defined('ABSPATH')) {
@@ -108,11 +108,14 @@ function harmat_unified_offer_modal_footer() {
     padding: 22px;
     background: rgba(29, 35, 39, .66);
   }
-  .h22-offer-dialog {
+  #h22-offer-modal .h22-offer-dialog {
     position: relative;
     width: min(760px, calc(100vw - 32px));
     max-height: calc(100vh - 44px);
+    max-height: calc(100dvh - 44px);
     overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 18px;
     padding: 34px 38px 38px;
     background: #fffaf3;
     border: 1px solid #d8b77c;
@@ -121,7 +124,7 @@ function harmat_unified_offer_modal_footer() {
     color: #253137;
     font-family: Montserrat, Arial, sans-serif;
   }
-  .h22-offer-close {
+  #h22-offer-modal .h22-offer-close {
     position: absolute;
     top: 10px;
     right: 12px;
@@ -129,32 +132,27 @@ function harmat_unified_offer_modal_footer() {
     height: 38px;
     border: 0;
     background: transparent;
-    color: #2f383b;
-    font-size: 34px;
-    line-height: 1;
+    padding: 0;
+    border-radius: 50%;
+    color: #38564d;
+    box-shadow: none;
+    font: 400 28px/1 Arial, sans-serif;
     cursor: pointer;
   }
-  .h22-offer-title {
-    margin: 0 0 8px;
-    color: #a87027;
+  #h22-offer-title {
+    margin: 0 36px 14px 0;
+    padding: 0;
+    color: #183f35;
     font-family: "Marcellus SC", Georgia, serif;
     font-size: 30px;
     font-weight: 400;
     line-height: 1.2;
-    text-align: center;
-    text-transform: uppercase;
-  }
-  .h22-offer-subtitle {
-    margin: 0 auto 20px;
-    max-width: 560px;
-    color: #5b6770;
-    font-size: 13px;
-    line-height: 1.45;
-    text-align: center;
+    text-align: left;
+    text-transform: none;
   }
   .h22-offer-summary {
     display: none;
-    margin: 0 0 18px;
+    margin: 0;
     padding: 12px 14px;
     border: 1px solid #ead8b8;
     border-radius: 8px;
@@ -173,8 +171,8 @@ function harmat_unified_offer_modal_footer() {
     border-top: 1px solid #e8dfd1;
     gap: 4px;
   }
-  .h22-special[hidden], html:lang(zh) .h22-special [lang="hu"],
-  html:not(:lang(zh)) .h22-special [lang="zh-Hans"] { display: none; }
+  .h22-special[hidden], html:lang(zh) #h22-offer-modal [data-language-protect] [lang="hu"],
+  html:not(:lang(zh)) #h22-offer-modal [data-language-protect] [lang="zh-Hans"] { display: none; }
   .h22-special > div {
     display: flex;
     flex-wrap: wrap;
@@ -194,52 +192,51 @@ function harmat_unified_offer_modal_footer() {
     gap: 12px;
     margin-bottom: 14px;
   }
-  .h22-offer-field {
+  #h22-offer-form .h22-offer-field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    min-width: 0;
+    gap: 5px;
   }
   .h22-offer-field.is-wide {
     grid-column: 1 / -1;
   }
-  .h22-offer-field label,
-  .h22-offer-check {
+  #h22-offer-form .h22-offer-field label,
+  #h22-offer-form .h22-offer-source legend {
     color: #44515a;
-    font-size: 12px;
-    font-weight: 700;
+    margin-bottom: 0;
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
     line-height: 1.35;
   }
-  .h22-offer-field input,
-  .h22-offer-field select,
-  .h22-offer-field textarea {
+  #h22-offer-form .h22-offer-field :is(input, select, textarea) {
     width: 100%;
+    min-width: 0;
+    margin: 0;
     min-height: 44px;
     border: 1px solid #dec18f;
     border-radius: 6px;
     background: #fff;
     color: #17242a;
-    font: 600 13px/1.35 Montserrat, Arial, sans-serif;
-    padding: 11px 12px;
+    font: 400 16px/1.35 Montserrat, Arial, sans-serif;
+    padding: 9px 10px;
     outline: none;
   }
-  .h22-offer-field textarea {
+  #h22-offer-form .h22-offer-field textarea {
     min-height: 96px;
     resize: vertical;
   }
-  .h22-offer-field input:focus,
-  .h22-offer-field select:focus,
-  .h22-offer-field textarea:focus {
+  #h22-offer-form .h22-offer-field :is(input, select, textarea):focus {
     border-color: #a87027;
     box-shadow: 0 0 0 3px rgba(168, 112, 39, .14);
   }
   .h22-offer-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 14px;
-  }
-  .h22-offer-row.is-single {
-    grid-template-columns: 1fr;
   }
   .h22-offer-source {
     min-width: 0;
@@ -247,12 +244,8 @@ function harmat_unified_offer_modal_footer() {
     padding: 0;
     border: 0;
   }
-  .h22-offer-source legend {
+  #h22-offer-form .h22-offer-source legend {
     margin-bottom: 7px;
-    color: #44515a;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.35;
   }
   .h22-offer-source-options {
     display: grid;
@@ -295,23 +288,29 @@ function harmat_unified_offer_modal_footer() {
     outline: 3px solid rgba(168, 112, 39, .18);
     outline-offset: 2px;
   }
-  .h22-offer-privacy {
+  #h22-offer-form .h22-offer-privacy {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 10px;
-    margin: 4px 0 14px;
+    margin: 4px 0 0;
+    min-height: 44px;
+    padding-block: 7px;
     color: #4a5660;
-    font-size: 12px;
+    font-size: 14px;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
     line-height: 1.5;
   }
-  .h22-offer-privacy input {
-    width: 16px;
-    height: 16px;
-    margin-top: 2px;
-    accent-color: #a87027;
+  #h22-offer-form .h22-offer-privacy input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    flex: none;
+    accent-color: #195343;
   }
-  .h22-offer-privacy a {
-    color: #a87027;
+  #h22-offer-form .h22-offer-privacy a {
+    color: #195343;
     font-weight: 700;
     text-decoration: underline;
   }
@@ -320,33 +319,77 @@ function harmat_unified_offer_modal_footer() {
     justify-content: center;
     margin-top: 8px;
   }
-  .h22-offer-submit {
+  #h22-offer-form .h22-offer-submit {
     min-width: 210px;
     min-height: 48px;
     border: 0;
-    border-radius: 999px;
-    background: #a87027;
+    border-radius: 6px;
+    background: #195343;
     color: #fff;
-    font: 800 13px/1 Montserrat, Arial, sans-serif;
-    letter-spacing: .04em;
-    text-transform: uppercase;
+    font: 600 16px/1 Montserrat, Arial, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
     cursor: pointer;
-    box-shadow: 0 10px 20px rgba(168, 112, 39, .2);
+    box-shadow: none;
   }
   .h22-offer-submit:disabled {
     cursor: progress;
     opacity: .72;
   }
-  .h22-offer-status {
-    min-height: 22px;
-    margin-top: 12px;
-    color: #c0392b;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.45;
-    text-align: center;
+  #h22-offer-form { margin: 0; }
+  #h22-offer-form .h22-offer-name,
+  #h22-offer-form .h22-offer-field.is-wide { margin-bottom: 12px; }
+  #h22-offer-form .h22-contact-note {
+    margin: 0 0 8px;
+    color: #215646;
+    font-size: 14px;
+    line-height: 1.4;
   }
-  .h22-offer-status.is-success {
+  #h22-offer-form details { padding: 0; margin: 0 0 12px; }
+  #h22-offer-form summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: #195343;
+    cursor: pointer;
+    font: 600 14px/1.35 Montserrat, Arial, sans-serif;
+    list-style: none;
+  }
+  #h22-offer-form summary::-webkit-details-marker { display: none; }
+  #h22-offer-form summary::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin: 0 5px 4px auto;
+  }
+  #h22-offer-form details[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+  #h22-offer-form summary small { font-size: 12px; font-weight: 400; color: #5d675f; }
+  #h22-offer-form .h22-offer-extra { border-block: 1px solid #dfd9cb; }
+  #h22-offer-form .h22-offer-submit:hover { background: #123f33; }
+  #h22-offer-form .h22-offer-status,
+  #h22-offer-form .h22-field-error {
+    margin: 0;
+    color: #a02b1f;
+    font: 600 14px/1.4 Montserrat, Arial, sans-serif;
+    overflow-wrap: anywhere;
+  }
+  #h22-offer-form .h22-offer-status:not(:empty) {
+    margin-top: 8px;
+    padding: 10px;
+    background: #fff0e8;
+    border-radius: 5px;
+  }
+  #h22-offer-form [aria-invalid="true"] {
+    outline: 2px solid #b33425;
+    outline-offset: 1px;
+  }
+  #h22-offer-form .h22-offer-status.is-success:not(:empty) {
+    background: #e7f4ed;
     color: #0f7a4a;
   }
   .h22-offer-honey {
@@ -358,17 +401,20 @@ function harmat_unified_offer_modal_footer() {
   }
   @media (max-width: 720px) {
     .h22-offer-modal {
-      padding: 12px;
+      padding: 8px;
     }
-    .h22-offer-dialog {
-      width: min(100%, calc(100vw - 18px));
-      max-height: calc(100vh - 18px);
-      padding: 28px 18px 24px;
+    #h22-offer-modal .h22-offer-dialog {
+      width: calc(100vw - 16px);
+      max-height: calc(100vh - 16px);
+      max-height: calc(100dvh - 16px);
+      padding: 16px 16px max(16px, env(safe-area-inset-bottom));
       border-radius: 8px;
     }
-    .h22-offer-title {
-      font-size: 24px;
-    }
+    #h22-offer-title { font-size: 23px; margin-bottom: 12px; }
+    #h22-offer-modal .h22-offer-summary { padding: 10px 12px; }
+    #h22-offer-form .h22-offer-submit { width: 100%; }
+    #h22-offer-form .h22-offer-unit { margin-bottom: 4px; }
+    #h22-offer-form .h22-offer-extra { margin-bottom: 6px; }
     .h22-offer-grid,
     .h22-offer-row {
       grid-template-columns: 1fr;
@@ -377,13 +423,17 @@ function harmat_unified_offer_modal_footer() {
     .h22-offer-source-options {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    #h22-offer-form .h22-offer-source-option span {
+      padding: 8px 4px;
+      text-transform: none;
+      overflow-wrap: anywhere;
+    }
   }
 </style>
 <div class="h22-offer-modal" id="h22-offer-modal" hidden aria-hidden="true">
   <div class="h22-offer-dialog" role="dialog" aria-modal="true" aria-labelledby="h22-offer-title">
     <button class="h22-offer-close" type="button" data-h22-offer-close aria-label="Bez&aacute;r&aacute;s">&times;</button>
     <h2 class="h22-offer-title" id="h22-offer-title">Aj&aacute;nlatk&eacute;r&eacute;s</h2>
-    <p class="h22-offer-subtitle">T&ouml;ltse ki az adatokat, &eacute;s &eacute;rt&eacute;kes&iacute;t&eacute;si munkat&aacute;rsunk hamarosan felveszi &Ouml;nnel a kapcsolatot.</p>
     <div class="h22-offer-summary" data-h22-summary>
       <span data-h22-facts></span>
       <?php if ($specials): ?>
@@ -396,65 +446,80 @@ function harmat_unified_offer_modal_footer() {
       <?php endif; ?>
     </div>
     <form class="h22-offer-form" id="h22-offer-form" novalidate>
-      <div class="h22-offer-grid">
+      <details class="h22-offer-unit" open>
+        <summary data-language-protect>
+          <span lang="hu">Lakás kiválasztása</span><span lang="zh-Hans">选择房源</span>
+        </summary>
+        <div class="h22-offer-grid">
+          <div class="h22-offer-field">
+            <label for="h22-offer-building">&Eacute;p&uuml;let</label>
+            <select id="h22-offer-building" name="selected-building" data-h22-building></select>
+          </div>
+          <div class="h22-offer-field">
+            <label for="h22-offer-floor">Emelet</label>
+            <select id="h22-offer-floor" name="selected-floor" data-h22-floor></select>
+          </div>
+          <div class="h22-offer-field">
+            <label for="h22-offer-apartment">Lak&aacute;s</label>
+            <select id="h22-offer-apartment" name="selected-apartment" data-h22-apartment></select>
+          </div>
+        </div>
+      </details>
+      <div class="h22-offer-field h22-offer-name">
+        <label for="h22-offer-name">N&eacute;v *</label>
+        <input id="h22-offer-name" name="your-name" type="text" autocomplete="name" required>
+      </div>
+      <p class="h22-contact-note" id="h22-contact-note" data-language-protect>
+        <span lang="hu">Elég egy elérhetőséget megadni.</span>
+        <span lang="zh-Hans">电话或邮箱，填一项即可。</span>
+      </p>
+      <div class="h22-offer-row h22-offer-contacts">
         <div class="h22-offer-field">
-          <label for="h22-offer-building">&Eacute;p&uuml;let</label>
-          <select id="h22-offer-building" name="selected-building" data-h22-building></select>
+          <label for="h22-offer-phone">Telefonsz&aacute;m</label>
+          <input id="h22-offer-phone" name="your-phone" type="tel" autocomplete="tel" aria-describedby="h22-contact-note">
         </div>
         <div class="h22-offer-field">
-          <label for="h22-offer-floor">Emelet</label>
-          <select id="h22-offer-floor" name="selected-floor" data-h22-floor></select>
-        </div>
-        <div class="h22-offer-field">
-          <label for="h22-offer-apartment">Lak&aacute;s</label>
-          <select id="h22-offer-apartment" name="selected-apartment" data-h22-apartment></select>
+          <label for="h22-offer-email" data-language-protect><span lang="hu">E-mail-cím</span><span lang="zh-Hans">电子邮箱</span></label>
+          <input id="h22-offer-email" name="your-email" type="email" autocomplete="email" aria-describedby="h22-contact-note">
         </div>
       </div>
-      <div class="h22-offer-row">
-        <div class="h22-offer-field">
-          <label for="h22-offer-name">N&eacute;v *</label>
-          <input id="h22-offer-name" name="your-name" type="text" autocomplete="name" required>
+      <details class="h22-offer-extra">
+        <summary data-language-protect>
+          <span lang="hu">Üzenet és látogatás</span><span lang="zh-Hans">留言与到访意向</span>
+          <small lang="hu">Nem kötelező</small><small lang="zh-Hans">选填</small>
+        </summary>
+        <div class="h22-offer-field is-wide">
+          <label for="h22-offer-message">&Uuml;zenet</label>
+          <textarea id="h22-offer-message" name="your-message" maxlength="200"></textarea>
         </div>
-        <div class="h22-offer-field">
-          <label for="h22-offer-email">E-mail c&iacute;m *</label>
-          <input id="h22-offer-email" name="your-email" type="email" autocomplete="email" required>
+        <div class="h22-offer-row">
+          <div class="h22-offer-field">
+            <label for="h22-offer-date" data-language-protect>
+              <span lang="hu">Látogatás tervezett dátuma (opcionális)</span><span lang="zh-Hans">意向到访日期（选填）</span>
+            </label>
+            <input id="h22-offer-date" name="your-date" type="date" min="<?php echo esc_attr(wp_date('Y-m-d')); ?>">
+          </div>
+          <div class="h22-offer-field">
+            <label for="h22-offer-time">Id&#337;s&aacute;v</label>
+            <select id="h22-offer-time" name="your-time">
+              <option value="">Id&#337;s&aacute;v</option>
+              <option value="09:00-12:00">09:00-12:00</option>
+              <option value="12:00-15:00">12:00-15:00</option>
+              <option value="15:00-18:00">15:00-18:00</option>
+            </select>
+          </div>
         </div>
-      </div>
-      <div class="h22-offer-row">
-        <div class="h22-offer-field">
-          <label for="h22-offer-phone">Telefonsz&aacute;m *</label>
-          <input id="h22-offer-phone" name="your-phone" type="tel" autocomplete="tel" required>
-        </div>
-        <div class="h22-offer-field">
-          <label for="h22-offer-date">K&iacute;v&aacute;nt d&aacute;tum *</label>
-          <input id="h22-offer-date" name="your-date" type="date" min="<?php echo esc_attr(wp_date('Y-m-d')); ?>" required>
-        </div>
-      </div>
-      <div class="h22-offer-row is-single">
-        <div class="h22-offer-field">
-          <label for="h22-offer-time">Id&#337;s&aacute;v</label>
-          <select id="h22-offer-time" name="your-time">
-            <option value="">Id&#337;s&aacute;v</option>
-            <option value="09:00-12:00">09:00-12:00</option>
-            <option value="12:00-15:00">12:00-15:00</option>
-            <option value="15:00-18:00">15:00-18:00</option>
-          </select>
-        </div>
-      </div>
-      <fieldset class="h22-offer-source">
-        <legend>Honnan hallott r&oacute;lunk?</legend>
-        <div class="h22-offer-source-options">
-          <label class="h22-offer-source-option"><input type="radio" name="lead_source" value="K&uuml;lt&eacute;ri hirdet&eacute;s"><span>K&uuml;lt&eacute;ri hirdet&eacute;s</span></label>
-          <label class="h22-offer-source-option"><input type="radio" name="lead_source" value="Google keres&eacute;s"><span>Google keres&eacute;s</span></label>
-          <label class="h22-offer-source-option"><input type="radio" name="lead_source" value="ingatlan.com"><span class="notranslate" translate="no">ingatlan.com</span></label>
-          <label class="h22-offer-source-option"><input type="radio" name="lead_source" value="K&ouml;z&ouml;ss&eacute;gi m&eacute;dia"><span>K&ouml;z&ouml;ss&eacute;gi m&eacute;dia</span></label>
-          <label class="h22-offer-source-option"><input type="radio" name="lead_source" value="Egy&eacute;b"><span>Egy&eacute;b</span></label>
-        </div>
-      </fieldset>
-      <div class="h22-offer-field is-wide">
-        <label for="h22-offer-message">&Uuml;zenet</label>
-        <textarea id="h22-offer-message" name="your-message"></textarea>
-      </div>
+        <fieldset class="h22-offer-source">
+          <legend>Honnan hallott r&oacute;lunk?</legend>
+          <div class="h22-offer-source-options">
+            <label class="h22-offer-source-option"><input type="radio" name="lead_source" value="K&uuml;lt&eacute;ri hirdet&eacute;s"><span>K&uuml;lt&eacute;ri hirdet&eacute;s</span></label>
+            <label class="h22-offer-source-option"><input type="radio" name="lead_source" value="Google keres&eacute;s"><span>Google keres&eacute;s</span></label>
+            <label class="h22-offer-source-option"><input type="radio" name="lead_source" value="ingatlan.com"><span class="notranslate" translate="no">ingatlan.com</span></label>
+            <label class="h22-offer-source-option"><input type="radio" name="lead_source" value="K&ouml;z&ouml;ss&eacute;gi m&eacute;dia"><span>K&ouml;z&ouml;ss&eacute;gi m&eacute;dia</span></label>
+            <label class="h22-offer-source-option"><input type="radio" name="lead_source" value="Egy&eacute;b"><span>Egy&eacute;b</span></label>
+          </div>
+        </fieldset>
+      </details>
       <label class="h22-offer-privacy">
         <input type="checkbox" name="privacy-acceptance" value="1" required>
         <span>Elfogadom az <a href="<?php echo esc_url($privacy_url); ?>" target="_blank" rel="noopener">adatkezel&eacute;si t&aacute;j&eacute;koztat&oacute;t</a>.</span>
@@ -474,10 +539,10 @@ function harmat_unified_offer_modal_footer() {
       <input type="hidden" name="utm_campaign" value="">
       <input type="hidden" name="utm_content" value="">
       <input type="hidden" name="utm_term" value="">
+      <div class="h22-offer-status" data-h22-status role="status" tabindex="-1"></div>
       <div class="h22-offer-actions">
         <button class="h22-offer-submit" type="submit">K&uuml;ld&eacute;s</button>
       </div>
-      <div class="h22-offer-status" data-h22-status></div>
     </form>
   </div>
 </div>
@@ -510,11 +575,7 @@ function harmat_unified_offer_modal_footer() {
     sending: 'K\u00fcld\u00e9s...',
     send: 'K\u00fcld\u00e9s',
     priceOnRequest: '\u00c1r egyeztet\u00e9s alapj\u00e1n',
-    required: 'K\u00e9rj\u00fck, t\u00f6ltse ki a nevet, e-mail c\u00edmet, d\u00e1tumot, telefonsz\u00e1mot, \u00e9s fogadja el az adatkezel\u00e9si t\u00e1j\u00e9koztat\u00f3t.',
-    invalidEmail: 'K\u00e9rj\u00fck, adjon meg egy \u00e9rv\u00e9nyes e-mail c\u00edmet.',
-    invalidDate: 'K\u00e9rj\u00fck, v\u00e1lasszon mai vagy k\u00e9s\u0151bbi d\u00e1tumot.',
     success: 'K\u00f6sz\u00f6nj\u00fck, megkaptuk \u00e9rdekl\u0151d\u00e9s\u00e9t.',
-    failed: 'A k\u00fcld\u00e9s nem siker\u00fclt. K\u00e9rj\u00fck, pr\u00f3b\u00e1lja \u00fajra.',
     messagePrefix: 'A ',
     messageSuffix: ' lak\u00e1s ir\u00e1nt \u00e9rdekl\u0151d\u00f6m.'
   };
@@ -777,10 +838,16 @@ function harmat_unified_offer_modal_footer() {
     selectValue(fields.building, itemBuilding(item));
     selectValue(fields.floor, itemFloor(item));
     selectValue(fields.apartment, code);
+    updatePropertyFields(item);
+  }
+
+  function updatePropertyFields(item) {
+    var code = itemCode(item);
     setField('selected-area', itemArea(item));
     setField('selected-rooms', itemRooms(item));
     setField('selected-price', itemPrice(item));
-    setField('selected-url', itemUrl(item) || window.location.href);
+    // A generic page is the inquiry source, not a property URL.
+    setField('selected-url', itemUrl(item));
     setSummary(item);
     var messageField = form.querySelector('[name="your-message"]');
     if (messageField) {
@@ -796,7 +863,7 @@ function harmat_unified_offer_modal_footer() {
   function syncSelectedFromSelects() {
     var item = findItemByCode(fields.apartment && fields.apartment.value);
     if (item) applyItem(item);
-    else setSummary(null);
+    else updatePropertyFields(null);
   }
 
   function refreshDependentSelects(kind) {
@@ -817,7 +884,7 @@ function harmat_unified_offer_modal_footer() {
     fields.apartment.innerHTML = '';
     addOption(fields.apartment, '', TXT.apartment);
     unique(pool.map(itemCode)).forEach(function (value) { addOption(fields.apartment, value, value); });
-    setSummary(null);
+    updatePropertyFields(null);
   }
 
   function isOfferTrigger(node) {
@@ -830,27 +897,94 @@ function harmat_unified_offer_modal_footer() {
     return false;
   }
 
-  function validate() {
-    var nameField = form.querySelector('[name="your-name"]');
-    var emailField = form.querySelector('[name="your-email"]');
-    var phoneField = form.querySelector('[name="your-phone"]');
-    var dateField = form.querySelector('[name="your-date"]');
-    var privacyField = form.querySelector('[name="privacy-acceptance"]');
-    var name = nameField.value.trim();
-    var email = emailField.value.trim();
-    var phone = phoneField.value.trim();
-    var date = dateField.value.trim();
+  var dialog = modal.querySelector('.h22-offer-dialog');
+  var compact = window.matchMedia('(max-width: 720px)');
+  var contact = form.elements;
+  var problems = {
+    'your-name': ['Kérjük, adja meg a nevét.', '请填写姓名。'],
+    contact: ['Adja meg a telefonszámát vagy az e-mail-címét.', '请填写电话或邮箱，任选一项即可。'],
+    'your-phone': ['Ellenőrizze a telefonszámot (7–15 számjegy).', '请检查电话号码，应包含 7 至 15 位数字。'],
+    'your-email': ['Kérjük, adjon meg érvényes e-mail-címet.', '请输入有效的邮箱地址。'],
+    'your-date': ['Válassza a mai napot vagy egy későbbi dátumot.', '请选择今天或之后的日期。'],
+    'privacy-acceptance': ['Kérjük, fogadja el az adatkezelési tájékoztatót.', '请阅读并同意隐私声明。'],
+    nameUrl: ['A név nem tartalmazhat webcímet.', '姓名中不能包含网址。'],
+    expired: ['A munkamenet lejárt. Kérjük, frissítse az oldalt.', '页面已过期，请刷新后重试。'],
+    duplicate: ['Nemrég már megkaptuk érdeklődését.', '我们刚刚已收到您的询价，无需重复提交。'],
+    limited: ['Kérjük, próbálja újra pár perc múlva.', '提交过于频繁，请稍后再试。'],
+    failed: ['Nem sikerült elküldeni az érdeklődést. Kérjük, próbálja újra.', '提交失败，请重试。']
+  };
+  var invalidField;
+  var error = document.createElement('div');
+  error.id = 'h22-field-error';
+  error.className = 'h22-field-error';
+  error.setAttribute('role', 'alert');
 
-    if (!name || !email || !phone || !date || !privacyField.checked) {
-      return TXT.required;
+  function clearProblem() {
+    if (invalidField) {
+      invalidField.removeAttribute('aria-invalid');
+      invalidField.removeAttribute('aria-errormessage');
+      error.remove();
+      invalidField = null;
     }
-    if (!emailField.checkValidity()) {
-      return TXT.invalidEmail;
+    fields.status.className = 'h22-offer-status';
+    fields.status.textContent = '';
+  }
+
+  function showProblem(key) {
+    clearProblem();
+    var fieldName = key === 'contact' ? 'your-phone' : key === 'nameUrl' ? 'your-name' : key;
+    invalidField = contact.namedItem(fieldName);
+    var notice = fields.status;
+    if (invalidField) {
+      var section = invalidField.closest('details');
+      if (section) section.open = true;
+      invalidField.setAttribute('aria-invalid', 'true');
+      invalidField.setAttribute('aria-errormessage', error.id);
+      var group = invalidField.closest('.h22-offer-field, .h22-offer-privacy');
+      if (group.tagName === 'LABEL') group.after(error);
+      else group.appendChild(error);
+      notice = error;
     }
-    if ((dateField.min && date < dateField.min) || !dateField.checkValidity()) {
-      return TXT.invalidDate;
-    }
+    notice.textContent = '';
+    notice.setAttribute('data-language-protect', '');
+    ['hu', 'zh-Hans'].forEach(function (lang, i) {
+      var span = document.createElement('span');
+      span.lang = lang;
+      span.textContent = problems[key][i];
+      notice.appendChild(span);
+    });
+    if (modal.hidden) return;
+    var focus = invalidField || notice;
+    focus.focus({ preventScroll: true });
+    focus.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
+
+  function validate() {
+    var phone = contact['your-phone'].value.trim();
+    var email = contact['your-email'];
+    var date = contact['your-date'];
+    if (!contact['your-name'].value.trim()) return 'your-name';
+    if (!phone && !email.value.trim()) return 'contact';
+    if (phone && (!/^\+?[\d\s().-]+$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g, '')))) return 'your-phone';
+    if (email.value && (!email.validity.valid || !/@[^@]+\.[^@]+$/.test(email.value))) return 'your-email';
+    if (date.validity.badInput || (date.value && (date.value < date.min || !date.validity.valid))) return 'your-date';
+    if (!contact['privacy-acceptance'].checked) return 'privacy-acceptance';
     return '';
+  }
+
+  function serverProblem(data) {
+    switch (data.code) {
+      case 'harmat_offer_required': return validate() || 'failed';
+      case 'harmat_offer_invalid_phone': return 'your-phone';
+      case 'harmat_offer_invalid_email': return 'your-email';
+      case 'harmat_offer_antispam_invalid_name': return 'nameUrl';
+      case 'harmat_offer_integrity_bad_date': return 'your-date';
+      case 'harmat_offer_bad_nonce':
+      case 'harmat_offer_integrity_bad_nonce': return 'expired';
+      case 'harmat_offer_duplicate_limited': return 'duplicate';
+      case 'harmat_offer_rate_limited': return 'limited';
+      default: return 'failed';
+    }
   }
 
   function setSubmitting(active) {
@@ -937,16 +1071,16 @@ function harmat_unified_offer_modal_footer() {
   function open(trigger) {
     populateSelects();
     fillTracking();
-    fields.status.className = 'h22-offer-status';
-    fields.status.textContent = '';
+    clearProblem();
     applyItem(triggerItem(trigger));
+    form.querySelector('.h22-offer-unit').open = !compact.matches || !fields.apartment.value;
+    form.querySelector('.h22-offer-extra').open = !!contact['your-date'].value;
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('h22-offer-open');
-    window.setTimeout(function () {
-      var target = form.querySelector('[name="your-name"]');
-      if (target) target.focus({ preventScroll: true });
-    }, 80);
+    dialog.scrollTop = 0;
+    var target = compact.matches ? modal.querySelector('[data-h22-offer-close]') : contact['your-name'];
+    target.focus({ preventScroll: true });
   }
 
   function close() {
@@ -957,12 +1091,12 @@ function harmat_unified_offer_modal_footer() {
 
   function submit(event) {
     event.preventDefault();
-    fields.status.className = 'h22-offer-status';
-    fields.status.textContent = '';
+    if (fields.submit.disabled) return;
+    clearProblem();
 
     var validationMessage = validate();
     if (validationMessage) {
-      fields.status.textContent = validationMessage;
+      showProblem(validationMessage);
       return;
     }
 
@@ -978,7 +1112,8 @@ function harmat_unified_offer_modal_footer() {
         return { ok: response.ok, data: data };
       });
     }).then(function (result) {
-      if (result.ok && result.data && result.data.success) {
+      if (result.ok && result.data && result.data.success && result.data.id > 0) {
+        fields.status.removeAttribute('data-language-protect');
         fields.status.className = 'h22-offer-status is-success';
         fields.status.textContent = TXT.success;
         try {
@@ -987,11 +1122,11 @@ function harmat_unified_offer_modal_footer() {
         window.setTimeout(function () { window.location.href = thankYouUrl; }, 300);
         return;
       }
-      fields.status.textContent = result.data && result.data.message ? result.data.message : TXT.failed;
       setSubmitting(false);
+      showProblem(serverProblem(result.data || {}));
     }).catch(function () {
-      fields.status.textContent = TXT.failed;
       setSubmitting(false);
+      showProblem('failed');
     });
   }
 
@@ -1010,6 +1145,10 @@ function harmat_unified_offer_modal_footer() {
     refreshDependentSelects('floor');
   });
   fields.apartment.addEventListener('change', syncSelectedFromSelects);
+  form.addEventListener('input', function (event) {
+    var changedContact = invalidField === contact['your-phone'] && !invalidField.value && event.target === contact['your-email'];
+    if (event.target === invalidField || changedContact) clearProblem();
+  });
   form.addEventListener('submit', submit);
 
   removeLegacyPopups();

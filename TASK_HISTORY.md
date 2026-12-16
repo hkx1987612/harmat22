@@ -2,6 +2,26 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-17 - Shorter public inquiry on phones and desktop
+
+- Released the bilingual public inquiry modal 1.1.0 and public intake
+  validation only. Name, privacy and at least one valid contact are required.
+  Visit preference is optional and is not an appointment. Protect prior
+  contact/date values against partial retries. Keep prices, quotes, bookings,
+  ad settings, CRM reports and mail routing unchanged.
+- Post-release: 10 live public routes checked with anonymous GETs. 14 Chrome
+  runs (6 desktop, 8 mobile emulation) in HU and ZH, including detail, home,
+  finder and landing navigation. 72 field-error focus/visibility checks.
+  Intercept submissions locally; use the exact released handler in SQLite,
+  never a live test lead. No customer data or outgoing mail in tests.
+  Run server-config/maintenance/2026-12-17-test-mobile-offer.php with CLI
+  PHP, pdo_sqlite and mbstring. No physical device was connected.
+- Baseline 78ac36a. The live controller omits unrelated dashboard features
+  present in Git. Do not copy the full Git controller onto production.
+  Use server-config/maintenance/2026-12-17-mobile-offer.py --verify BACKUP
+  or --rollback BACKUP with the verified private backup path in ignored
+  outputs/2026-12-17-mobile-inquiry/release.json. Restore source only.
+
 ## 2026-12-15 - CRM mailbox split view and formatting
 
 - Released the approved desktop reader and docked composer, adjustable width,

@@ -250,7 +250,7 @@ final class Harmat_Sales_Manager {
         }
 
         $name = $this->cf7_posted_text($posted, 'your-name');
-        $email = sanitize_email($this->cf7_posted_text($posted, 'your-email'));
+        $email = $this->cf7_posted_text($posted, 'your-email');
         $phone = $this->cf7_posted_text($posted, 'your-phone');
         $date = $this->cf7_posted_text($posted, 'your-date');
         $time = $this->cf7_posted_text($posted, 'your-time');
@@ -258,15 +258,27 @@ final class Harmat_Sales_Manager {
         $apartment = $this->cf7_posted_text($posted, 'selected-apartment');
         $privacy = $this->cf7_posted_text($posted, 'privacy-acceptance');
 
-        if ($name === '' || !is_email($email) || $phone === '' || $date === '' || $privacy === '') {
+        $no_contact = $email === '' && $phone === '';
+        if ($name === '' || $no_contact || $privacy === '') {
             return new WP_Error(
                 'harmat_offer_required',
-                'Kérjük, töltse ki a nevet, e-mail címet, dátumot, telefonszámot, és fogadja el az adatkezelési tájékoztatót.',
+                'Kérjük, adja meg a nevét és legalább egy elérhetőségét, majd fogadja el az adatkezelési tájékoztatót.',
                 array('status' => 400)
             );
         }
 
-        if (!$this->public_offer_rate_allowed($email)) {
+        // Never silently change the recipient, even when a phone number is also provided.
+        if ($email !== '' && (!is_email($email) || sanitize_email($email) !== $email)) {
+            return new WP_Error('harmat_offer_invalid_email', 'Kérjük, adjon meg egy érvényes e-mail címet.',
+                array('status' => 400, 'field' => 'your-email'));
+        }
+        $digits = preg_replace('/\D+/', '', $phone);
+        if ($phone !== '' && (!preg_match('/^\+?[\d\s().-]+$/D', $phone) || strlen($digits) < 7 || strlen($digits) > 15)) {
+            return new WP_Error('harmat_offer_invalid_phone', 'Kérjük, adjon meg egy érvényes telefonszámot.',
+                array('status' => 400, 'field' => 'your-phone'));
+        }
+
+        if (!$this->public_offer_rate_allowed($email !== '' ? $email : 'tel:' . $digits)) {
             return new WP_Error(
                 'harmat_offer_rate_limited',
                 'Köszönjük. Kérjük, várjon néhány percet az újabb küldés előtt.',
@@ -275,11 +287,7 @@ final class Harmat_Sales_Manager {
         }
 
         if (!$this->public_offer_duplicate_allowed($email, $phone)) {
-            return new WP_Error(
-                'harmat_offer_duplicate_limited',
-                'Köszönjük, az adataival nemrég már érkezett érdeklődés. Kérjük, várjon néhány percet az újabb küldés előtt.',
-                array('status' => 429)
-            );
+            return $this->public_offer_duplicate_error();
         }
 
         $property_id = $apartment ? $this->property_id_by_title($apartment) : 0;
@@ -330,6 +338,12 @@ final class Harmat_Sales_Manager {
 
         $hash = $this->cf7_offer_submission_hash($stored);
         $post_id = $this->existing_cf7_offer_inquiry_id($hash, $stored);
+
+        // An email-only retry can match a recent, more complete inquiry for the same home.
+        if ($post_id && (($phone === '' && get_post_meta($post_id, '_harmat_offer_phone', true))
+            || ($date === '' && get_post_meta($post_id, '_harmat_offer_date', true)))) {
+            return $this->public_offer_duplicate_error();
+        }
 
         if (!$post_id) {
             $post_id = wp_insert_post(array(
@@ -2208,15 +2222,23 @@ final class Harmat_Sales_Manager {
         return $stored;
     }
 
-    private function public_offer_rate_allowed($email) {
+    private function public_offer_rate_allowed($contact) {
         $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
-        $key = 'harmat_offer_rate_' . md5($ip . '|' . strtolower((string) $email));
+        $key = 'harmat_offer_rate_' . md5($ip . '|' . strtolower((string) $contact));
         $count = (int) get_transient($key);
         if ($count >= 12) {
             return false;
         }
         set_transient($key, $count + 1, 10 * MINUTE_IN_SECONDS);
         return true;
+    }
+
+    private function public_offer_duplicate_error() {
+        return new WP_Error(
+            'harmat_offer_duplicate_limited',
+            'Köszönjük, az adataival nemrég már érkezett érdeklődés. Kérjük, várjon néhány percet az újabb küldés előtt.',
+            array('status' => 429)
+        );
     }
 
     private function public_offer_duplicate_allowed($email, $phone) {
