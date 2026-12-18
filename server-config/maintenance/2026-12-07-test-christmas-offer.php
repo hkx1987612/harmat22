@@ -255,6 +255,42 @@ check(substr_count($limited, 'class="hco-card"') === 3 && substr_count($limited,
 check(strpos($limited, 'hco-question-answer') === false && strpos($limited, '前完成认购') !== false,
     'Unqualified question omitted, regular terms and cards retained');
 check(strpos($limited, '>Foglalva<') !== false && strpos($limited, '>Eladva<') !== false, 'Current public inventory states');
+$booked = $rows;
+foreach ($codes as $code) $booked[$code]['status'] = 'reserved';
+$home = str_replace('<div class="hhf-apartment-grid"', '<section class="hhf-hero" id="hhf-kezdolap"></section><div class="hhf-apartment-grid"', $raw);
+$reference = harmat_hco_inject($home, $booked);
+check(substr_count($reference, 'data-status="reserved"') === 3 && substr_count($reference, '>Foglalva<') === 3
+    && substr_count($reference, 'data-hco-zh="已预订"') === 3, 'All three reserved homes remain visible');
+check(str_contains($reference, 'Mindhárom lakás foglalt') && str_contains($reference, '三套特惠房源均已预订')
+    && str_contains($reference, '特别说明') && str_contains($reference, '特惠价仅供参考')
+    && str_contains($reference, '圣诞特惠 · 三套均已预订') && str_contains($reference, '查看特惠价')
+    && str_contains($reference, 'tájékoztató jellegűek'), 'Both languages identify reference prices');
+foreach ($booked as $code => $row) {
+    check(preg_match('~<article class="hco-card" data-unit="'.$code.'".*?</article>~s', $reference, $card) === 1,
+        'Booked card present: '.$code);
+    foreach (array('price', 'offer') as $key) {
+        check(str_contains($card[0], harmat_hco_money($row[$key]))
+            && str_contains($card[0], harmat_hco_money(harmat_hco_unit_price($row[$key], $row['area_hundredths'])).'/m²'),
+            'Correct total and unit price: '.$code);
+    }
+    check(str_contains($card[0], 'href="'.$row['url'].'"'), 'Keep the direct link: '.$code);
+}
+foreach (array('data-hco-click=', 'id="hco-click-script"', 'class="hco-start"', 'class="hco-saving"',
+    'id="hco-question-answer"', '套在售', '前完成认购', 'data-status="current"') as $marker) {
+    check(!str_contains($reference, $marker), 'No active offer marker in the reserved view: '.$marker);
+}
+$missing = $booked;
+unset($missing['A1-F-L2']);
+check(harmat_hco_inject($home, $missing) === $home, 'Never infer three reservations from incomplete inventory');
+$mixed = $booked;
+$mixed['A1-F-L2']['status'] = 'sold';
+check(harmat_hco_inject($home, $mixed) === $home, 'A sale is not a reservation');
+$reopened = $booked;
+$reopened['A1-2-L2']['status'] = 'current';
+$resumed = harmat_hco_inject($home, $reopened);
+check(!str_contains($resumed, '特惠价仅供参考') && substr_count($resumed, 'class="hco-offer"') === 2,
+    'Returning a unit to stock restores only that active offer');
+if (in_array('--render-reserved', $argv, true)) { echo $reference; exit; }
 $fixture[0]['price']--;
 $fixture[1]['sales_area']++;
 $fixture[2]['hide_price'] = true;

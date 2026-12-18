@@ -168,7 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.className = `apt-card status-${data.status}`;
                 card.setAttribute('data-id', id);
 
-                let priceText = data.status === 'available' ? 'Érdeklődjön' : (data.status === 'reserved' ? 'Egyeztetés alatt' : 'Eladva');
+                let priceText = data.status === 'available' ? 'Érdeklődjön' : (data.status === 'reserved' ? 'Foglalva' : 'Eladva');
                 let imgHtml = data.image ? `<img src="${data.image}" class="apt-card-img" alt="Alaprajz" loading="lazy" decoding="async">` : `<div class="apt-card-img">Nincs kép</div>`;
 
                 card.innerHTML = `

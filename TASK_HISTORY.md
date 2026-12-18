@@ -2,6 +2,23 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-18 - Reserved Christmas apartments
+
+- After a private backup, reserved A1-1-L2 and A1-2-L2 in the central
+  inventory. A1-F-L2 was already reserved. Verified 48 reserved, 76 current;
+  all 124 prices and the other 122 statuses matched the pre-change snapshot.
+  No new sales records, inquiries or changes to quotes or appointments.
+- Home Christmas offer 1.3.2 keeps the original and special totals and
+  unit prices as references only when all three approved units are reserved.
+  The original campaign end still applies. No active-sale prompts or offer
+  click tracking in this state. Virtual viewer 6.6 renders the reserved label
+  immediately, using the existing Chinese translation.
+- PHP inventory/expiry tests and three language tests passed. Checked eight
+  live routes in Hungarian and Chinese in Chrome at 1440 and 390 CSS pixels
+  (mobile emulation). Verified all three units in the reserved and all tabs,
+  absent in current and the general inquiry list, with matching status on
+  home, detail and A1 virtual cards. No live test submission.
+
 ## 2026-12-17 - Shorter public inquiry on phones and desktop
 
 - Released the bilingual public inquiry modal 1.1.0 and public intake
