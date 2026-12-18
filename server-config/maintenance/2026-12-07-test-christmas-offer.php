@@ -145,7 +145,7 @@ if ($price_led) {
     $linked = harmat_hco_inject($hero, $rows);
     check(substr_count($linked, 'id="hco-jump" href="#harmat-christmas-offer"') === 1
         && str_contains($linked, 'Karácsonyi ajánlat · 3 lakás')
-        && str_contains($linked, '圣诞特惠 · 3 套在售')
+        && str_contains($linked, '圣诞特惠 · 3 套可售')
         && substr_count($linked, harmat_hco_start_price(60228000)) === 2
         && substr_count($linked, 'class="qa-price"') === 3
         && strpos($linked, 'data-unit="A1-2-L2"') < strpos($linked, 'data-unit="A1-F-L2"'), 'Compact pair before separate ground-floor offer');
@@ -157,7 +157,7 @@ if ($price_led) {
         if ($state === 'missing') unset($changed['A1-F-L2']);
         else $changed['A1-F-L2']['status'] = $state;
         $two = harmat_hco_inject($hero, $changed);
-        check(str_contains($two, '圣诞特惠 · 2 套在售') && str_contains($two, '2 új építésű lakás Kőbányán')
+        check(str_contains($two, '圣诞特惠 · 2 套可售') && str_contains($two, '2 új építésű lakás Kőbányán')
             && substr_count($two, 'data-plan="') === 2 && !str_contains($two, 'data-hco-click="A1-F-L2"')
             && !str_contains($two, harmat_hco_money(70696831)), 'Ground floor is not on offer: '.$state);
     }
@@ -276,7 +276,7 @@ foreach ($booked as $code => $row) {
     check(str_contains($card[0], 'href="'.$row['url'].'"'), 'Keep the direct link: '.$code);
 }
 foreach (array('data-hco-click=', 'id="hco-click-script"', 'class="hco-start"', 'class="hco-saving"',
-    'id="hco-question-answer"', '套在售', '前完成认购', 'data-status="current"') as $marker) {
+    'id="hco-question-answer"', '套可售', '前完成认购', 'data-status="current"') as $marker) {
     check(!str_contains($reference, $marker), 'No active offer marker in the reserved view: '.$marker);
 }
 $missing = $booked;
@@ -285,11 +285,28 @@ check(harmat_hco_inject($home, $missing) === $home, 'Never infer three reservati
 $mixed = $booked;
 $mixed['A1-F-L2']['status'] = 'sold';
 check(harmat_hco_inject($home, $mixed) === $home, 'A sale is not a reservation');
-$reopened = $booked;
-$reopened['A1-2-L2']['status'] = 'current';
-$resumed = harmat_hco_inject($home, $reopened);
-check(!str_contains($resumed, '特惠价仅供参考') && substr_count($resumed, 'class="hco-offer"') === 2,
-    'Returning a unit to stock restores only that active offer');
+foreach ($codes as $code) {
+    $reopened = $booked;
+    $reopened[$code]['status'] = 'current';
+    $resumed = harmat_hco_inject($home, $reopened);
+    check(str_contains($resumed, '1 套可售，2 套已预订') && str_contains($resumed, '1 lakás elérhető, 2 már foglalt')
+        && str_contains($resumed, '<strong>'.$code.' · '.harmat_hco_money($reopened[$code]['offer']).'</strong>')
+        && !str_contains($resumed, '三套均已预订') && !str_contains($resumed, 'Mindhárom lakás foglalt')
+        && !str_contains($resumed, '低于 110') && !str_contains($resumed, 'data-hco-zh="起"')
+        && substr_count($resumed, 'data-hco-zh="可售"') === 1 && substr_count($resumed, 'data-hco-zh="已预订"') === 2,
+        'Single available unit and its exact price: '.$code);
+    check(substr_count($resumed, 'class="hco-offer"') === 2 && substr_count($resumed, 'class="hco-reference-price"') === 4
+        && substr_count($resumed, 'class="hco-note"') === 2 && substr_count($resumed, 'class="hco-saving"') === 1
+        && substr_count($resumed, 'data-hco-click="') === 1 && str_contains($resumed, 'data-hco-click="'.$code.'"'),
+        'Only the available unit is promoted: '.$code);
+    if ($code === 'A1-F-L2') $groundOnly = $resumed;
+    $another = $code === 'A1-F-L2' ? 'A1-1-L2' : 'A1-F-L2';
+    $reopened[$another]['status'] = 'sold';
+    check(harmat_hco_single_available($reopened) === '', 'Sold is not reserved');
+    unset($reopened[$another]);
+    check(harmat_hco_single_available($reopened) === '', 'Partial data is not a reservation');
+}
+if (in_array('--render-ground-only', $argv, true)) { echo $groundOnly; exit; }
 if (in_array('--render-reserved', $argv, true)) { echo $reference; exit; }
 $fixture[0]['price']--;
 $fixture[1]['sales_area']++;

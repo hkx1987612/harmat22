@@ -27,7 +27,7 @@
       [new RegExp('^(?:Az alapterület|A belső alapterület) ' + quantity + ' m²\\.(?: |$)'), n => '室内面积为 ' + n[1] + ' m²。'],
       [new RegExp('^A lakáshoz ' + quantity + ' m²-es (terasz / erkély|kert / terasz) kapcsolódik\\.(?: |$)'), n => '另有 ' + n[1] + ' m² 的' + (n[2] === 'kert / terasz' ? '花园 / 露台' : '露台 / 阳台') + '。'],
       [new RegExp('^Az értékesítési terület ' + quantity + ' m²\\.(?: |$)'), n => '销售面积为 ' + n[1] + ' m²。'],
-      [/^Az ingatlan jelenlegi státusza: (elérhető|foglalva|foglalt|értékesített|eladva)\.(?: |$)/, n => '当前状态：' + ({'elérhető':'可售','foglalva':'已预订','foglalt':'已预订','értékesített':'已售','eladva':'已售'})[n[1]] + '。'],
+      [/^Az ingatlan jelenlegi státusza: (elérhető|foglalva|foglalt|értékesített|eladva)\.(?: |$)/, n => '当前状态：' + ({'elérhető':'可售','foglalva':'已预订','foglalt':'已预订','értékesített':'已售出','eladva':'已售出'})[n[1]] + '。'],
       [new RegExp('^Az aktuális vételár ' + quantity + ' Ft\\.(?: |$)'), n => '当前售价为 ' + n[1] + ' Ft。']
     ];
     let count = 0;

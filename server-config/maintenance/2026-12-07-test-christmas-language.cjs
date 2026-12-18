@@ -23,7 +23,7 @@ async function setup(stored = false, surface = 'harmat-christmas-offer') {
   const dom = new JSDOM('<html lang="hu"><body><main id="harmat-home-family">'
     + '<h1>Harmat Lakópark</h1><section id="'+surface+'" lang="hu" data-language-protect="">'
     + '<h3><span data-hco-zh="圣诞购房特惠" data-hco-en="Christmas offer">Karácsonyi lakásajánlat</span></h3>'
-    + '<span data-hco-zh="在售" data-hco-en="Available">Elérhető</span></section></main>'
+    + '<span data-hco-zh="可售" data-hco-en="Available">Elérhető</span></section></main>'
     + '<div id="harmat-internal-language"><button data-hil-language="hu">Magyar</button>'
     + '<button data-hil-language="zh-Hans" disabled>中文</button><span data-hil-status></span></div>'
     + '<script id="harmat-internal-language-config" type="application/json">'
@@ -77,6 +77,7 @@ test('real language button loads the dictionary, changes the promo and switches 
     f.healthy();
     assert.equal(f.d.documentElement.lang, 'zh-Hans');
     assert.equal(f.d.querySelector('#harmat-christmas-offer h3').textContent, '圣诞购房特惠');
+    assert.equal(f.d.querySelector('#harmat-christmas-offer > span').textContent, '可售');
     f.d.querySelector('[data-hil-language="hu"]').click();
     await settle();
     f.healthy();

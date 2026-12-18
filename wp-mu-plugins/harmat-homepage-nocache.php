@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Public Page Cache Policy
  * Description: Allows short anonymous caching for the homepage and apartment search with safe invalidation.
- * Version: 2.0.0
+ * Version: 2.0.1
  */
 
 if (!defined('ABSPATH')) {
@@ -70,6 +70,12 @@ function harmat_public_page_cache_property_changed($post_id, $meta_key = '') {
         && $meta_key !== '_thumbnail_id'
     ) {
         return;
+    }
+
+    // Inventory updates can write metadata without firing save_post_property.
+    if (in_array($meta_key, array('property_status', 'property_under_offer'), true)) {
+        delete_transient('harmat_unified_sales_front_data_v3');
+        delete_transient('harmat_offer_apartment_picker_data_v3');
     }
 
     $GLOBALS['harmat_public_page_cache_purge_pending'] = true;

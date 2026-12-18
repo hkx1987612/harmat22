@@ -2,6 +2,27 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-18 - Ground floor reopened and public labels aligned
+
+- Supersedes the previous all-reserved snapshot. Reopened only A1-F-L2,
+  after a private backup and checks for linked deals and sale fields.
+  A1-1-L2 and A1-2-L2 remain reserved. Verified 77 current and 47 reserved,
+  no price changes or changes to the other 123 inventory statuses.
+- Home Christmas offer 1.3.3 shows one available apartment, its exact price
+  and two reserved reference cards only when all three statuses support
+  that statement. Only the available card carries the promotion click tag.
+  Unified the public status labels in the Chinese dictionary, property
+  summaries, campaign and virtual viewer 6.7. Language controller 1.1.3
+  pins the new assets. No changes to quotes, appointments or customer data.
+- The virtual selector used a stale 30-minute sales payload and a separate
+  six-hour picker cache after metadata-only updates. Public cache policy
+  2.0.1 invalidates both lists on property_status or property_under_offer
+  changes, even when save_post_property does not fire. Run
+  server-config/maintenance/2026-12-18-test-public-status-cache.php with PHP.
+  Checked all 124 public inventory records across sources and both languages
+  on home, finder, three details and three virtual routes in Chrome
+  (desktop and mobile emulation). No test submission.
+
 ## 2026-12-18 - Reserved Christmas apartments
 
 - After a private backup, reserved A1-1-L2 and A1-2-L2 in the central

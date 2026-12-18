@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Internal Public Language
  * Description: Reviewed local Chinese display translations; no inventory or form writes.
- * Version: 1.1.2
+ * Version: 1.1.3
  */
 if (!defined('ABSPATH')) { exit; }
 
@@ -44,8 +44,8 @@ function harmat_internal_language_assets() {
         'runtime.css' => '1d499473464720f1d9dd3aeb09f1725d65993fc2dd070bf5c5754ad747232137',
         'bootstrap.js' => '8cff8f53433353400ba428ac6c75b6263666cc36a6ab8e59ae920f667afc1d52',
         'reviewed-copy.js' => '5cc439c2b6352f68bf8c86473d8393f68011b700d0957206c27d9f811125ab4a',
-        'patterns.js' => 'cc5d50fe6f7a2719c40413d76d4de54e82d7f34eec570f4d7397262d0a30807e',
-        'zh-Hans.json' => 'c6c1a1f3bfac6132226bff2c87a460f86776910d83815a2444834376651e1fde',
+        'patterns.js' => '1d45e5d061ce321f85081ff187bba893382a49d1033c6c727da01fb8024366b9',
+        'zh-Hans.json' => '4f9e22c4317764b078d7690370adcba3e297989cbbcde9980c94ead108eeafa9',
     );
 }
 
