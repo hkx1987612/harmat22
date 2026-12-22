@@ -39,7 +39,7 @@ function VersionUnchanged {
     if ($data -notmatch '\bversionCode=11\b') { throw 'Fixture APK was unexpectedly installed' }
 }
 function OfferUpdate {
-    Tap '设置'; Tap '检查更新'; [void](Node '可更新到 1.1.2-test-qa')
+    Tap '设置'; Tap '检查更新'; [void](Node '可更新到 1.1.3-test-qa')
 }
 try {
     [void](Run @('shell','pm','clear',$package))
@@ -73,9 +73,9 @@ try {
     for ($i=0; $i -lt 24; $i++) {
         Start-Sleep -Seconds 1
         $data=(Run @('shell','dumpsys','package',$package)) -join ' '
-        if ($data -match '\bversionCode=13\b') { break }
+        if ($data -match '\bversionCode=14\b') { break }
     }
-    if ($data -notmatch '\bversionCode=13\b') {
+    if ($data -notmatch '\bversionCode=14\b') {
         [void](Dump 'automatic-result')
         throw 'Automatic test upgrade not observed'
     }

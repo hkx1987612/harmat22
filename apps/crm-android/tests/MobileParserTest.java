@@ -163,6 +163,17 @@ public final class MobileParserTest {
                 Mailbox.Page detail=PortalPage.parseMailbox(opened,read).mailbox;
                 check(detail.samples().isEmpty(), "no samples in message view");
                 Mailbox.Message message=detail.message();
+                check(sent==message.ticket().isEmpty(),"only received messages get assistant access");
+                if (!sent) {
+                    String endpoint=Mailbox.assistantUri(read,lang,message.ticket()).toString();
+                    check(endpoint.startsWith("https://harmat22.hu/sales/?view=mailbox&account="+(julia?"julia":"sales"))
+                        && endpoint.contains("mail_ai="+lang) && !endpoint.contains(message.ticket()),"fixed, ticket-free URI");
+                    for (String invalid:new String[]{opened.replace("data-ai-box=","wrong="),
+                        opened.replace("data-ai-id=","wrong="),opened.replace("demotest01","bad:ticket"),
+                        opened.replace("data-ai-page=","wrong="),opened.replace("data-ai-lang=","wrong=")}) {
+                        check(PortalPage.parseMailbox(invalid,read).mailbox.message().ticket().isEmpty(),"reject invalid AI scope");
+                    }
+                }
                 check(message.attachments().size()==2,"PDF and image previews");
                 for (String invalid:new String[]{opened.replace("preview_token=","other="),opened.replace("mail_preview=","mail_preview=0."),
                     opened.replace("preview_token=", "reply=1&amp;preview_token=")}) {

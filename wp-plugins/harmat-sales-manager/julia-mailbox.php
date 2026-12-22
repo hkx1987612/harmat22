@@ -6,6 +6,7 @@ namespace Harmat\SalesMailbox;
 defined('ABSPATH') || exit;
 require_once __DIR__.'/mailbox-translation.php';
 require_once __DIR__.'/mailbox-attachments.php';
+require_once __DIR__.'/mailbox-ai.php';
 
 final class JuliaMailbox {
     private static function url(array $query = []): string {
@@ -36,6 +37,11 @@ final class JuliaMailbox {
         if ($json === null) return null;
         $data = json_decode($json, true);
         return is_array($data) && isset($data['rows']) ? $data : null;
+    }
+
+    public static function forTranslation(string $ref,int $page): ?array {
+        if (!Portal::allowed() || !preg_match('/^[a-f0-9]{64}$/D',$ref) || $page<1 || $page>400) return null;
+        return self::read('inbox',$ref,$page)['message']??null;
     }
 
     public static function searchHeaders(string $folder): ?array {
@@ -82,6 +88,7 @@ final class JuliaMailbox {
             $mail = $data['message'];
             echo '<article><h3>'.($mail['subject'] !== '' ? esc_html($mail['subject']) : $tr('无主题','(Nincs tárgy)')).'</h3><p>'
                 .esc_html($mail['from'].' → '.$mail['to'].' · '.$mail['date']).'</p>';
+            if ($folder==='inbox') MailAI::render($mail,'julia',$ref,$page,$lang,$tr);
             if (is_string($mail['body']) && trim($mail['body']) !== '') MailboxTranslation::render($lang, $tr);
             echo '<p data-mail-original style="white-space:pre-wrap;overflow-wrap:anywhere">'
                 .($mail['body']===null ? $tr('这封邮件没有可显示的正文，或超出查看大小。','Nincs megjeleníthető üzenetszöveg, vagy a levél túl nagy.') : esc_html($mail['body'])).'</p>';

@@ -2,6 +2,34 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-22 - Live manager mail assistant, Android 1.1.3-test
+
+- Supersedes the sample-only release for real messages. An authenticated
+  manager opening a single inbox message starts translation and summary
+  in the selected UI language. No mailbox-wide scan, prefetch or sent items.
+  Sales can review a draft, copy it or explicitly insert into an empty web
+  reply. No automatic sending. Julia remains read-only, no draft schema.
+- The dedicated server-only credential is outside the document root. Requests
+  to the CRM are scoped to a manager session, message content, account, page
+  and language. OpenAI gets the prepared text only, not headers or files.
+  Heuristics filter quoted threads, common contact details and credentials;
+  not a guarantee of anonymity. Only a partial translation for long bodies,
+  no draft for partial input. Online failure leaves original/local tools.
+  Private encrypted result reuse for 30 minutes, stale files pruned on use.
+  Mail API guard: 10 provider calls/minute and 100 per rolling 24 hours.
+  No public assistant, transport, forwarding or account permission changes.
+- Verified separate private snapshots and deployed readback. Four synthetic
+  business emails through the live API, no real customer mail in tests.
+  Desktop and mobile HU/ZH: 18 assistant cases before/after, local safety
+  tests, role checks and existing mailbox regression. Android: 1209 parser
+  assertions, release build and lint, isolated emulator bilingual sales and
+  Julia cases, sent exclusions. Not a physical Samsung test. Signed code 14
+  released through private updates; code 13 and previous manifest preserved.
+- Web release helper: 2026-12-22-release-mail-ai.py verify/rollback with the
+  original private backup path. Rolling back disables the reader without
+  changing the private credential or live mailbox. Do not copy secrets,
+  generated backups or response data into version control.
+
 ## 2026-12-22 - Manager mailbox sample reader and Android 1.1.2-test
 
 - Deployed after a verified private snapshot. The manager inbox renders five

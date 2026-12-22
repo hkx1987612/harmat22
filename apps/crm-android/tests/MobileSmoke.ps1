@@ -89,7 +89,8 @@ try {
     if ((Dump).OuterXml.Contains('您好！收到您的改约请求')) { throw 'Stale draft translation after edit' }
     Tap '还原示例草稿'; AssertContains '您好！收到您的改约请求'
     Tap '关闭'; Tap '关闭'
-    Tap 'DEMO Sales Inbox'; AssertContains '预览：demo.pdf'; Tap '预览：demo.pdf'
+    Tap 'DEMO Sales Inbox'; AssertContains '客户询问看房时间'; AssertContains '智能回复草稿'
+    AssertContains '预览：demo.pdf'; Tap '预览：demo.pdf'
     AssertContains '1 / 2'; Tap '下一页'; AssertContains '2 / 2'; Screen 'pdf-zh'; Tap '关闭'
     Tap '预览：demo.png'; AssertContains '1 / 1'; Tap '缩放'; Screen 'image-zh'; Tap '关闭'
     AssertContains '匈牙利语译成中文'; Tap '匈牙利语译成中文'; Assert '本机翻译'; Tap '取消'

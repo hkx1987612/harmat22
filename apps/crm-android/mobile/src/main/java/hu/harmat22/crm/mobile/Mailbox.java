@@ -50,7 +50,28 @@ final class Mailbox {
 
     record Row(String id, String subject, String summary) {}
     record Attachment(String title, URI uri) {}
-    record Message(String subject, String header, String body, boolean truncated, List<Attachment> attachments) {}
+    record Message(String subject, String header, String body, boolean truncated, List<Attachment> attachments,
+                   String ticket) {}
+    record Assistance(String state, String summary, String translation, String draft, boolean partial, boolean omitted) {}
+
+    static URI assistantUri(Request request, String lang, String ticket) {
+        if (request.sent || request.id.isEmpty() || !ticket.matches("[a-f0-9]{64}\\.[a-z0-9]{10}")
+            || !("zh".equals(lang) || "hu".equals(lang))) throw new IllegalArgumentException("Invalid mailbox assistance request");
+        return URI.create(PortalPolicy.ORIGIN + "/sales/?view=mailbox&account=" +
+            (request.account == Account.SALES ? "sales" : "julia") + "&folder=inbox&mail_page=" + request.page +
+            "&mail_ai=" + lang + "&" + request.account.key + "=" + request.id);
+    }
+
+    private static String ticket(Element article,Request request,String lang) {
+        Elements nodes=article.select("> section.hmai[data-ai-ticket]");
+        if (nodes.size()!=1 || request.sent || request.id.isEmpty()) return "";
+        Element node=nodes.first();
+        String box=request.account == Account.SALES ? "sales" : "julia";
+        String value=node.attr("data-ai-ticket");
+        return box.equals(node.attr("data-ai-box")) && lang.equals(node.attr("data-ai-lang"))
+            && request.id.equals(node.attr("data-ai-id")) && Integer.toString(request.page).equals(node.attr("data-ai-page"))
+            && value.matches("[a-f0-9]{64}\\.[a-z0-9]{10}") ? value : "";
+    }
     record Segment(String zh, String hu) {}
     record Sample(String subject, String summary, List<Segment> parts, String draft, String meaning) {}
     record Page(List<Row> rows, Message message, boolean hasNext, boolean unavailable, List<Sample> samples) {}
@@ -155,7 +176,7 @@ final class Mailbox {
                 if (a != null) files.add(a);
             }
             message = new Message(subject.text(), lines.get(0).text(), original.wholeText(), lines.size() == 3,
-                Collections.unmodifiableList(files));
+                Collections.unmodifiableList(files), ticket(article,request,body.attr("data-sales-lang")));
         }
         return new Page(Collections.unmodifiableList(rows), message, hasNext, false, samples(panel, request));
     }

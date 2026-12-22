@@ -103,7 +103,8 @@ function demo_mailbox(string $lang, bool $julia, bool $sent, bool $detail, int $
     $role = $lang === 'hu' ? 'Vezető' : '主管';
     $paging = $julia ? '<div class="harmat-sales-nav"><a href="' . esc_url($url . '&mail_page=' . ($page === 1 ? '2' : '1')) . '">PAGE</a></div>' : '';
     $a = $row.($julia ? '' : '&account=sales').'&preview_token=a1234bcdef&mail_preview=';
-    $article = $detail ? '<article><h3>' . esc_html($title) . '</h3><p>DEMO · 2026-12-11</p><p data-mail-original>'
+    $assistant = $sent ? '' : '<section class="hmai" data-ai-ticket="'.str_repeat('c',64).'.demotest01" data-ai-box="'.$account.'" data-ai-id="'.$id.'" data-ai-page="'.$page.'" data-ai-lang="'.$lang.'"></section>';
+    $article = $detail ? '<article><h3>' . esc_html($title) . '</h3><p>DEMO · 2026-12-11</p>'.$assistant.'<p data-mail-original>'
         . "DEMO plain text.\nSecond line: &lt;img src=&quot;https://example.invalid/pixel&quot;&gt;\n"
         . ($lang==='zh'?'Érdekel a lakás. Mikor lehet megtekinteni?':'我想看房，什么时候方便？')
         . '</p><section data-mail-attachments><ul><li><a href="'.esc_url($a.'1').'">demo.pdf</a></li>'
@@ -128,3 +129,10 @@ foreach (array('zh', 'hu') as $lang) foreach (array(false, true) as $julia) fore
     }
 }
 echo "PASS: 20 role/language CRM fixtures and 24 mailbox variants, synthetic only.\n";
+foreach (['zh','hu'] as $lang) foreach (['sales','julia'] as $account) {
+    $response = ['state'=>'ok','partial'=>false,'omitted'=>false,
+        'translation'=>$lang==='zh'?'我对这套公寓感兴趣。什么时候可以看房？':'Szeretném megnézni a lakást. Mikor lenne alkalmas?',
+        'summary'=>$lang==='zh'?'客户询问看房时间，尚未确定。':'Az érdeklődő megtekintési időpontot kér.'];
+    if ($account==='sales') $response['draft']=$lang==='zh'?'Köszönjük érdeklődését. Egyeztetünk a szabad időpontokról.':'您好！我们会先核实可供看房的时间。';
+    foreach ([$out,$assets] as $dir) file_put_contents("$dir/$lang-$account-ai.json",json_encode($response,JSON_THROW_ON_ERROR));
+}

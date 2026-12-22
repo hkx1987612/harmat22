@@ -66,6 +66,9 @@ public class MainActivity extends Activity {
     private static final int SAGE = Color.rgb(224, 232, 223);
     private static final int NOTICE_PERMISSION = 28;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ExecutorService mailWorker = Executors.newSingleThreadExecutor();
+    private Future<?> pendingAssistant;
+    private PortalClient assistantClient;
     private LinearLayout root, content, results;
     private PortalClient client;
     private AppUpdate updater;
@@ -109,6 +112,7 @@ public class MainActivity extends Activity {
         applyCapturePolicy();
         chinese = getPreferences(MODE_PRIVATE).getBoolean("chinese", true);
         client = new PortalClient(this, fixture);
+        assistantClient = new PortalClient(this, fixture);
         updater = new AppUpdate(this, fixture);
         vault = new SessionVault(this, fixture);
         quickSession = new QuickSession(this, fixture);
@@ -139,7 +143,7 @@ public class MainActivity extends Activity {
     @Override protected void onPause() { foreground = false; lock(); super.onPause(); }
     @Override protected void onStop() { foreground = false; promptOnResume = true; lock(); super.onStop(); }
     @Override protected void onDestroy() {
-        client.cancel(); cancelUpdate(); executor.shutdownNow();
+        client.cancel(); assistantClient.cancel(); mailWorker.shutdownNow(); cancelUpdate(); executor.shutdownNow();
         unregisterReceiver(screenLock);
         super.onDestroy();
     }
@@ -452,6 +456,11 @@ public class MainActivity extends Activity {
             content.addView(text(message.subject().isEmpty() ? t("无主题", "Nincs tárgy") : message.subject(), 20, INK, true));
             space(content, 8); content.addView(text(message.header(), 14, MUTED, false));
             space(content, 12);
+            if (!current.sent() && !message.ticket().isEmpty()) {
+                LinearLayout panel = column();
+                content.addView(panel); space(content,14);
+                assistMail(panel,current,message);
+            }
             for (Mailbox.Attachment file : message.attachments()) {
                 content.addView(command(t("预览：","Előnézet: ")+file.title(),()->openFile(file),false));
                 space(content,6);
@@ -498,6 +507,61 @@ public class MainActivity extends Activity {
             row.setFocusable(true); row.setOnClickListener(v -> openMailbox(current.open(item.id())));
             content.addView(row); line(content);
         }
+    }
+
+    private boolean reading(Mailbox.Request request,Mailbox.Message message) {
+        return foreground && cookie!=null && page!=null && request==mailRequest && page.mailbox!=null
+            && page.mailbox.message()==message && !request.sent() && !request.id().isEmpty();
+    }
+
+    private void assistMail(LinearLayout panel,Mailbox.Request request,Mailbox.Message message) {
+        if (!reading(request,message)) return;
+        int operation=generation;
+        String session=cookie, lang=chinese?"zh":"hu";
+        panel.removeAllViews();
+        panel.addView(text(t("正在翻译并提取要点…","Fordítás és összefoglalás…")+" · OpenAI",15,GREEN,false));
+        pendingAssistant=mailWorker.submit(()->{
+            Mailbox.Assistance answer;
+            try { answer=assistantClient.assist(request,lang,message.ticket(),session); }
+            catch (Exception e) { answer=new Mailbox.Assistance("unavailable","","","",false,false); }
+            Mailbox.Assistance result=answer;
+            runOnUiThread(()->{
+                if (operation!=generation || !reading(request,message)) return;
+                panel.removeAllViews();
+                if (!result.state().equals("ok")) {
+                    String reason=switch(result.state()){
+                        case "private" -> t("涉及登录凭据，已跳过在线翻译。","Belépési adatok miatt az online fordítás kimaradt.");
+                        case "limit" -> t("已达邮件翻译调用上限。","Elérte a fordítási keretet.");
+                        case "empty" -> t("没有可翻译的独立正文。","Nincs külön fordítható levélszöveg.");
+                        case "changed" -> t("邮件已变化，请重新打开。","Az üzenet megváltozott. Nyissa meg újra.");
+                        case "numbers" -> t("数字未通过校验，请查看原文。","Ellenőrizze a számadatokat az eredetiben.");
+                        default -> t("在线翻译暂不可用，可使用本机翻译。","Az online fordítás nem érhető el. Használhatja a helyi fordítást.");
+                    };
+                    panel.addView(text(reason,15,MUTED,false));
+                    if (!result.state().matches("private|empty|changed|limit")) {
+                        space(panel,8); panel.addView(command(t("重试","Újra"),()->assistMail(panel,request,message),false));
+                    }
+                    return;
+                }
+                TextView summary=text(t("摘要：","Összefoglaló: ")+result.summary(),17,GREEN,true);
+                summary.setPadding(dp(13),dp(13),dp(13),dp(13)); summary.setBackground(shape(SURFACE,LINE));
+                panel.addView(summary); space(panel,10);
+                panel.addView(text(t("中文译文","Magyar fordítás")+" · OpenAI",15,GREEN,true));
+                space(panel,6); panel.addView(text(result.translation(),18,INK,false)); space(panel,8);
+                String note=result.partial()?t("仅翻译了正文前段，请对照原文。","Csak a levél eleje készült el."):
+                    result.omitted()?t("已略去部分联系信息或引文。","Egyes adatok vagy idézetek kimaradtak."):
+                    t("重要信息请核对原文。","A fontos részleteket ellenőrizze az eredetiben.");
+                panel.addView(text(note,14,MUTED,false));
+                if (request.account()==Mailbox.Account.SALES && !result.draft().isEmpty() && !result.partial()) {
+                    space(panel,10);
+                    panel.addView(command(t("智能回复草稿","Választervezet"),()->{
+                        if (reading(request,message)) draftEditor(result.draft(),null);
+                    },true));
+                }
+                space(panel,14); line(panel); space(panel,12);
+                panel.addView(text(t("原文","Eredeti"),16,GREEN,true));
+            });
+        });
     }
 
     private boolean viewingInbox(Mailbox.Request current, Mailbox.Page mail) {
@@ -552,38 +616,49 @@ public class MainActivity extends Activity {
 
     private void showSampleDraft(Mailbox.Request current, Mailbox.Page mail, Mailbox.Sample sample) {
         if (!viewingInbox(current, mail) || current.account() != Mailbox.Account.SALES) return;
+        draftEditor(sample.draft(),sample.meaning());
+    }
+
+    private void draftEditor(String draft,String gloss) {
+        boolean demo=gloss!=null;
         ScrollView scroll = new ScrollView(this);
         LinearLayout paper = column();
         paper.setPadding(dp(20), dp(12), dp(20), dp(18));
         scroll.addView(paper);
-        paper.addView(text(t("仅供练习，关闭后不保留修改。", "Gyakorlásra. A módosítások bezáráskor elvesznek."), 15, MUTED, false));
+        paper.addView(text(demo?t("仅供练习，关闭后不保留修改。", "Gyakorlásra. A módosítások bezáráskor elvesznek."):
+            t("可编辑、选中复制。关闭不保存，也不会发送。","Szerkeszthető, másolható. Bezáráskor nem mentjük és nem küldjük el."), 15, MUTED, false));
         EditText edit = new EditText(this);
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         edit.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         edit.setSaveEnabled(false);
         edit.setTextSize(17);
-        edit.setText(sample.draft());
+        edit.setText(draft);
         paper.addView(edit);
-        TextView meaning = text(sample.meaning(), 16, MUTED, false);
+        TextView meaning = text(demo?gloss:"", 16, MUTED, false);
         paper.addView(meaning);
-        TextView restore = command(t("还原示例草稿", "Minta visszaállítása"), () -> edit.setText(sample.draft()), false);
+        TextView restore = command(demo?t("还原示例草稿", "Minta visszaállítása"):t("还原草稿","Tervezet visszaállítása"), () -> edit.setText(draft), false);
         restore.setVisibility(View.GONE);
         paper.addView(restore);
         edit.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             public void onTextChanged(CharSequence s, int start, int before, int count) {}
             public void afterTextChanged(Editable s) {
-                boolean original = sample.draft().contentEquals(s);
+                boolean original = draft.contentEquals(s);
                 meaning.setVisibility(original ? View.VISIBLE : View.GONE);
                 restore.setVisibility(original ? View.GONE : View.VISIBLE);
             }
         });
-        showDialog(new AlertDialog.Builder(this).setTitle(t("模拟回复草稿", "Mintaválasz"))
+        showDialog(new AlertDialog.Builder(this).setTitle(demo?t("模拟回复草稿", "Mintaválasz"):t("智能回复草稿","Választervezet"))
             .setView(scroll).setNegativeButton(t("关闭", "Bezárás"), null));
     }
 
     private void releaseReader() {
+        if (pendingAssistant!=null) {
+            pendingAssistant.cancel(true);
+            assistantClient.cancel();
+            pendingAssistant=null;
+        }
         expiryTimer.removeCallbacksAndMessages(null);
         if (preview!=null) { preview.close(); preview=null; }
         if (translator!=null) { translator.close(); translator=null; }

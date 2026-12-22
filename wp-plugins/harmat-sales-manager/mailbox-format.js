@@ -155,6 +155,13 @@ return function formatEditor(form,add) {
         quill.focus();
         return false;
     };
+    form.hmbSuggest=text=>{
+        if (!quill.isEnabled() || quill.getLength()!==1 || textarea.value || !form.elements.mail_reply.value
+            || form.elements.mail_reply.value==="0" || typeof text!=="string" || !text || text.length>5000) return false;
+        quill.setText(text,Quill.sources.USER);
+        quill.focus();
+        return true;
+    };
     form.addEventListener("submit",e=>{
         if(!form.hmbValidate()) {
             e.preventDefault();

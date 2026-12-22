@@ -45,6 +45,47 @@ public final class PortalClient {
         return PortalPage.parseMailbox(readHtml(request.uri(language), cookies, fixtureName, true), request);
     }
 
+    Mailbox.Assistance assist(Mailbox.Request request, String lang, String ticket, String cookies) throws Exception {
+        java.net.URI uri=Mailbox.assistantUri(request,lang,ticket);
+        String header=PortalPolicy.authCookies(cookies);
+        if (header.isEmpty() || Thread.currentThread().isInterrupted()) throw new IOException("Session unavailable");
+        String raw;
+        if (fixture) {
+            if (cookies.equals("wordpress_logged_in_demo=staff-fixture")) throw new IOException("Denied");
+            String box=request.account()==Mailbox.Account.SALES?"sales":"julia";
+            try (InputStream in=context.getAssets().open("crm-fixtures/"+lang+"-"+box+"-ai.json")) {
+                raw=readBody(in,192000);
+            }
+        } else {
+            HttpURLConnection connection=(HttpURLConnection)uri.toURL().openConnection();
+            active=connection;
+            try {
+                connection.setConnectTimeout(12000);
+                connection.setReadTimeout(55000);
+                connection.setUseCaches(false);
+                connection.setInstanceFollowRedirects(false);
+                connection.setRequestProperty("Cookie",header);
+                connection.setRequestProperty("X-Harmat-Mail-AI",ticket);
+                connection.setRequestProperty("Accept","application/json");
+                connection.setRequestProperty("Cache-Control","no-store");
+                int status=connection.getResponseCode();
+                String type=connection.getContentType();
+                if (status!=200 || type==null || !type.split(";",2)[0].equalsIgnoreCase("application/json"))
+                    throw new IOException("Assistant unavailable");
+                try (InputStream in=connection.getInputStream()) { raw=readBody(in,192000); }
+            } finally { connection.disconnect(); active=null; }
+        }
+        org.json.JSONObject data=new org.json.JSONObject(raw);
+        String state=data.getString("state");
+        if (!"ok".equals(state)) return new Mailbox.Assistance(state,"","","",false,false);
+        boolean partial=data.getBoolean("partial");
+        String summary=data.getString("summary"),translation=data.getString("translation");
+        String draft=request.account()==Mailbox.Account.SALES && !partial ? data.optString("draft","") : "";
+        if (summary.trim().isEmpty() || translation.trim().isEmpty() || draft.length()>5000)
+            throw new IOException("Incomplete translation");
+        return new Mailbox.Assistance(state,summary,translation,draft,partial,data.getBoolean("omitted"));
+    }
+
     private String readHtml(java.net.URI uri, String cookies, String fixtureName, boolean mailbox) throws Exception {
         if (Thread.currentThread().isInterrupted()) throw new IOException("Cancelled");
         if (fixture) {

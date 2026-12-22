@@ -3,8 +3,8 @@
 Native Android9/API28+ application, package `hu.harmat22.crm.mobile`.
 Separate from the existing offline preview and older maintenance app.
 
-Current internal test version: `1.1.2-test` (versionCode 13). Same package and
-private signing identity as 1.1.1-test. The existing biometric vault, seven-day
+Current internal test version: `1.1.3-test` (versionCode 14). Same package and
+private signing identity as 1.1.2-test. The existing biometric vault, seven-day
 inactivity record and screenshot preference are retained on update.
 The optional manager traffic breakdown needs the staged CRM web report to be
 enabled. Until then the installed app uses the existing daily traffic view.
@@ -12,7 +12,7 @@ enabled. Until then the installed app uses the existing daily traffic view.
 The manager inbox can display the server's pre-generated synthetic HU/ZH mail
 samples separately from live messages. Sales demo drafts are editable in memory
 only; the Julia account never offers a draft. No send, model or IMAP request
-is made when opening a sample. Real mail translation remains on-device.
+is made when opening a sample. The live reader is separate, as described below.
 
 On Enquiries, managers with an existing attribution report link can open
 the CRM's default 14-day breakdown. It shows the report dates, records,
@@ -45,11 +45,13 @@ in the app; Julia also supports paging and remains read-only. Only server
 preview links for this exact account/folder/message/part are eligible. The
 user can open images and PDFs up to 8 MiB in an isolated Android service.
 The private descriptor is unlinked before writing. There is no external viewer,
-remote image fetch, message link handling, compose/reply or arbitrary URL.
-Translation is opt-in. The UI language is the target (HU or ZH) and the other
-language the source. ML Kit Translate downloads language models on demand and
-translates on the phone; the model download needs a network connection.
-Text is never sent to an online translation API. The Web CRM is unchanged.
+remote image fetch, message link handling, send operation or arbitrary URL.
+On opening an inbox message the authenticated reader uses the server's signed
+message ticket for a fixed GET back to the same CRM. Only the server calls
+OpenAI with the prepared message body. The interface language (HU or ZH)
+selects the translation and summary. Sales suggestions can be edited in memory
+and copied manually, never sent by the app. No suggestions for Julia or sent
+mail. ML Kit Translate remains a separate local option.
 Mail is not cached in the app;
 the mail view and its navigation state are dropped when the app locks.
 
@@ -70,7 +72,7 @@ only transiently when encoding that request and are not logged or stored by the
 app. Chrome settings are unchanged.
 
 CRM reads are fixed GETs for five CRM views, the manager report, and the two
-allowlisted mailbox readers and their bound previews, without automatic
+allowlisted mailbox readers, bound assistant requests and previews, without automatic
 redirects, disk response caching or arbitrary query parameters. Existing
 `sales_lang` selection uses the portal's normal language-preference behavior.
 Confirmed session expiry or unauthorized role returns to sign-in. A network
@@ -179,7 +181,7 @@ gradle :mobile:assembleDebug :mobile:assembleRelease :mobile:lintRelease --offli
 ./tests/EdgeSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-edge
 ./tests/BiometricSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-biometric
 ./tests/InquiryNoticeSmoke.ps1
-./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.1.2-test
+./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.1.3-test
 ./tests/ReleaseLoginSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-login
 ./tests/ReleaseLoginSmoke.ps1 -Compact -AutofillFields -OutputDirectory C:/path/to/ignored/qa-login-compact
 ./tests/PrepareUpdateFixture.ps1

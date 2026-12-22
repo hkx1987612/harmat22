@@ -8,6 +8,7 @@ require_once __DIR__.'/sales-mailbox-transport.php';
 require_once __DIR__.'/mailbox-uploads.php';
 require_once __DIR__.'/mailbox-translation.php';
 require_once __DIR__.'/mailbox-web.php';
+require_once __DIR__.'/mailbox-ai.php';
 
 final class Gateway {
     public function __construct(
@@ -100,6 +101,10 @@ final class Portal {
         $method = $_SERVER['REQUEST_METHOD'] ?? '';
         $account = $_GET['account'] ?? 'sales';
         if ($account !== 'sales' && $account !== 'julia') { status_header(400); return false; }
+        if (array_key_exists('mail_ai', $_GET)) {
+            MailAI::respond($method, $account);
+            return false;
+        }
         if (array_key_exists('mail_preview', $_GET)) {
             self::preview($method, $account);
             return false;
@@ -195,6 +200,7 @@ final class Portal {
         $mail = $data['message'];
         if ($mail) {
             echo '<article><h3>'.esc_html($mail['subject']).'</h3><p>'.esc_html($mail['from'].' · '.$mail['date']).'</p>';
+            if ($folder==='inbox') MailAI::render($mail,'sales',(string)$uid,1,$lang,$tr);
             if (is_string($mail['body']) && trim($mail['body']) !== '') MailboxTranslation::render($lang, $tr);
             echo '<p data-mail-original style="white-space:pre-wrap;overflow-wrap:anywhere">'
                 .($mail['body']===null ? $tr('此邮件无可显示的纯文本。','A levélnek nincs megjeleníthető egyszerű szövege.') : esc_html($mail['body'])).'</p>';
