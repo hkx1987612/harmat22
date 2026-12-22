@@ -2,6 +2,24 @@
 
 This file summarizes completed work, fixed issues, and known open items. It is not a full chat log.
 
+## 2026-12-22 - Manager mailbox sample reader and Android 1.1.2-test
+
+- Deployed after a verified private snapshot. The manager inbox renders five
+  reviewed synthetic HU/ZH examples for sales and two read-only examples for
+  Julia. Summary and paired text are pre-generated. Sales sample drafts are
+  editable in memory only, with no send path. No mailbox content is sent to
+  an AI provider. Live mail translation remains local. No changes to the
+  public assistant, mail transport, forwarding or account permissions.
+- Replayed both languages against isolated local and deployed markup: 42
+  sample reads per run at 1440/390/320 px, plus existing desktop and mobile
+  mail UI tests. Checked guest/staff denial and Julia write denial.
+- Android uses the same server-rendered samples, without a new endpoint.
+  Verified 1,161 parser/policy assertions, offline release build and lint,
+  manager flows in both languages and absent staff entry on an API 35
+  emulator. Published signed code 13 to the private update channel, verified
+  readback, guest denial and stale/bad digest rejection. Prior code 12 and
+  manifest retained. Physical Samsung verification and NAS copy pending.
+
 ## 2026-12-18 - Ground floor reopened and public labels aligned
 
 - Supersedes the previous all-reserved snapshot. Reopened only A1-F-L2,

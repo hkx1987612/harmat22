@@ -180,6 +180,11 @@ final class MailboxWeb {
         foreach (['inbox'=>$tr('收件箱','Beérkezett'),'sent'=>$tr('已发送','Elküldött')] as $id=>$label) {
             echo '<a class="hmb-folder" href="'.esc_url(self::url($account,$id)).'"'.($id===$folder ? ' aria-current="page"' : '').'>'.self::icon($id).$label.'</a>';
         }
+        $demo = $folder === 'inbox' && in_array($account,['sales','julia'],true);
+        if ($demo) {
+            echo '<button type="button" class="hma-start" aria-haspopup="dialog" aria-controls="hma-lab">'
+                .self::icon('Languages').$tr('AI 模拟来信','AI-mintalevelek').'</button>';
+        }
         echo '<h3>'.$tr('切换邮箱','Postafiókok').'</h3>';
         foreach (['sales'=>['H',$tr('销售邮箱','Értékesítés')],'julia'=>['J',$tr('Júlia 邮箱','Júlia')]] as $id=>$item) {
             echo '<a class="hmb-account" title="'.$item[1].'" aria-label="'.$item[1].'" href="'.esc_url(self::url($id)).'"'.($id===$account ? ' aria-current="true"' : '')
@@ -187,6 +192,10 @@ final class MailboxWeb {
                 .($id==='julia' ? self::icon('LockKeyhole') : '').'</a>';
         }
         echo '</nav>';
+        if ($demo) {
+            require_once __DIR__.'/mailbox-ai-demo.php';
+            MailboxDemo::render($account,$tr);
+        }
         $back=$tr('返回列表','Vissza a listához');
         $reload=$tr('刷新','Frissítés');
         echo '<div class="hmb-bar"><a class="hmb-icon hmb-back" title="'.$back.'" aria-label="'.$back.'" href="'.esc_url(self::url($account,$folder)).'">'.self::icon('ArrowLeft').'</a>'

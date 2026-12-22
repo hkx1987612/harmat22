@@ -76,6 +76,19 @@ try {
     Assert '公司销售后台'; Assert '测试数据 · 不连接正式CRM'
     Tap '查看测试数据'; Assert '销售概览'; Assert '每日访问'; Screen 'overview-zh'
     Tap '邮箱'; Assert 'DEMO Sales Inbox'
+    Tap 'AI 模拟来信'; AssertContains '2027 年 1 月 14 日 16:30'
+    AssertContains '智能回复草稿'; Tap '智能回复草稿'; Assert '模拟回复草稿'
+    AssertContains 'Kedves Érdeklődő!'
+    if (Find (Dump) '发送') { throw 'Synthetic drafts must not offer delivery' }
+    $draft = (Dump).SelectSingleNode('//node[@class="android.widget.EditText"]')
+    if (!$draft) { throw 'Missing synthetic sales editor' }
+    $bounds = [regex]::Matches($draft.bounds,'\d+') | ForEach-Object { [int]$_.Value }
+    [void](Run @('shell','input','tap',[string][int](($bounds[0]+$bounds[2])/2),[string][int](($bounds[1]+$bounds[3])/2)))
+    [void](Run @('shell','input','text','Test'))
+    AssertContains '还原示例草稿'
+    if ((Dump).OuterXml.Contains('您好！收到您的改约请求')) { throw 'Stale draft translation after edit' }
+    Tap '还原示例草稿'; AssertContains '您好！收到您的改约请求'
+    Tap '关闭'; Tap '关闭'
     Tap 'DEMO Sales Inbox'; AssertContains '预览：demo.pdf'; Tap '预览：demo.pdf'
     AssertContains '1 / 2'; Tap '下一页'; AssertContains '2 / 2'; Screen 'pdf-zh'; Tap '关闭'
     Tap '预览：demo.png'; AssertContains '1 / 1'; Tap '缩放'; Screen 'image-zh'; Tap '关闭'
@@ -83,6 +96,9 @@ try {
     AssertContains 'DEMO plain text.'; [void](Run @('shell','input','keyevent','4'))
     Tap '已发送'; Assert 'DEMO Sales Sent'
     Tap 'Júlia'; Assert 'julia@harmat22.hu · 只读'; Assert 'DEMO Julia Inbox'
+    Tap 'AI 模拟来信'; AssertContains '2 100 000 Ft'
+    if (Find (Dump) '智能回复草稿') { throw 'Julia sample allowed a draft' }
+    Tap '关闭'
     Tap '下一页'; Assert 'DEMO Julia Inbox page 2'; Tap '上一页'
     Tap '已发送'; Tap 'DEMO Julia Sent'; AssertContains 'DEMO plain text.'; Screen 'mail-detail-zh'
     [void](Run @('shell','input','keyevent','4')); Assert 'DEMO Julia Sent'
@@ -104,6 +120,9 @@ try {
     $script:checks++
     Tap 'Mintaadatok megnyitása'; Tap 'Áttekintés'; Assert 'Értékesítési áttekintés'; Screen 'overview-hu'
     Tap 'Levelezés'; Tap 'Júlia'; Assert 'julia@harmat22.hu · Csak olvasás'; Screen 'mail-list-hu'
+    Tap 'AI-mintalevelek'; AssertContains 'Összefoglaló:'
+    if (Find (Dump) 'Választervezet') { throw 'Julia sample allowed a draft' }
+    Tap 'BEZÁRÁS'
     [void](Run @('shell','settings','put','system','font_scale','1.3'))
     Assert 'Értékesítési központ'; Tap 'Mintaadatok megnyitása'
     Tap 'Ügyfelek'; Assert 'Érdeklődések'; Screen 'font130-hu'

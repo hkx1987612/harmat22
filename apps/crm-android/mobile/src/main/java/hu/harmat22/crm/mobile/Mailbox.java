@@ -51,7 +51,43 @@ final class Mailbox {
     record Row(String id, String subject, String summary) {}
     record Attachment(String title, URI uri) {}
     record Message(String subject, String header, String body, boolean truncated, List<Attachment> attachments) {}
-    record Page(List<Row> rows, Message message, boolean hasNext, boolean unavailable) {}
+    record Segment(String zh, String hu) {}
+    record Sample(String subject, String summary, List<Segment> parts, String draft, String meaning) {}
+    record Page(List<Row> rows, Message message, boolean hasNext, boolean unavailable, List<Sample> samples) {}
+
+    // The sample reader is optional. Never use a real message or composer as its input.
+    private static List<Sample> samples(Element panel, Request request) {
+        List<Sample> none = Collections.emptyList();
+        if (request.sent || !request.id.isEmpty()) return none;
+        boolean sales = request.account == Account.SALES;
+        Elements dialogs = panel.select("> dialog#hma-lab");
+        if (dialogs.size() != 1 || !(sales ? "sales" : "julia").equals(dialogs.first().attr("data-hma-box"))) return none;
+        Element root = dialogs.first();
+        if (!sales && root.selectFirst("textarea, [data-draft-toggle], [data-hma-draft]") != null) return none;
+        Elements options = root.select("> .hma-body > select > option");
+        Elements items = root.select("> .hma-body > [data-hma-case]");
+        if (options.size() != items.size() || items.size() > 10) return none;
+        List<Sample> result = new ArrayList<>();
+        for (int i = 0; i < items.size(); i++) {
+            Element item = items.get(i), option = options.get(i);
+            Element summary = item.selectFirst("> .hma-summary > span");
+            if (summary == null || option.text().isEmpty() || option.val().isEmpty()
+                || !item.attr("data-hma-case").equals(option.val())) return none;
+            List<Segment> parts = new ArrayList<>();
+            for (Element pair : item.select("> [data-segment]")) {
+                Element zh = pair.selectFirst("> span[lang=zh-CN]"), hu = pair.selectFirst("> span[lang=hu]");
+                if (zh == null || hu == null || zh.text().isEmpty() || hu.text().isEmpty()) return none;
+                parts.add(new Segment(zh.text(), hu.text()));
+            }
+            if (parts.isEmpty()) return none;
+            Element draft = item.selectFirst("> [data-hma-draft] > textarea");
+            Element meaning = item.selectFirst("> [data-hma-draft] > [data-meaning]");
+            if (sales && (draft == null || meaning == null || draft.val().isEmpty())) return none;
+            result.add(new Sample(option.text(), summary.text(), Collections.unmodifiableList(parts),
+                sales ? draft.val() : "", sales ? meaning.wholeText() : ""));
+        }
+        return Collections.unmodifiableList(result);
+    }
 
     static boolean managerEntry(Element body) {
         for (Element link : body.select("> main.harmat-sales-portal-shell > nav.harmat-sales-nav > a[href]")) {
@@ -78,7 +114,8 @@ final class Mailbox {
         if (panel == null) throw new PortalPage.SchemaChanged();
         boolean modern = panel.hasAttr("data-mail-web");
         Elements main = panel.select(modern ? "> div[data-hmb-split]" : "> div:not([class])");
-        if (main.isEmpty() && panel.selectFirst("> p") != null) return new Page(Collections.emptyList(), null, false, true);
+        if (main.isEmpty() && panel.selectFirst("> p") != null)
+            return new Page(Collections.emptyList(), null, false, true, Collections.emptyList());
         if (main.size() != 1 || main.first().childrenSize() != 2) throw new PortalPage.SchemaChanged();
         Element list = main.first().child(0);
         Element detail = main.first().child(1);
@@ -120,7 +157,7 @@ final class Mailbox {
             message = new Message(subject.text(), lines.get(0).text(), original.wholeText(), lines.size() == 3,
                 Collections.unmodifiableList(files));
         }
-        return new Page(Collections.unmodifiableList(rows), message, hasNext, false);
+        return new Page(Collections.unmodifiableList(rows), message, hasNext, false, samples(panel, request));
     }
 
     private static Map<String, String> readParams(Element link, Request request) throws PortalPage.SchemaChanged {

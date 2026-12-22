@@ -130,13 +130,39 @@ public final class MobileParserTest {
                 String html = Files.readString(fixtures.resolve(prefix + ".html"));
                 Mailbox.Page list = PortalPage.parseMailbox(html, request).mailbox;
                 check(list.message() == null && list.rows().size() == 1, "list has no body");
+                check(list.samples().size() == (sent ? 0 : julia ? 2 : 5), "inbox-only samples by account");
+                if (!sent) {
+                    for (Mailbox.Sample sample : list.samples()) {
+                        check(!sample.summary().isBlank() && sample.parts().size() >= 2, "translated sample");
+                        check(julia == sample.draft().isEmpty() && julia == sample.meaning().isEmpty(), "sales-only replies");
+                        check(!sample.draft().contains("@example.invalid"), "no live list data in sample");
+                    }
+                    if (!julia) {
+                        Mailbox.Sample sample = list.samples().get(0);
+                        check(sample.parts().get(2).zh().contains("16:30") && sample.parts().get(2).hu().contains("16:30"),
+                            "appointment time preserved");
+                        check(sample.draft().contains("\n") && sample.draft().contains("Kedves"), "multi-line draft");
+                    }
+                    Document bad = Jsoup.parse(html);
+                    bad.selectFirst("dialog#hma-lab").attr("data-hma-box", julia ? "sales" : "julia");
+                    check(PortalPage.parseMailbox(bad.outerHtml(), request).mailbox.samples().isEmpty(), "reject other mailbox");
+                    bad.selectFirst("dialog#hma-lab").remove();
+                    check(PortalPage.parseMailbox(bad.outerHtml(), request).mailbox.rows().size() == 1, "older CRM still loads");
+                    if (julia) {
+                        bad = Jsoup.parse(html);
+                        bad.selectFirst("dialog#hma-lab").appendElement("textarea");
+                        check(PortalPage.parseMailbox(bad.outerHtml(), request).mailbox.samples().isEmpty(), "no Julia editor");
+                    }
+                }
                 check(list.hasNext() == (julia && page == 1), "only Julia renders known page boundaries");
                 Mailbox.Request read = request.open(list.rows().get(0).id());
                 String uri = read.uri(lang).toString();
                 check(PortalPolicy.sameOrigin(uri) && uri.contains((julia ? "mail_ref=" : "mail_uid=") + read.id())
                     && !uri.contains("reply") && !uri.contains("compose"), "fixed read-only URL");
                 String opened = Files.readString(fixtures.resolve(prefix + "-detail.html"));
-                Mailbox.Message message=PortalPage.parseMailbox(opened,read).mailbox.message();
+                Mailbox.Page detail=PortalPage.parseMailbox(opened,read).mailbox;
+                check(detail.samples().isEmpty(), "no samples in message view");
+                Mailbox.Message message=detail.message();
                 check(message.attachments().size()==2,"PDF and image previews");
                 for (String invalid:new String[]{opened.replace("preview_token=","other="),opened.replace("mail_preview=","mail_preview=0."),
                     opened.replace("preview_token=", "reply=1&amp;preview_token=")}) {

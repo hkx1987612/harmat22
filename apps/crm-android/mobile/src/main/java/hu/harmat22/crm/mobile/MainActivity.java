@@ -20,6 +20,7 @@ import android.os.CancellationSignal;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -479,6 +480,10 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (!mail.samples().isEmpty()) {
+            content.addView(command(t("AI 模拟来信", "AI-mintalevelek"), () -> showSamples(current, mail), false));
+            space(content, 12);
+        }
         if (current.page() > 1 || mail.hasNext()) {
             LinearLayout paging = row();
             if (current.page() > 1) mailTab(paging, t("上一页", "Előző"), false, () -> openMailbox(current.list(current.page() - 1)));
@@ -493,6 +498,89 @@ public class MainActivity extends Activity {
             row.setFocusable(true); row.setOnClickListener(v -> openMailbox(current.open(item.id())));
             content.addView(row); line(content);
         }
+    }
+
+    private boolean viewingInbox(Mailbox.Request current, Mailbox.Page mail) {
+        return foreground && cookie != null && page != null && page.mailbox == mail
+            && current == mailRequest && !current.sent() && current.id().isEmpty();
+    }
+
+    private void showSamples(Mailbox.Request current, Mailbox.Page mail) {
+        if (!viewingInbox(current, mail)) return;
+        LinearLayout paper = column();
+        paper.setPadding(dp(20), dp(12), dp(20), dp(18));
+        paper.addView(text(current.account() == Mailbox.Account.SALES
+            ? t("销售邮箱 · 预生成示例，不会发送", "Értékesítés · Előre elkészített minták, küldés nélkül")
+            : t("Júlia 邮箱 · 预生成示例，只读", "Júlia · Előre elkészített minták, csak olvasás"), 14, MUTED, false));
+        List<String> subjects = new ArrayList<>();
+        for (Mailbox.Sample sample : mail.samples()) subjects.add(sample.subject());
+        Spinner selector = new Spinner(this);
+        selector.setContentDescription(t("选择模拟邮件", "Mintalevél kiválasztása"));
+        selector.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, subjects));
+        selector.setMinimumHeight(dp(52));
+        paper.addView(selector);
+        LinearLayout body = column();
+        paper.addView(body);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(paper);
+        selector.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+            public void onItemSelected(android.widget.AdapterView<?> parent, View v, int pos, long id) {
+                if (!viewingInbox(current, mail) || pos < 0 || pos >= mail.samples().size()) return;
+                Mailbox.Sample sample = mail.samples().get(pos);
+                body.removeAllViews();
+                TextView summary = text(t("摘要：", "Összefoglaló: ") + sample.summary(), 17, GREEN, true);
+                summary.setPadding(dp(12), dp(12), dp(12), dp(12));
+                summary.setBackground(shape(SURFACE, LINE));
+                body.addView(summary);
+                for (Mailbox.Segment pair : sample.parts()) {
+                    space(body, 12); body.addView(text(pair.zh(), 18, INK, false));
+                    space(body, 5); body.addView(text(pair.hu(), 16, MUTED, false));
+                    space(body, 12); line(body);
+                }
+                if (current.account() == Mailbox.Account.SALES && !sample.draft().isEmpty()) {
+                    space(body, 14);
+                    body.addView(command(t("智能回复草稿", "Választervezet"),
+                        () -> showSampleDraft(current, mail, sample), true));
+                }
+                scroll.scrollTo(0, 0);
+            }
+        });
+        showDialog(new AlertDialog.Builder(this).setTitle(t("AI 模拟来信", "AI-mintalevelek"))
+            .setView(scroll).setNegativeButton(t("关闭", "Bezárás"), null));
+    }
+
+    private void showSampleDraft(Mailbox.Request current, Mailbox.Page mail, Mailbox.Sample sample) {
+        if (!viewingInbox(current, mail) || current.account() != Mailbox.Account.SALES) return;
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout paper = column();
+        paper.setPadding(dp(20), dp(12), dp(20), dp(18));
+        scroll.addView(paper);
+        paper.addView(text(t("仅供练习，关闭后不保留修改。", "Gyakorlásra. A módosítások bezáráskor elvesznek."), 15, MUTED, false));
+        EditText edit = new EditText(this);
+        edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        edit.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        edit.setSaveEnabled(false);
+        edit.setTextSize(17);
+        edit.setText(sample.draft());
+        paper.addView(edit);
+        TextView meaning = text(sample.meaning(), 16, MUTED, false);
+        paper.addView(meaning);
+        TextView restore = command(t("还原示例草稿", "Minta visszaállítása"), () -> edit.setText(sample.draft()), false);
+        restore.setVisibility(View.GONE);
+        paper.addView(restore);
+        edit.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void afterTextChanged(Editable s) {
+                boolean original = sample.draft().contentEquals(s);
+                meaning.setVisibility(original ? View.VISIBLE : View.GONE);
+                restore.setVisibility(original ? View.GONE : View.VISIBLE);
+            }
+        });
+        showDialog(new AlertDialog.Builder(this).setTitle(t("模拟回复草稿", "Mintaválasz"))
+            .setView(scroll).setNegativeButton(t("关闭", "Bezárás"), null));
     }
 
     private void releaseReader() {

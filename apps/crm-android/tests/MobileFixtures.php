@@ -86,8 +86,13 @@ foreach (array('manager', 'staff') as $mode) foreach (array('zh', 'hu') as $lang
     }
 }
 
+require_once $root . '/wp-plugins/harmat-sales-manager/mailbox-web.php';
+require_once $root . '/wp-plugins/harmat-sales-manager/mailbox-ai-demo.php';
 function demo_mailbox(string $lang, bool $julia, bool $sent, bool $detail, int $page): string {
     $account = $julia ? 'julia' : 'sales';
+    ob_start();
+    if (!$sent) \Harmat\SalesMailbox\MailboxDemo::render($account, static fn($zh,$hu)=>esc_html($lang==='zh'?$zh:$hu));
+    $demo = ob_get_clean();
     $folder = $sent ? 'sent' : 'inbox';
     $address = $julia ? 'julia@harmat22.hu' : 'ertekesites@harmat22.hu';
     $id = $julia ? str_repeat($sent ? 'b' : 'a', 64) : ($sent ? '75' : '123');
@@ -109,7 +114,7 @@ function demo_mailbox(string $lang, bool $julia, bool $sent, bool $detail, int $
         . '<nav class="harmat-sales-nav"><a href="' . $base . '">Sales</a></nav><section class="harmat-sales-panel" data-mail-web>'
         . '<div class="harmat-sales-panel-head"><h2>DEMO</h2><span>' . $address . '</span></div>'
         . '<div class="harmat-sales-nav"><a href="' . esc_url($url) . '">Folder</a></div>'
-        . '<div data-hmb-split><div class="hmb-list"><p><a href="' . esc_url($row) . '">' . esc_html($title)
+        . $demo . '<div data-hmb-split><div class="hmb-list"><p><a href="' . esc_url($row) . '">' . esc_html($title)
         . '</a><br><small>demo@example.invalid · 2026-12-11</small></p>' . $paging . '</div><div class="hmb-reader">' . $article . '</div></div></section></main>';
 }
 

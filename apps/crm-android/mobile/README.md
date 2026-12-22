@@ -3,11 +3,16 @@
 Native Android9/API28+ application, package `hu.harmat22.crm.mobile`.
 Separate from the existing offline preview and older maintenance app.
 
-Current internal test version: `1.1.1-test` (versionCode 12). Same package and
-private signing identity as 1.1.0-test. The existing biometric vault, seven-day
+Current internal test version: `1.1.2-test` (versionCode 13). Same package and
+private signing identity as 1.1.1-test. The existing biometric vault, seven-day
 inactivity record and screenshot preference are retained on update.
 The optional manager traffic breakdown needs the staged CRM web report to be
 enabled. Until then the installed app uses the existing daily traffic view.
+
+The manager inbox can display the server's pre-generated synthetic HU/ZH mail
+samples separately from live messages. Sales demo drafts are editable in memory
+only; the Julia account never offers a draft. No send, model or IMAP request
+is made when opening a sample. Real mail translation remains on-device.
 
 On Enquiries, managers with an existing attribution report link can open
 the CRM's default 14-day breakdown. It shows the report dates, records,
@@ -174,7 +179,7 @@ gradle :mobile:assembleDebug :mobile:assembleRelease :mobile:lintRelease --offli
 ./tests/EdgeSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-edge
 ./tests/BiometricSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-biometric
 ./tests/InquiryNoticeSmoke.ps1
-./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.1.1-test
+./BuildMobile.ps1 -OutputDirectory C:/path/to/ignored/1.1.2-test
 ./tests/ReleaseLoginSmoke.ps1 -OutputDirectory C:/path/to/ignored/qa-login
 ./tests/ReleaseLoginSmoke.ps1 -Compact -AutofillFields -OutputDirectory C:/path/to/ignored/qa-login-compact
 ./tests/PrepareUpdateFixture.ps1
