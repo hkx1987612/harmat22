@@ -46,10 +46,23 @@ def run():
         assert page.evaluate('sessionStorage.length') == 0
         find = page.locator
         expect(find('.hl-jump')).to_have_count(0)
+        assert page.evaluate('localStorage.length') == 0
+        find('.hl-star').click()
+        page.reload()
+        expect(find('.hl-star')).to_have_attribute('aria-pressed', 'true')
+        find('.hl-saved-toggle').click()
+        expect(find('.hl-saved-row')).to_contain_text('A1-1-L1')
+        find('.hl-saved-row button').click()
+        assert page.evaluate('localStorage.length') == 0
+        assert page.evaluate('sessionStorage.length') == 0
         find('.hl-toggle').click()
         find('.hl-history input').check()
         find('.hl-view').first.click()
+        find('.hl-add').select_option('a1-1-l3')
+        expect(find('.hl-sheet')).to_contain_text('+15 000 000 Ft')
+        find('.hl-sheet td .hl-quiet').last.click()
         find('.hl-add').select_option('a1-1-l2')
+        expect(find('.hl-sheet')).not_to_contain_text('Árkülönbség')
         expect(find('.hl-price strong').nth(1)).to_have_text('Egyeztetés alapján')
         page.evaluate("document.documentElement.lang='zh-Hans'")
         expect(find('.hl-price strong').nth(1)).to_have_text('价格面议')
@@ -64,6 +77,7 @@ def run():
         page.keyboard.press('Escape')
         page.goto(BASE + 'a1-1-l1/?reserved=1')
         expect(find('.hl-choice')).to_have_count(0)
+        expect(find('.hl-star')).to_have_count(0)
         find('.hl-controls .hl-view').click()
         expect(find('.hl-sheet a')).to_have_text('A1-1-L2')
         expect(find('.hl-add option[value="a1-1-l1"]')).to_have_count(0)

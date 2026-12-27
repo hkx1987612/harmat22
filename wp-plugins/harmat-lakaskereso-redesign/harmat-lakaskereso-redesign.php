@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Lakáskereső Redesign
  * Description: Clean standalone apartment search page for /lakaskereso/ using Harmat Sales Manager data.
- * Version: 1.4.0
+ * Version: 1.5.0
  */
 
 if (!defined('ABSPATH')) {
@@ -16,6 +16,33 @@ function harmat_lakas_redesign_is_page() {
 function harmat_lakas_redesign_should_load_assets() {
     return harmat_lakas_redesign_is_page() || (!is_admin() && is_singular('property'));
 }
+
+function harmat_discovery_map() {
+    return empty($_GET['hm_home_embed']) && is_page(array('virtualis-lakasvalaszto', 'virtualis-lakasvalaszto-elso-utem',
+        'virtualis-lakasvalaszto-a1-epulet','virtualis-lakasvalaszto-a2-epulet',
+        'virtualis-lakasvalaszto-a3-epulet','virtualis-lakasvalaszto-a4-epulet'));
+}
+
+add_action('wp_enqueue_scripts', static function () {
+    if (is_admin() || is_feed() || is_embed() || is_preview()
+        || !(harmat_lakas_redesign_should_load_assets() || harmat_discovery_map()
+            || is_page(array('epitesi-naplo','harmat-lakopark-kornyeke','elerhetosegeink')))) return;
+    wp_enqueue_style('harmat-discovery', plugins_url('discovery.css', __FILE__), array(), '1.0.1');
+    wp_enqueue_script('harmat-discovery', plugins_url('discovery.js', __FILE__), array(), '1.0.0', true);
+}, 120);
+
+// Use the same public prices and verified plan URLs as detail comparisons.
+// The legacy 360 dataset has a different area definition and placeholder prices.
+add_action('wp_footer', static function () {
+    if (is_admin() || is_feed() || is_embed() || is_preview()
+        || !(harmat_lakas_redesign_is_page() || harmat_discovery_map())) return;
+    $items = harmat_lakas_redesign_items();
+    $season = harmat_lakas_offer_active();
+    if ($season) $items = harmat_lakas_offer_items($items, harmat_hco_rows());
+    $rows = harmat_lakas_comparison_rows($items);
+    echo '<script id="hd-stock" type="application/json" data-valid-until="'.($season ? (int)harmat_hco_end() : 0).'">'
+        .wp_json_encode($rows, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).'</script>';
+}, 19);
 
 add_filter('body_class', function ($classes) {
     if (harmat_lakas_redesign_is_page()) {
@@ -41,7 +68,7 @@ add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('harmat-lakas-redesign');
     wp_add_inline_style('harmat-lakas-redesign', harmat_lakas_redesign_css());
     wp_enqueue_style('harmat-apartment-tools', plugins_url('apartment-tools.css', __FILE__), array('harmat-lakas-redesign'), '1.4.0');
-    wp_enqueue_script('harmat-apartment-tools', plugins_url('apartment-tools.js', __FILE__), array(), '1.4.0', true);
+    wp_enqueue_script('harmat-apartment-tools', plugins_url('apartment-tools.js', __FILE__), array(), '1.5.0', true);
 
     if (harmat_lakas_redesign_is_page()) {
         wp_register_script('harmat-lakas-redesign', false, array(), '1.3.0', true);
