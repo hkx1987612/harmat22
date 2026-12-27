@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Construction Updates
  * Description: Removable, read-only construction registry shared by the journal and homepage.
- * Version: 1.0.8
+ * Version: 1.0.9
  */
 defined('ABSPATH') || exit;
 
@@ -75,6 +75,32 @@ function harmat_cu_registry(): array {
         'note' => array(
             'hu' => 'Magyar narrációval és felirattal. A bemutatóteremben látható anyagok és szerelvények minták; a pontos műszaki tartalmat az adott lakás dokumentációja rögzíti.',
             'zh' => '配有匈牙利语旁白和字幕。展厅材料和卫浴为样品，具体配置以对应房源文件为准。',
+        ),
+    );
+    $records[] = array(
+        'id' => '2026-12-27', 'date' => '2026-12-27', 'uploaded' => '2026-12-27',
+        'status' => 'published', 'approved' => true, 'journal_only' => true, 'sound' => true, 'date_is_publication' => true,
+        'file' => '2026-12-27-harmat-tiz-kisfilm-hu', 'duration' => 400.2,
+        'title' => array('hu' => 'A Harmat Lakópark tíz rövidfilmben', 'zh' => '十段短片看雨露花园'),
+        'summary' => array(
+            'hu' => 'Hogyan készül a vasbeton födém? A kivitelezők az építkezésen mutatják meg a munkafolyamatokat. A bemutatóteremben az alaprajzokat és a lakásvásárlás lépéseit ismerhetjük meg.',
+            'zh' => '钢筋混凝土楼板是怎么浇筑的？先听施工团队在现场讲解支模、配筋和浇筑前检查，再到展厅看户型，了解周边和购房流程。',
+        ),
+        'note' => array(
+            'hu' => 'Magyar nyelvű felvételek, eredeti hanggal. A látványtervek illusztrációk, az ütemezés a felvételek idején ismert terveket tükrözi.',
+            'zh' => '匈牙利语原声。效果图仅供参考，片中进度与计划以拍摄时的信息为准。',
+        ),
+        'chapters' => array(
+            array(0, 'A Harmat Lakópark építése', '走进雨露花园工地'),
+            array(34.68, 'Helyszíni bejárás', '现场看施工进度'),
+            array(69.72, 'Az első ütem a kivitelező szemével', '总包介绍一期工程'),
+            array(106.48, 'Így készül a vasbeton födém', '钢筋混凝土楼板施工'),
+            array(143.60, 'Egy hétköznap Kőbányán', '第十区的日常生活'),
+            array(181.96, 'Építkezés és látványtervek', '现场实拍与效果图'),
+            array(200.48, 'Melyik alaprajz illik hozzád?', '怎样选户型'),
+            array(243.44, 'Három szempont családoknak', '家庭选房的三个要点'),
+            array(311.12, 'Öt hely a környéken', '周边五个好去处'),
+            array(363.20, 'A lakásvásárlás lépései', '购房流程'),
         ),
     );
     return $records;
@@ -169,11 +195,22 @@ function harmat_cu_player(array $record): string {
         . '" data-hcu-title-hu="' . esc_attr($record['title']['hu']) . '" data-hcu-title-zh="' . esc_attr($record['title']['zh']) . '"'
         . (!empty($record['sound']) ? ' data-hcu-sound="1"' : '') . '>'
         . '<button class="hcu-trigger" type="button" data-hcu-play data-hcu-label-hu="' . esc_attr($play['hu']) . '" data-hcu-label-zh="' . esc_attr($play['zh']) . '" aria-label="' . esc_attr($play['hu']) . '">'
-        . '<img src="' . esc_url($record['poster']) . '" width="1280" height="720" alt="' . esc_attr($record['title']['hu']) . '" data-hcu-alt-hu="' . esc_attr($record['title']['hu']) . '" data-hcu-alt-zh="' . esc_attr($record['title']['zh']) . '" loading="lazy" decoding="async">'
+        . '<img src="' . esc_url($record['poster']) . '" ' . (!empty($record['chapters']) ? 'width="1080" height="1920"' : 'width="1280" height="720"') . ' alt="' . esc_attr($record['title']['hu']) . '" data-hcu-alt-hu="' . esc_attr($record['title']['hu']) . '" data-hcu-alt-zh="' . esc_attr($record['title']['zh']) . '" loading="lazy" decoding="async">'
         . '<span class="hcu-play-icon" aria-hidden="true">&#9654;</span></button></div>'
         . '<p class="hcu-status" data-hcu-status role="status" aria-live="polite"></p>'
         . '<a class="hcu-direct" href="' . esc_url($record['video']) . '" target="_blank" rel="noopener noreferrer">'
         . harmat_cu_text('span', array('hu' => 'Videó megnyitása külön lapon', 'zh' => '在新标签页打开视频')) . '</a>';
+}
+
+function harmat_cu_journal_film(array $record): string {
+    if (empty($record['chapters'])) return harmat_cu_player($record);
+    $film = '<div class="hcu-film"><div>' . harmat_cu_player($record) . '</div><div class="hcu-chapters">'
+        . harmat_cu_text('strong', array('hu' => 'Fejezetek', 'zh' => '视频章节')) . ' <span>06:40</span><ol>';
+    foreach ($record['chapters'] as [$seconds, $hu, $zh]) {
+        $film .= '<li><button type="button" data-hcu-seek="' . esc_attr((string) $seconds) . '"><span>'
+            . gmdate('i:s', (int) round($seconds)) . '</span>' . harmat_cu_text('span', compact('hu', 'zh')) . '</button></li>';
+    }
+    return $film . '</ol></div></div>';
 }
 
 function harmat_cu_journal_markup(array $records): string {
@@ -184,7 +221,7 @@ function harmat_cu_journal_markup(array $records): string {
         $html .= '<article class="hcu-entry" id="construction-' . esc_attr($record['id']) . '" data-hcu-date="' . esc_attr($record['date']) . '">'
             . harmat_cu_text('time', harmat_cu_record_date_label($record), ' datetime="' . esc_attr($record['date']) . '"')
             . harmat_cu_text('h3', $record['title']) . harmat_cu_text('p', $record['summary'])
-            . harmat_cu_player($record) . harmat_cu_text('p', $record['note'], ' class="hcu-note"') . '</article>';
+            . harmat_cu_journal_film($record) . harmat_cu_text('p', $record['note'], ' class="hcu-note"') . '</article>';
     }
     return $html . '</section>';
 }
@@ -243,6 +280,16 @@ function harmat_cu_styles(): string {
 [data-hcu-root] time{display:block;margin-bottom:8px;font-size:14px;color:#47574e}
 [data-hcu-root] .hcu-entry{max-width:960px;margin:28px auto 0;padding:28px 0 0;border-top:1px solid #cbd7ce;scroll-margin-top:100px}
 [data-hcu-root] .hcu-player{position:relative;aspect-ratio:16/9;width:100%;background:#14241c;isolation:isolate}
+[data-hcu-journal] .hcu-film{display:grid;grid-template-columns:minmax(240px,36%) 1fr;gap:32px;margin:20px 0;align-items:start}
+[data-hcu-journal] .hcu-film .hcu-player{aspect-ratio:9/16;max-width:380px;margin:auto}
+[data-hcu-journal] .hcu-film .hcu-play-icon{top:84%}
+[data-hcu-journal] .hcu-chapters>span{float:right;font-variant-numeric:tabular-nums}
+[data-hcu-journal] .hcu-chapters ol{margin:12px 0 0;padding:0;list-style:none}
+[data-hcu-journal] .hcu-chapters li{list-style:none;padding:0;margin:0;border-top:1px solid #cbd7ce}
+[data-hcu-journal] .hcu-chapters button{display:flex;align-items:baseline;gap:14px;width:100%;margin:0;padding:12px 6px;min-height:48px;height:auto;background:none;border:none;color:#214638;text-align:left;font:500 16px/1.45 Arial,sans-serif;text-transform:none;white-space:normal}
+[data-hcu-journal] .hcu-chapters button span:first-child{font-size:14px;font-variant-numeric:tabular-nums}
+[data-hcu-journal] .hcu-chapters button:is(:hover,:focus-visible,[aria-current]){background:#d9e8df;color:#163729}
+@media(max-width:740px){[data-hcu-journal] .hcu-film{grid-template-columns:minmax(0,1fr);gap:10px}}
 [data-hcu-root] .hcu-trigger{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#14241c;color:#fff;cursor:pointer}
 [data-hcu-root] .hcu-trigger img,[data-hcu-root] .hcu-player video{display:block;width:100%;height:100%;max-width:100%;object-fit:contain;object-position:center;margin:0;border:0}
 [data-hcu-root] .hcu-player video{position:absolute;inset:0}
@@ -287,6 +334,33 @@ function harmat_cu_runtime(bool $journal = false): string {
     }
     function pauseOthers(current){roots.forEach(function(root){root.querySelectorAll('[data-hcu-player] video').forEach(function(video){if(video!==current&&!video.paused)video.pause();});});}
     roots.forEach(function(root){
+      root.querySelectorAll('.hcu-film').forEach(function(film){
+        var player=film.querySelector('[data-hcu-player]'),chapters=Array.from(film.querySelectorAll('[data-hcu-seek]'));
+        var current,seek=0;
+        function highlight(video){
+          var active=chapters.filter(function(btn){return Number(btn.dataset.hcuSeek)<=video.currentTime+0.01;}).pop();
+          if(current===active)return;
+          if(current)current.removeAttribute('aria-current');
+          current=active;
+          if(current)current.setAttribute('aria-current','true');
+        }
+        player.addEventListener('timeupdate',function(event){highlight(event.target);},true);
+        player.addEventListener('loadedmetadata',function(event){if(seek)event.target.currentTime=seek;},true);
+        chapters.forEach(function(btn){
+          btn.addEventListener('click',function(){
+            seek=Number(btn.dataset.hcuSeek);
+            var video=player.querySelector('video');
+            if(!video)player.querySelector('[data-hcu-play]').click();
+            else{
+              if(video.readyState>=1)video.currentTime=seek;
+              pauseOthers(video);
+              var pending=video.play();
+              if(pending&&pending.catch)pending.catch(function(){video.focus();});
+            }
+            if(player.getBoundingClientRect().top<80)player.scrollIntoView({block:'center'});
+          });
+        });
+      });
       root.querySelectorAll('[data-hcu-play]').forEach(function(button){
         button.addEventListener('click',function(){
           var player=button.closest('[data-hcu-player]');
