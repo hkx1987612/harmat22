@@ -34,6 +34,10 @@ function harmat_lakaskereso_comfort_styles() {
 body.harmat-lakaskereso-comfort .hm-lakas-card.hm-lakas-page-hidden {
   display: none !important;
 }
+html[data-harmat-language="zh-Hans"] .hm-lakas-progress [lang="hu"],
+html:not([data-harmat-language="zh-Hans"]) .hm-lakas-progress [lang="zh-Hans"] {
+  display: none !important;
+}
 body.harmat-lakaskereso-comfort .hm-lakas-progress {
   display: flex;
   flex-wrap: wrap;
@@ -123,7 +127,9 @@ function harmat_lakaskereso_comfort_script() {
     progress.setAttribute('data-hm-lakas-progress', '1');
     progress.setAttribute('aria-live', 'polite');
     progress.hidden = true;
-    progress.innerHTML = '<span data-hm-lakas-progress-text></span><button type="button" data-hm-lakas-more>Tov\u00e1bbi lak\u00e1sok</button>';
+    progress.setAttribute('data-language-protect', '');
+    progress.innerHTML = '<span><span lang="zh-Hans">\u5df2\u663e\u793a </span><strong data-hm-lakas-progress-text></strong><span lang="hu"> lak\u00e1s megjelen\u00edtve</span><span lang="zh-Hans"> \u5957</span></span>'
+      + '<button type="button" data-hm-lakas-more><span lang="hu">Tov\u00e1bbi lak\u00e1sok</span><span lang="zh-Hans">\u663e\u793a\u66f4\u591a\u623f\u6e90</span></button>';
     grid.insertAdjacentElement('afterend', progress);
     return progress;
   }
@@ -149,10 +155,6 @@ function harmat_lakaskereso_comfort_script() {
       var visibleCards = [];
 
       allCards.forEach(function (card) {
-        card.classList.remove('hm-lakas-page-hidden');
-      });
-
-      allCards.forEach(function (card) {
         if (visibleBase(card)) {
           visibleCards.push(card);
         }
@@ -166,7 +168,7 @@ function harmat_lakaskereso_comfort_script() {
       if (visibleCards.length > shown) {
         progress.hidden = false;
         if (progressText) {
-          progressText.innerHTML = '<strong>' + shown + ' / ' + visibleCards.length + '</strong> lak\u00e1s megjelen\u00edtve';
+          progressText.textContent = shown + ' / ' + visibleCards.length;
         }
       } else {
         progress.hidden = true;
@@ -190,6 +192,27 @@ function harmat_lakaskereso_comfort_script() {
         limit += STEP;
         applyProgress();
       });
+    }
+
+    if (page.dataset.finderVersion === '2') {
+      var savedLimit = history.state && history.state.harmatFinderLimit;
+      if (Number.isInteger(savedLimit) && savedLimit >= INITIAL_LIMIT && savedLimit <= cards().length + STEP) {
+        limit = savedLimit;
+      }
+      function rememberLimit() {
+        if ((history.state && history.state.harmatFinderLimit || INITIAL_LIMIT) === limit) return;
+        try {
+          history.replaceState(Object.assign({}, history.state, {harmatFinderLimit:limit}), '');
+        } catch (error) {}
+      }
+      if (moreButton) moreButton.addEventListener('click', rememberLimit);
+      page.addEventListener('harmat:filtered', function () {
+        limit = INITIAL_LIMIT;
+        rememberLimit();
+        applyProgress();
+      });
+      applyProgress();
+      return;
     }
 
     toolbar.addEventListener('input', function () {

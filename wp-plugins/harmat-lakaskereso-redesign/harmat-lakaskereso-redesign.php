@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Lakáskereső Redesign
  * Description: Clean standalone apartment search page for /lakaskereso/ using Harmat Sales Manager data.
- * Version: 1.3.1
+ * Version: 1.4.0
  */
 
 if (!defined('ABSPATH')) {
@@ -40,8 +40,8 @@ add_action('wp_enqueue_scripts', function () {
     wp_register_style('harmat-lakas-redesign', false, array(), '1.3.0');
     wp_enqueue_style('harmat-lakas-redesign');
     wp_add_inline_style('harmat-lakas-redesign', harmat_lakas_redesign_css());
-    wp_enqueue_style('harmat-apartment-tools', plugins_url('apartment-tools.css', __FILE__), array('harmat-lakas-redesign'), '1.3.0');
-    wp_enqueue_script('harmat-apartment-tools', plugins_url('apartment-tools.js', __FILE__), array(), '1.3.1', true);
+    wp_enqueue_style('harmat-apartment-tools', plugins_url('apartment-tools.css', __FILE__), array('harmat-lakas-redesign'), '1.4.0');
+    wp_enqueue_script('harmat-apartment-tools', plugins_url('apartment-tools.js', __FILE__), array(), '1.4.0', true);
 
     if (harmat_lakas_redesign_is_page()) {
         wp_register_script('harmat-lakas-redesign', false, array(), '1.3.0', true);
@@ -60,11 +60,12 @@ add_action('wp_footer', function () {
 
 
 function harmat_lakas_redesign_cache_key() {
-    return 'harmat_lakas_redesign_markup_v17';
+    return 'harmat_lakas_redesign_markup_v19';
 }
 
 function harmat_lakas_redesign_clear_cache() {
     delete_transient(harmat_lakas_redesign_cache_key());
+    delete_transient('harmat_lakas_redesign_markup_v18');
     delete_transient('harmat_lakas_redesign_markup_v16');
     delete_transient('harmat_lakas_redesign_markup_v15');
     delete_transient('harmat_lakas_redesign_markup_v14');
@@ -276,7 +277,7 @@ function harmat_lakas_redesign_card_markup($item, $index = 0) {
         data-price="<?php echo esc_attr($hide_price ? '' : (int) ($item['price'] ?? 0)); ?>"
         data-sqm-price="<?php echo esc_attr($sqm_price ?: ''); ?>">
         <a class="hm-lakas-media" href="<?php echo esc_url($url); ?>">
-            <img src="<?php echo esc_url($item['offerImage'] ?? harmat_lakas_redesign_image($item, $index)); ?>" alt="<?php echo esc_attr($title ?: 'Harmat Lakópark lakás'); ?>" loading="lazy" decoding="async">
+            <img src="<?php echo esc_url($item['offerImage'] ?? $item['relatedPlan'] ?? harmat_lakas_redesign_image($item, $index)); ?>" alt="<?php echo esc_attr($title ?: 'Harmat Lakópark lakás'); ?>" loading="lazy" decoding="async">
             <?php if (isset($item['offerImage'])) : ?>
             <span class="hm-sale-caption" data-language-protect data-offer-label="image">Látványterv</span>
             <?php endif; ?>
@@ -305,7 +306,7 @@ function harmat_lakas_redesign_card_markup($item, $index = 0) {
             </div>
             <div class="hm-lakas-facts">
                 <div><small>Épület</small><strong><?php echo esc_html($building ?: '-'); ?></strong></div>
-                <div><small>Emelet</small><strong><?php echo esc_html($floor ?: '-'); ?></strong></div>
+                <div><small>Emelet</small><strong<?php if (array_key_exists('relatedPlan', $item)) echo ' data-language-protect'; ?>><?php echo esc_html($floor ?: '-'); ?></strong></div>
                 <div data-fact="rooms"><small>Szoba</small><strong><?php echo esc_html($rooms_value ?: '-'); ?></strong></div>
                 <div data-fact="sales"><small>Értékesítési terület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($area)); ?></strong></div>
                 <div data-fact="inside"><small>Belső alapterület</small><strong><?php echo esc_html(harmat_lakas_redesign_area($net)); ?></strong></div>
@@ -313,7 +314,11 @@ function harmat_lakas_redesign_card_markup($item, $index = 0) {
             </div>
             <div class="hm-lakas-actions">
                 <a href="<?php echo esc_url($url); ?>">Megnézem</a>
+                <?php if (($item['status'] ?? '') === 'current') : ?>
                 <a href="<?php echo esc_url($url); ?>#opal-contactform-popup" class="hm-lakas-outline">Ajánlatot kérek</a>
+                <?php else : ?>
+                <a class="hm-lakas-outline" data-language-protect href="<?php echo esc_url(home_url('/lakaskereso/?status=current&rooms='.(int) $rooms_value)); ?>"><span lang="hu">Hasonló lakások</span><span lang="zh-Hans">相似在售房源</span></a>
+                <?php endif; ?>
             </div>
         </div>
     </article>
@@ -349,6 +354,7 @@ function harmat_lakas_similar($items, $current) {
 // Whitelist the comparison fields; never serialize a sales record.
 function harmat_lakas_comparison_rows($items) {
     $rows = array();
+    $uploads = function_exists('wp_get_upload_dir') ? wp_get_upload_dir() : array();
     foreach ($items as $item) {
         $code = strtolower($item['title'] ?? '');
         if (($item['status'] ?? '') !== 'current' || !preg_match('/^a\d+-(?:f|\d+)-l\d+$/D', $code)
@@ -361,6 +367,11 @@ function harmat_lakas_comparison_rows($items) {
             'outdoor' => harmat_lakas_redesign_area($item['terrace'] ?? 0),
             'sales' => harmat_lakas_redesign_area($item['salesArea'] ?? 0),
         );
+        // Only use the apartment's existing display image, never a generic thumbnail or a PDF.
+        $plan = '/2026/05/'.strtoupper($code).'-cn-floorplan-display.jpg';
+        if (!empty($uploads['basedir']) && !empty($uploads['baseurl']) && is_file($uploads['basedir'].$plan)) {
+            $row['plan'] = $uploads['baseurl'].$plan;
+        }
         if (($item['hidePrice'] ?? true) === false && ($item['price'] ?? 0) > 0) {
             $row['price'] = (int) $item['price'];
             $row['sqmPrice'] = harmat_lakas_redesign_public_sqm_price($item);
@@ -393,14 +404,19 @@ function harmat_lakas_redesign_render_related() {
 
     if (!$current) return '';
     $related = harmat_lakas_similar($items, $current);
+    $comparison = harmat_lakas_comparison_rows($items);
+    foreach ($related as $i=>$item) {
+        $related[$i]['relatedPlan'] = $comparison[strtolower($item['title'])]['plan'] ?? null;
+    }
     $until = $season ? (int) harmat_hco_end() : 0;
     ob_start();
     ?>
-    <script type="application/json" id="hl-compare-data" data-valid-until="<?php echo $until; ?>"><?php echo wp_json_encode(harmat_lakas_comparison_rows($items), JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
+    <script type="application/json" id="hl-compare-data" data-valid-until="<?php echo $until; ?>"><?php echo wp_json_encode($comparison, JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
     <section id="hm-lakas-related-source" class="hm-lakas-page hm-lakas-related-section" data-related-until="<?php echo $until; ?>">
         <?php // Keep the literal heading for the site's related-apartment output filter, including empty grids. ?>
         <div class="hm-lakas-match-head" data-language-protect<?php if (!$related) echo ' hidden'; ?>>
             <h2><span lang="hu">Hasonló lakások</span><span lang="zh-Hans">相似在售房源</span></h2>
+            <p><span lang="hu">Azonos szobaszám, hasonló belső alapterület.</span><span lang="zh-Hans">房间数相同，室内面积相近。</span></p>
         </div>
         <?php if ($related) : ?>
         <div class="hm-lakas-grid">
@@ -470,6 +486,16 @@ function harmat_lakas_offer_items(array $items, array $rows): array {
     return $items;
 }
 
+// Shared by the homepage links and finder controls. Bounds are in millions of HUF.
+function harmat_lakas_budgets() {
+    return array(
+        array('', '50', '50 M Ft-ig', '5,000 万以内'),
+        array('50', '70', '50–70 M Ft', '5,000–7,000 万'),
+        array('70', '90', '70–90 M Ft', '7,000–9,000 万'),
+        array('90', '', '90 M Ft felett', '超过 9,000 万'),
+    );
+}
+
 function harmat_lakas_redesign_render() {
     $season = harmat_lakas_offer_active();
     $cached_markup = $season ? false : get_transient(harmat_lakas_redesign_cache_key());
@@ -492,22 +518,26 @@ function harmat_lakas_redesign_render() {
 
     ob_start();
     ?>
-    <section class="hm-lakas-page" data-hm-lakas-page>
+    <section class="hm-lakas-page" data-hm-lakas-page data-finder-version="2">
         <div class="hm-lakas-hero">
             <p>Harmat Lakópark</p>
             <h1>Lakáskereső</h1>
+            <div class="hm-lakas-quick" data-language-protect>
+            <?php foreach (harmat_lakas_budgets() as [$min, $max, $hu, $zh]) : ?>
+                <button type="button" data-min="<?php echo esc_attr($min); ?>" data-max="<?php echo esc_attr($max); ?>" aria-pressed="false"><span lang="hu"><?php echo esc_html($hu); ?></span><span lang="zh-Hans"><?php echo esc_html($zh); ?></span></button>
+            <?php endforeach; ?>
+            </div>
         </div>
-
-        <div class="hm-lakas-toolbar" data-hm-filter data-sqm-active="0">
+        <div class="hm-lakas-toolbar" id="hm-filter-panel" data-hm-filter data-sqm-active="0">
             <div class="hm-lakas-tabs" role="group" aria-label="Státusz">
-                <button type="button" class="is-active" data-status="all">Mind</button>
-                <button type="button" data-status="current">Elérhető</button>
+                <button type="button" data-status="all">Mind</button>
+                <button type="button" class="is-active" data-status="current">Elérhető</button>
                 <button type="button" data-status="reserved">Foglalva</button>
                 <button type="button" data-status="sold">Eladva</button>
             </div>
-            <label>
+            <label class="hm-lakas-query">
                 <span>Lakás száma</span>
-                <input type="search" data-filter="query" placeholder="pl. A1-F-L1">
+                <input type="search" data-filter="query" maxlength="40" placeholder="A1-F-L1">
             </label>
             <label>
                 <span>Épület</span>
@@ -536,6 +566,12 @@ function harmat_lakas_redesign_render() {
                     <?php endforeach; ?>
                 </select>
             </label>
+            <fieldset class="hm-lakas-budget" data-language-protect>
+                <legend data-budget-copy="title">Teljes vételár (millió Ft)</legend>
+                <label><span data-budget-copy="min">Min. ár (M Ft)</span><input type="number" min="0" step="any" inputmode="decimal" data-filter="budgetMin" aria-label="Minimum vételár, millió forint"></label>
+                <label><span data-budget-copy="max">Max. ár (M Ft)</span><input type="number" min="0" step="any" inputmode="decimal" data-filter="budgetMax" aria-label="Maximum vételár, millió forint"></label>
+                <span class="hm-lakas-budget-error" data-budget-copy="error" data-budget-error role="status" hidden>Az alsó határ nem lehet nagyobb a felsőnél.</span>
+            </fieldset>
             <label class="hm-lakas-sort-field">
                 <span>Vételár szerint</span>
                 <select data-filter="sort">
@@ -557,12 +593,6 @@ function harmat_lakas_redesign_render() {
                 </div>
             </div>
             <button type="button" class="hm-lakas-reset" data-reset>Alaphelyzet</button>
-            <fieldset class="hm-lakas-budget" data-language-protect>
-                <legend data-budget-copy="title">Teljes vételár (millió Ft)</legend>
-                <label><span data-budget-copy="min">Minimum</span><input type="number" min="0" step="any" inputmode="decimal" data-filter="budgetMin" aria-label="Minimum vételár, millió forint"></label>
-                <label><span data-budget-copy="max">Maximum</span><input type="number" min="0" step="any" inputmode="decimal" data-filter="budgetMax" aria-label="Maximum vételár, millió forint"></label>
-                <span class="hm-lakas-budget-error" data-budget-copy="error" data-budget-error role="status" hidden>Az alsó határ nem lehet nagyobb a felsőnél.</span>
-            </fieldset>
         </div>
 
         <?php if ($has_offers) : ?>
@@ -573,9 +603,12 @@ function harmat_lakas_redesign_render() {
             <span data-offer-label="terms">A szűrés és a rendezés a kedvezményes árat követi. A foglalást 2026. december 31-ig kell véglegesíteni. Az érdeklődés nem foglalás.</span>
         </div>
         <?php endif; ?>
-        <div class="hm-lakas-resultbar" hidden aria-hidden="true">
-            <strong data-count><?php echo esc_html(count($items)); ?></strong>
-            <span>találat</span>
+        <div class="hm-lakas-resultbar" data-language-protect>
+            <span role="status"><strong data-count><?php echo esc_html(count($items)); ?></strong>
+                <span lang="hu">találat</span><span lang="zh-Hans">套房源</span></span>
+            <button type="button" data-more aria-expanded="false" aria-controls="hm-filter-panel">
+                <span lang="hu">Szűrők</span><span lang="zh-Hans">筛选条件</span><span data-filter-total hidden></span>
+            </button>
         </div>
 
         <div class="hm-lakas-grid">
@@ -583,7 +616,11 @@ function harmat_lakas_redesign_render() {
                 <?php echo harmat_lakas_redesign_card_markup($item, $index); ?>
             <?php endforeach; ?>
         </div>
-        <div class="hm-lakas-empty" data-empty>Nincs a szűrésnek megfelelő lakás.</div>
+        <div class="hm-lakas-empty" data-empty data-language-protect>
+            <span lang="hu">Nincs a szűrésnek megfelelő lakás.</span><span lang="zh-Hans">没有符合这些条件的房源。</span>
+            <button type="button" data-clear-search><span lang="hu">Összes elérhető lakás</span><span lang="zh-Hans">查看全部在售房源</span></button>
+        </div>
+        <?php if (function_exists('harmat_keyword_search_intro')) echo harmat_keyword_search_intro(); ?>
     </section>
     <?php
     $markup = ob_get_clean();
@@ -599,10 +636,10 @@ function harmat_lakas_redesign_css() {
     .hm-lakas-related-section{padding-top:62px}
     .hm-lakas-match-head{margin-bottom:24px}
     .hm-lakas-match-head h2{margin:0;color:#253137;font-family:"Marcellus SC",Georgia,serif;font-size:26px;font-weight:400;line-height:1.15;letter-spacing:0;text-transform:none}
-    .hm-lakas-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;align-items:center;margin-bottom:22px;padding:24px 30px;border:1px solid rgba(168,118,45,.2);background:linear-gradient(135deg,#fffaf1,#f6ead8)}
+    .hm-lakas-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:center;margin-bottom:18px}
     .hm-lakas-hero p{grid-column:1;grid-row:1;margin:0;color:#a8762d;font-size:12px;font-weight:900;letter-spacing:.22em;text-transform:uppercase}
     .hm-lakas-hero h1{grid-column:1;grid-row:2;margin:0;padding:0!important;color:#253137;font-family:"Marcellus SC",Georgia,serif;font-size:50px;font-weight:400;line-height:.98;letter-spacing:.04em;text-transform:uppercase}
-    .hm-lakas-toolbar{display:grid;grid-template-columns:minmax(180px,1.05fr) repeat(3,minmax(108px,.68fr)) minmax(168px,.9fr) minmax(360px,2fr) auto;gap:14px;align-items:end;margin-bottom:18px;padding:22px;border:1px solid rgba(168,118,45,.2);background:#fffdf8}
+    .hm-lakas-toolbar{display:grid;gap:14px;align-items:end;margin-bottom:14px;padding:18px;border:1px solid #d6e0d9;background:#f6f9f6}
     .hm-lakas-tabs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
     .hm-lakas-tabs button,.hm-lakas-reset{min-height:38px;padding:0 18px;border:1px solid rgba(168,118,45,.34);background:#fff;color:#8c621f;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
     .hm-lakas-tabs button{border-radius:999px}
@@ -629,8 +666,8 @@ function harmat_lakas_redesign_css() {
     .hm-lakas-range-slider input[type=range]::-webkit-slider-thumb{width:18px;height:18px;margin-top:-7px;border:3px solid #fff;border-radius:999px;background:#a8762d;box-shadow:0 4px 12px rgba(37,49,55,.24);cursor:pointer;pointer-events:auto;-webkit-appearance:none;appearance:none}
     .hm-lakas-range-slider input[type=range]::-moz-range-thumb{width:18px;height:18px;border:3px solid #fff;border-radius:999px;background:#a8762d;box-shadow:0 4px 12px rgba(37,49,55,.24);cursor:pointer;pointer-events:auto}
     .hm-lakas-reset{height:46px;background:#4f4c49;color:#d5aa6f;border-color:#4f4c49}
-    body.harmat-lakas-redesign-page .hm-lakas-budget{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:12px;margin:0;padding:12px 0 0;border:0;border-top:1px solid #d7dfda;min-width:0;letter-spacing:0}
-    body.harmat-lakas-redesign-page .hm-lakas-budget legend{float:left;grid-column:1/-1;width:100%;margin:0 0 10px;padding:0;color:#253137;font-size:13px;font-weight:700;line-height:1.5;letter-spacing:0}
+    body.harmat-lakas-redesign-page .hm-lakas-budget{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;border:0;min-width:0;letter-spacing:0}
+    body.harmat-lakas-redesign-page .hm-lakas-budget legend{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
     body.harmat-lakas-redesign-page .hm-lakas-budget label{min-width:0;letter-spacing:0}
     body.harmat-lakas-redesign-page .hm-lakas-budget input{min-width:0;font-size:16px}
     body.harmat-lakas-redesign-page .hm-lakas-budget-error{grid-column:1/-1;color:#a02d29;font-size:13px;line-height:1.5}
@@ -674,15 +711,16 @@ function harmat_lakas_redesign_css() {
     .hm-lakas-actions .hm-lakas-outline{background:#fff;border:1px solid #a8762d;color:#a8762d}
     .hm-lakas-empty{display:none;margin:28px 0 0;padding:24px;border:1px solid rgba(168,118,45,.2);background:#fff;text-align:center;color:#687078}
     .hm-lakas-empty.is-visible{display:block}
-    @media(min-width:1121px) and (max-width:1360px){.hm-lakas-toolbar{grid-template-columns:minmax(180px,1.05fr) repeat(3,minmax(108px,.68fr)) minmax(168px,.9fr) minmax(120px,.7fr)}.hm-lakas-range-field{grid-column:1/6}.hm-lakas-reset{grid-column:6}}
+    .hm-lakas-empty button{display:block;margin:14px auto 0;padding:12px 18px;font:inherit;letter-spacing:0;text-transform:none;color:#fff;background:#19483b;border:0;border-radius:5px;cursor:pointer}
     @media(max-width:1120px){.hm-lakas-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-lakas-range-field{grid-column:1/-1}.hm-lakas-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-lakas-reset{grid-column:auto}.hm-lakas-hero{grid-template-columns:1fr}.hm-lakas-hero p,.hm-lakas-hero h1,.hm-lakas-construction-link{grid-column:1;grid-row:auto}.hm-lakas-construction-link{justify-self:start;margin-top:8px}}
     @media(max-width:680px){.hm-lakas-page{width:calc(100% - 24px);padding:34px 0 56px}.hm-lakas-hero{min-width:0;width:100%;max-width:100%;padding:24px 18px}.hm-lakas-hero h1{font-size:38px}.hm-lakas-construction-link{width:100%;justify-content:flex-start;white-space:normal}.hm-lakas-construction-mark{width:44px;height:44px}.hm-lakas-construction-label{flex:1;min-width:0;text-align:center}.hm-lakas-toolbar{grid-template-columns:1fr;padding:16px}.hm-lakas-range-field{grid-column:1;grid-template-columns:1fr}.hm-lakas-grid{grid-template-columns:1fr}.hm-lakas-media{height:238px}.hm-lakas-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-lakas-facts div:nth-child(n){border-right:1px solid rgba(168,118,45,.13);border-bottom:1px solid rgba(168,118,45,.13)}.hm-lakas-facts div:nth-child(2n){border-right:0}.hm-lakas-actions{grid-template-columns:1fr}}
 
     [data-hm-lakas-page]{padding:32px 0 106px;font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
-    [data-hm-lakas-page] .hm-lakas-hero{gap:4px;padding:14px 20px;margin-bottom:16px}
-    [data-hm-lakas-page] .hm-lakas-hero h1{font-size:35px;line-height:1.15;letter-spacing:0}
+    [data-hm-lakas-page] .hm-lakas-hero h1{font-size:34px;line-height:1.15;letter-spacing:0;text-transform:none;color:#173c34}
     [data-hm-lakas-page] .hm-lakas-hero p{letter-spacing:0;font-size:14px;font-weight:650}
-    [data-hm-lakas-page] .hm-lakas-toolbar{gap:14px;padding:18px;margin-bottom:14px}
+    [data-hm-lakas-page] .hm-lakas-toolbar :is(label,.hm-lakas-range-field){color:#354e45}
+    [data-hm-lakas-page] .hm-lakas-toolbar :is(select,input:not([type=range]),.hm-lakas-range-box,.hm-lakas-tabs button:not(.is-active)){border-color:#b9ccc2;color:#1b3d34;border-radius:4px}
+    [data-hm-lakas-page] .hm-lakas-toolbar .hm-lakas-range-box{min-width:0}
     [data-hm-lakas-page] .hm-lakas-toolbar :is(label,.hm-lakas-range-field,button){font-family:inherit;font-weight:600;letter-spacing:0;text-transform:none;font-size:14px;min-width:0}
     [data-hm-lakas-page] .hm-lakas-toolbar :is(select,input:not([type=range])){min-width:0;border-radius:4px;padding:0 10px;font:400 16px "Segoe UI","Microsoft YaHei",sans-serif}
     [data-hm-lakas-page] .hm-lakas-toolbar button{min-height:42px;border-radius:5px}
@@ -706,12 +744,19 @@ function harmat_lakas_redesign_css() {
     [data-hm-lakas-page] .hm-lakas-actions .hm-lakas-outline{color:#205544;background:#fff;border:1px solid #80a493}
     [data-hm-lakas-page] .hm-lakas-actions a:hover{background:#163f34;color:white}
     [data-hm-lakas-page] :is(button,a,input,select):focus-visible{outline:2px solid #996322;outline-offset:2px}
-    @media(min-width:1400px){
-      [data-hm-lakas-page] .hm-lakas-toolbar{grid-template-columns:1.4fr repeat(3,minmax(110px,1fr)) minmax(200px,1.5fr) minmax(300px,2.4fr) auto}
+    @media(min-width:681px){
+      [data-hm-lakas-page] .hm-lakas-toolbar{grid-template-columns:repeat(6,minmax(0,1fr));align-items:start}
+      [data-hm-lakas-page] .hm-lakas-toolbar > label{grid-column:span 2}
+      [data-hm-lakas-page] .hm-lakas-toolbar > :is(.hm-lakas-tabs,.hm-lakas-query,.hm-lakas-budget,.hm-lakas-sort-field,.hm-lakas-range-field,.hm-lakas-reset){grid-column:span 3}
+      [data-hm-lakas-page] .hm-lakas-toolbar :is(.hm-lakas-tabs,.hm-lakas-reset){align-self:end}
+      [data-hm-lakas-page] .hm-lakas-tabs{gap:4px}
+      [data-hm-lakas-page] .hm-lakas-tabs button{flex:1;padding:0 3px;min-height:46px}
     }
-    @media(min-width:1121px) and (max-width:1399px){
-      [data-hm-lakas-page] .hm-lakas-toolbar{grid-template-columns:1.4fr 1fr 1fr 1fr minmax(200px,1.4fr) auto}
-      [data-hm-lakas-page] .hm-lakas-range-field{grid-column:1/6}
+    @media(min-width:1121px){
+      [data-hm-lakas-page] .hm-lakas-toolbar{grid-template-columns:repeat(12,minmax(0,1fr))}
+      [data-hm-lakas-page] .hm-lakas-toolbar > :is(.hm-lakas-tabs,.hm-lakas-budget){grid-column:span 4}
+      [data-hm-lakas-page] .hm-lakas-toolbar > :is(.hm-lakas-query,.hm-lakas-reset){grid-column:span 2}
+      [data-hm-lakas-page] .hm-lakas-quick{grid-column:2;grid-row:1/3}
     }
     @media(max-width:680px){
       [data-hm-lakas-page]{padding:18px 0 110px}
@@ -731,6 +776,33 @@ function harmat_lakas_redesign_css() {
     @media(max-width:359px){
       [data-hm-lakas-page] .hm-lakas-tabs{grid-template-columns:1fr 1fr}
       [data-hm-lakas-page] .hm-lakas-actions a{font-size:14px}
+    }
+    html[data-harmat-language="zh-Hans"] .hm-lakas-page [data-language-protect] > span[lang="hu"],
+    html:not([data-harmat-language="zh-Hans"]) .hm-lakas-page [data-language-protect] > span[lang="zh-Hans"],
+    html[data-harmat-language="zh-Hans"] .hm-lakas-page :is(.hm-lakas-quick,.hm-lakas-resultbar,.hm-lakas-empty) span[lang="hu"],
+    html:not([data-harmat-language="zh-Hans"]) .hm-lakas-page :is(.hm-lakas-quick,.hm-lakas-resultbar,.hm-lakas-empty) span[lang="zh-Hans"]{display:none}
+    .hm-lakas-quick{display:flex;gap:8px}
+    [data-hm-lakas-page] :is(.hm-lakas-quick,.hm-lakas-resultbar) button{
+      margin:0;padding:8px 16px;min-height:42px;border:1px solid #b6c8c0;background:#fff;color:#19483b;border-radius:5px;
+      font:600 15px/1.3 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:0;text-transform:none;white-space:normal;cursor:pointer}
+    [data-hm-lakas-page] .hm-lakas-quick button:is(:hover,[aria-pressed=true]){background:#19483b;color:#fff}
+    [data-hm-lakas-page] .hm-lakas-resultbar{justify-content:space-between;color:#294a40;margin:0 0 12px}
+    [data-hm-lakas-page] .hm-lakas-resultbar strong{min-width:auto;height:auto;background:none;color:#19483b;font-size:17px}
+    [data-hm-lakas-page] .hm-lakas-resultbar button{display:none}
+    [data-hm-lakas-page] .harmat-keyword-intro{margin:24px 0}
+    @media(max-width:680px){
+      .hm-lakas-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
+      [data-hm-lakas-page] .hm-lakas-quick button{padding:7px 2px;font-size:13px}
+      [data-hm-lakas-page][data-filters-open="false"] .hm-lakas-toolbar > :not(.hm-lakas-tabs){display:none}
+      [data-hm-lakas-page][data-filters-open="false"] .hm-lakas-toolbar{padding:0;border:none;background:none;box-shadow:none;margin-bottom:10px}
+      [data-hm-lakas-page][data-filters-open] .hm-lakas-resultbar button{display:flex;gap:9px;align-items:center;font-size:14px}
+      [data-hm-lakas-page] .hm-lakas-resultbar button::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+      [data-hm-lakas-page] .hm-lakas-resultbar button[aria-expanded=true]::after{transform:rotate(225deg)}
+      [data-hm-lakas-page] .hm-lakas-hero{margin-bottom:12px;padding:0;border:0;background:none}
+      [data-hm-lakas-page] .hm-lakas-hero p{display:none}
+      [data-hm-lakas-page] .hm-lakas-actions{order:-1;margin:0 0 12px}
+      [data-hm-lakas-page] :is(.hm-lakas-price,.hm-sale-price){order:-2;margin-bottom:10px}
+      [data-hm-lakas-page] .hm-lakas-toolbar{scroll-margin-top:94px}
     }
     body.single-property .elementor-widget-loop-grid .e-loop-item.property .property_loop,
     body.single-property .elementor-widget-loop-grid .e-loop-item.property .elementor-section-wrap,
@@ -877,8 +949,33 @@ function harmat_lakas_redesign_js() {
       var count=page.querySelector("[data-count]");
       var empty=page.querySelector("[data-empty]");
       var grid=page.querySelector(".hm-lakas-grid");
+      var lastSort=null;
       cards.forEach(function(card,index){card.dataset.originalOrder=String(index);});
-      var state={status:"all",query:"",building:"",floor:"",rooms:"",sqmMin:"",sqmMax:"",sqmActive:false,sort:"",budgetMin:"",budgetMax:""};
+      var quick=page.querySelector(".hm-lakas-quick");
+      var more=page.querySelector("[data-more]");
+      function defaults(){
+        return {status:"current",query:"",building:"",floor:"",rooms:"",sqmMin:"",sqmMax:"",sqmActive:false,sort:"price-asc",budgetMin:"",budgetMax:"",budgetOpen:""};
+      }
+      var state=defaults();
+      function expand(open){
+        page.dataset.filtersOpen=String(open);
+        more.setAttribute("aria-expanded",String(open));
+      }
+      more.addEventListener("click",function(){
+        var open=page.dataset.filtersOpen!=="true";
+        expand(open);
+        syncUrl();
+        if(open) filters.scrollIntoView({block:"start"});
+      });
+      quick.addEventListener("click",function(event){
+        var button=event.target.closest("[data-max]");
+        if(!button) return;
+        var clear=button.getAttribute("aria-pressed")==="true";
+        state.budgetMin=rangeField("budgetMin").value=clear?"":button.dataset.min;
+        state.budgetMax=rangeField("budgetMax").value=clear?"":button.dataset.max;
+        state.budgetOpen=state.budgetMin?"1":"";
+        apply();
+      });
       var budgetLanguage=null;
       var offers=page.querySelector("[data-offer-end]");
       var only=page.querySelector("[data-offers-only]");
@@ -887,33 +984,34 @@ function harmat_lakas_redesign_js() {
         apply();
         document.dispatchEvent(new Event("harmat:search-offers"));
       }
-      // Only remember this search in its own history entry, never in the shared URL.
-      function rememberOfferFilters(){
-        var entry=Object.assign({},history.state);
-        if(only&&only.checked) entry.harmatOfferFilters={end:offers.dataset.offerEnd,filters:state};
-        else if(entry.harmatOfferFilters) delete entry.harmatOfferFilters;
-        else return;
-        try{history.replaceState(entry,"");}catch(e){ /* History may be disabled. */ }
+      // Only public filter choices go in the URL. Keep the rest on this history entry.
+      function finderSelection(){
+        return {
+          query:state.query, open:page.dataset.filtersOpen==="true",
+          range:state.sqmActive?[state.sqmMin,state.sqmMax]:null,
+          offerEnd:only&&only.checked?offers.dataset.offerEnd:null
+        };
       }
-      function restoreOfferFilters(){
-        var saved=history.state&&history.state.harmatOfferFilters;
-        if(!only||!saved||saved.end!==offers.dataset.offerEnd||!saved.filters) return;
-        only.checked=true;
-        state.status=saved.filters.status||"all";
-        filters.querySelectorAll("[data-filter]").forEach(function(field){
-          var key=field.dataset.filter;
-          if(typeof saved.filters[key]!=="string") return;
-          field.value=saved.filters[key];
-          state[key]=field.value;
-        });
-        if(saved.filters.sqmActive) syncRangeState("sqmMin"); else resetRange();
-        refreshOffers();
+      function restoreFinder(){
+        var saved=history.state&&history.state.harmatFinder;
+        if(!saved) return;
+        if(only) only.checked=saved.offerEnd===offers.dataset.offerEnd;
+        if(typeof saved.query==="string") state.query=rangeField("query").value=saved.query;
+        if(Array.isArray(saved.range)&&saved.range.length===2){
+          rangeField("sqmMin").value=saved.range[0];
+          rangeField("sqmMax").value=saved.range[1];
+          syncRangeState("sqmMin");
+        }
+        expand(saved.open===true);
       }
       var offerCopy={
         hu:{image:"Látványterv",only:"Csak a karácsonyi ajánlatok",sale:"Karácsonyi bruttó vételár",original:"Eredeti bruttó ár",terms:"A szűrés és a rendezés a kedvezményes árat követi. A foglalást 2026. december 31-ig kell véglegesíteni. Az érdeklődés nem foglalás."},
         zh:{image:"效果图",only:"只看圣诞特惠",sale:"圣诞特惠含税总价",original:"原含税价格",terms:"特惠房源按特惠价筛选和排序。须于 2026 年 12 月 31 日或之前完成认购。提交询价不等于认购。"}
       };
-      var budgetCopy={hu:{title:"Teljes vételár (millió Ft)",min:"Minimum",max:"Maximum",error:"Az alsó határ nem lehet nagyobb a felsőnél.",minLabel:"Minimum vételár, millió forint",maxLabel:"Maximum vételár, millió forint"},zh:{title:"\u623f\u5c4b\u603b\u4ef7\uff08\u767e\u4e07\u798f\u6797\uff09",min:"\u6700\u4f4e\u603b\u4ef7",max:"\u6700\u9ad8\u603b\u4ef7",error:"\u6700\u4f4e\u603b\u4ef7\u4e0d\u80fd\u9ad8\u4e8e\u6700\u9ad8\u603b\u4ef7\u3002",minLabel:"\u6700\u4f4e\u603b\u4ef7\uff0c\u5355\u4f4d\u767e\u4e07\u798f\u6797",maxLabel:"\u6700\u9ad8\u603b\u4ef7\uff0c\u5355\u4f4d\u767e\u4e07\u798f\u6797"}};
+      var budgetCopy={
+        hu:{title:"Teljes vételár (millió Ft)",min:"Min. ár (M Ft)",max:"Max. ár (M Ft)",error:"Az alsó határ nem lehet nagyobb a felsőnél.",minLabel:"Minimum vételár, millió forint",maxLabel:"Maximum vételár, millió forint"},
+        zh:{title:"房屋总价（百万福林）",min:"最低价（百万福林）",max:"最高价（百万福林）",error:"最低总价不能高于最高总价。",minLabel:"最低总价，单位百万福林",maxLabel:"最高总价，单位百万福林"}
+      };
       function syncBudgetLanguage(){
         var next=document.documentElement.getAttribute("data-harmat-language")==="zh-Hans"?"zh":"hu";
         if(next===budgetLanguage) return;
@@ -927,8 +1025,15 @@ function harmat_lakas_redesign_js() {
           node.textContent=offerCopy[next][node.dataset.offerLabel];
         });
         page.querySelectorAll("[data-budget-copy]").forEach(function(node){node.textContent=copy[node.dataset.budgetCopy];});
-        filters.querySelector("[data-filter=budgetMin]").setAttribute("aria-label",copy.minLabel);
+        syncMinimumLabel();
         filters.querySelector("[data-filter=budgetMax]").setAttribute("aria-label",copy.maxLabel);
+      }
+      function syncMinimumLabel(){
+        var copy=budgetCopy[budgetLanguage];
+        var label=state.budgetOpen?(budgetLanguage==="zh"?"高于（百万福林）":"E fölött (M Ft)"):copy.min;
+        var node=filters.querySelector("[data-budget-copy=min]");
+        if(node.textContent!==label) node.textContent=label;
+        rangeField("budgetMin").setAttribute("aria-label",state.budgetOpen?label:copy.minLabel);
       }
       syncBudgetLanguage();
       new MutationObserver(syncBudgetLanguage).observe(document.documentElement,{attributes:true,attributeFilter:["data-harmat-language"]});
@@ -976,11 +1081,38 @@ function harmat_lakas_redesign_js() {
       }
       function applyUrlState(){
         var params=new URLSearchParams(window.location.search||"");
-        var rooms=params.get("rooms")||"";
-        var roomField=filters.querySelector("[data-filter=rooms]");
-        if(!/^[1-5]$/.test(rooms)||!roomField||!roomField.querySelector("option[value=\""+rooms+"\"]")) return;
-        state.rooms=rooms;
-        roomField.value=rooms;
+        if(["all","current","reserved","sold"].includes(params.get("status"))) state.status=params.get("status");
+        ["rooms","building","floor","sort","budgetMin","budgetMax"].forEach(function(key){
+          var value=params.get(key), field=rangeField(key);
+          if(value!==null && (field.options ? Array.from(field.options).some(function(o){return o.value===value;}) :
+              /^\d{1,6}(?:\.\d{1,6})?$/.test(value))) state[key]=value;
+          field.value=state[key];
+        });
+        if(params.get("budgetOpen")==="1"&&state.budgetMin&&Array.from(quick.children).some(function(button){
+          return button.dataset.min===state.budgetMin&&button.dataset.max===state.budgetMax;
+        })) state.budgetOpen="1";
+        expand(false);
+      }
+      function syncUrl(){
+        var url=new URL(location.href), initial=defaults();
+        ["status","rooms","building","floor","sort","budgetMin","budgetMax","budgetOpen"].forEach(function(key){
+          if(state[key]===initial[key]) url.searchParams.delete(key);
+          else url.searchParams.set(key,state[key]);
+        });
+        var entry=Object.assign({},history.state);
+        var selection=finderSelection();
+        if(url.href===location.href&&JSON.stringify(entry.harmatFinder)===JSON.stringify(selection)) return;
+        entry.harmatFinder=selection;
+        try{history.replaceState(entry,"",url);}catch(e){}
+      }
+      function matchesQuery(card,q){
+        if(!q) return true;
+        q=q.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+        var rooms=q.match(/^([1-5])(?:\s*(?:szoba|szobas|rooms?|室|间))?$/);
+        if(rooms) return card.dataset.rooms===rooms[1];
+        if(/^(fsz|fs|foldszint|foldszinti|地面层|底层)$/.test(q)) return /^(fsz|foldszint)$/i.test(card.dataset.floor);
+        var code=q.replace(/[^a-z0-9]/g,"");
+        return !!code && (card.dataset.query||"").replace(/[^a-z0-9]/g,"").indexOf(code)!==-1;
       }
       function syncRangeState(changedName){
         var minField=rangeField("sqmMin");
@@ -1015,7 +1147,9 @@ function harmat_lakas_redesign_js() {
         return card.dataset.priceHidden!=="1"&&cardPrice(card)>0;
       }
       function sortCards(){
-        if(!grid) return;
+        // A text field can fire change on pointerdown. Moving the pressed link cancels the click.
+        if(!grid || lastSort===state.sort) return;
+        lastSort=state.sort;
         var sorted=cards.slice();
         sorted.sort(function(a,b){
           if(state.sort==="price-asc"||state.sort==="price-desc"){
@@ -1046,6 +1180,9 @@ function harmat_lakas_redesign_js() {
         var maxSqm=numberValue(state.sqmMax);
         var minBudget=budgetValue(state.budgetMin);
         var maxBudget=budgetValue(state.budgetMax);
+        // Quick tiers exclude the lower bound. Custom minimum prices are inclusive.
+        if(state.budgetOpen&&minBudget!==null) minBudget++;
+        syncMinimumLabel();
         filters.querySelector("[data-budget-error]").hidden=!(minBudget!==null&&maxBudget!==null&&minBudget>maxBudget);
         cards.forEach(function(card){
           var sqm=cardSqm(card);
@@ -1055,7 +1192,7 @@ function harmat_lakas_redesign_js() {
           }
           var ok=(!only||!only.checked||card.querySelector(".hm-sale-price"))&&
             (state.status==="all"||card.dataset.status===state.status)&&
-            (!state.query||(card.dataset.query||"").indexOf(state.query)!==-1)&&
+            matchesQuery(card,state.query)&&
             (!state.building||card.dataset.building===state.building)&&
             (!state.floor||card.dataset.floor===state.floor)&&
             (!state.rooms||card.dataset.rooms===state.rooms)&&
@@ -1067,46 +1204,59 @@ function harmat_lakas_redesign_js() {
         sortCards();
         if(count) count.textContent=visible;
         if(empty) empty.classList.toggle("is-visible",visible===0);
-        filters.querySelectorAll("[data-status]").forEach(function(btn){btn.classList.toggle("is-active",btn.dataset.status===state.status);});
+        filters.querySelectorAll("[data-status]").forEach(function(btn){
+          btn.classList.toggle("is-active",btn.dataset.status===state.status);
+          btn.setAttribute("aria-pressed",String(btn.dataset.status===state.status));
+        });
+        var preset=false;
+        quick.querySelectorAll("[data-max]").forEach(function(btn){
+          var active=btn.dataset.max===state.budgetMax&&btn.dataset.min===state.budgetMin&&(!state.budgetMin||!!state.budgetOpen);
+          btn.setAttribute("aria-pressed",String(active));
+          preset=preset||active;
+        });
+        var selected=[state.query,state.building,state.floor,state.rooms,state.sqmActive,state.sort!=="price-asc",
+          !preset&&(state.budgetMin||state.budgetMax)].filter(Boolean).length;
+        var total=more.querySelector("[data-filter-total]");
+        total.textContent=selected?"("+selected+")":"";
+        total.hidden=!selected;
+        syncUrl();
+        page.dispatchEvent(new Event("harmat:filtered"));
       }
+      empty.querySelector("[data-clear-search]").addEventListener("click",function(){
+        expand(false);
+        filters.querySelector("[data-reset]").click();
+        var first=grid.querySelector("[data-card]:not(.is-hidden) .hm-lakas-media");
+        if(first) first.focus({preventScroll:true});
+        page.querySelector(".hm-lakas-resultbar").scrollIntoView({block:"center"});
+      });
       filters.addEventListener("click",function(e){
         var status=e.target.closest("[data-status]");
         if(status){state.status=status.dataset.status||"all";apply();return;}
         if(e.target.closest("[data-reset]")){
           if(only) only.checked=false;
-          state={status:"all",query:"",building:"",floor:"",rooms:"",sqmMin:"",sqmMax:"",sqmActive:false,sort:"",budgetMin:"",budgetMax:""};
+          state=defaults();
           filters.querySelectorAll("[data-filter]").forEach(function(field){
             if(field.type==="range") return;
-            field.value="";
+            field.value=state[field.dataset.filter];
           });
           resetRange();
           apply();
         }
       });
-      filters.addEventListener("input",function(e){
+      function updateFilter(e){
         var field=e.target.closest("[data-filter]");
         if(!field) return;
+        var key=field.dataset.filter;
         var value=(field.value||"").trim();
-        if(field.dataset.filter==="sqmMin"||field.dataset.filter==="sqmMax"){
-          syncRangeState(field.dataset.filter);
-          apply();
-          return;
-        }
-        state[field.dataset.filter]=field.dataset.filter==="query"?value.toLowerCase():value;
+        if(key==="query") value=value.toLowerCase();
+        if(state[key]===value) return;
+        if(key==="budgetMin"||key==="budgetMax") state.budgetOpen="";
+        if(key==="sqmMin"||key==="sqmMax") syncRangeState(key);
+        else state[key]=value;
         apply();
-      });
-      filters.addEventListener("change",function(e){
-        var field=e.target.closest("[data-filter]");
-        if(!field) return;
-        if(field.dataset.filter==="sqmMin"||field.dataset.filter==="sqmMax"){
-          syncRangeState(field.dataset.filter);
-          apply();
-          return;
-        }
-        var value=(field.value||"").trim();
-        state[field.dataset.filter]=field.dataset.filter==="query"?value.toLowerCase():value;
-        apply();
-      });
+      }
+      filters.addEventListener("input",updateFilter);
+      filters.addEventListener("change",updateFilter);
       function expireOffers(){
         if(!offers) return;
         var remaining=Number(offers.dataset.offerEnd)*1000-Date.now();
@@ -1131,20 +1281,19 @@ function harmat_lakas_redesign_js() {
         hi.dataset.default=hi.max;
         offers.remove();
         only=offers=null;
+        lastSort=null;
         if(state.sqmActive) syncRangeState("sqmMin"); else resetRange();
         refreshOffers();
       }
+      window.addEventListener("pagehide",syncUrl);
       if(offers){
-        window.addEventListener("pagehide",rememberOfferFilters);
-        window.addEventListener("pageshow",function(event){
-          if(!event.persisted) restoreOfferFilters();
-        });
         window.addEventListener("pageshow",expireOffers);
         document.addEventListener("visibilitychange",expireOffers);
         expireOffers();
       }
       resetRange();
       applyUrlState();
+      restoreFinder();
       apply();
     })();
     ';

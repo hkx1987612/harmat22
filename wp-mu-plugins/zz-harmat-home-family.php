@@ -27,6 +27,8 @@ function harmat_home_family_context() {
 }
 
 function harmat_home_family_assets() {
+    static $verified = null;
+    if ($verified !== null) return $verified;
     $directory=__DIR__.'/harmat-home-family';
     $manifest=$directory.'/manifest-showroom.json';
     if (is_link($directory) || !is_file($manifest) || is_link($manifest)
@@ -39,7 +41,7 @@ function harmat_home_family_assets() {
             || !is_file($directory.'/'.$name) || is_link($directory.'/'.$name)
             || hash_file('sha256',$directory.'/'.$name)!==$hash) return false;
     }
-    return $pins;
+    return $verified = $pins;
 }
 
 function harmat_home_family_units() {
@@ -101,6 +103,48 @@ function harmat_home_family_document($html) {
     return array($doc,$ids);
 }
 
+function harmat_home_family_prices() {
+    if (!function_exists('harmat_lakas_budgets') || !function_exists('harmat_lakas_redesign_items')) return array();
+    $items = harmat_lakas_redesign_items();
+    if (harmat_lakas_offer_active()) $items = harmat_lakas_offer_items($items, harmat_hco_rows());
+    $prices = array();
+    foreach ($items as $item) {
+        if (($item['status'] ?? '') !== 'current' || ($item['hidePrice'] ?? true) !== false
+            || !is_int($item['price'] ?? null) || $item['price'] <= 0) continue;
+        $prices[] = $item['price'];
+    }
+    return $prices;
+}
+
+function harmat_home_family_buying_guide($html) {
+    $prices = harmat_home_family_prices();
+    $title = '<h1 id="hero-title">Harmat Lakópark</h1>';
+    $facts = '<section class="hhf-highlights"';
+    if (!$prices || substr_count($html,$title)!==1 || substr_count($html,$facts)!==1) return $html;
+    $amount = number_format(min($prices),0,'.',' ');
+    $intro = '<div class="hhf-guide" data-language-protect>'
+        .'<p lang="hu">Új építésű lakások Budapest X. kerületében, Kőbányán</p>'
+        .'<p lang="zh-Hans">布达佩斯第十区 · Kőbánya 新建住宅</p>'
+        .'<strong lang="hu">Bruttó '.$amount.' Ft-tól</strong><strong lang="zh-Hans">含税总价 '.$amount.' 福林起</strong></div>';
+    $links = '';
+    foreach (harmat_lakas_budgets() as [$min,$max,$hu,$zh]) {
+        $lower = (int)$min * 1000000;
+        $upper = $max === '' ? PHP_INT_MAX : (int)$max * 1000000;
+        // A price on a tier boundary belongs to the lower tier only.
+        $count = count(array_filter($prices,static function($v) use ($lower,$upper) { return $v > $lower && $v <= $upper; }));
+        if (!$count) continue;
+        $params = array_filter(array('budgetMin'=>$min,'budgetMax'=>$max),'strlen');
+        if ($min !== '') $params['budgetOpen'] = '1';
+        $url = home_url('/lakaskereso/?'.http_build_query($params));
+        $links .= '<a href="'.esc_url($url).'"><span lang="hu">'.esc_html($hu).'</span><span lang="zh-Hans">'.esc_html($zh).'</span>'
+            .'<small><span lang="hu">'.$count.' elérhető lakás</span><span lang="zh-Hans">在售 '.$count.' 套</span></small></a>';
+    }
+    $guide = $links ? '<div class="hhf-budget-strip" data-language-protect><div class="hhf-container">'
+        .'<strong lang="hu">Keresés vételár szerint</strong><strong lang="zh-Hans">按房屋总价选房（福林）</strong>'
+        .$links.'</div></div>' : '';
+    return str_replace(array($title,$facts),array($title.$intro,$guide.$facts),$html);
+}
+
 // Rewrite only the two manifest-pinned hero anchors; native popup handling stays unchanged.
 function harmat_home_family_hero_actions($html) {
     if (!is_string($html)) return false;
@@ -113,10 +157,11 @@ function harmat_home_family_hero_actions($html) {
         || substr_count($html,$choose)!==1 || substr_count($html,$journal)!==1) return false;
     $selector='<a class="hhf-button hhf-button-white" href="https://harmat22.hu/virtualis-lakasvalaszto/"><span data-i18n="chooserLink">'
         . "Virtu\u{00e1}lis lak\u{00e1}sv\u{00e1}laszt\u{00f3}</span>";
-    $booking='<a class="hhf-button hhf-button-white hhf-hero-booking" href="https://harmat22.hu/lakaskereso/"><span data-i18n="navSearch">'
-        . "Lak\u{00e1}skeres\u{0151}</span>"
+    $booking='<a class="hhf-button hhf-button-white hhf-hero-booking" href="https://harmat22.hu/lakaskereso/">'
+        . '<span lang="hu">Elérhető lakások</span><span lang="zh-Hans">查看在售房源</span>'
         . '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>';
-    return str_replace(array($choose,$journal),array($selector,$booking),$html);
+    $html = str_replace(array($choose,$journal),array($selector,$booking),$html);
+    return harmat_home_family_buying_guide($html);
 }
 
 function harmat_home_family_output($html) {
@@ -240,6 +285,7 @@ function harmat_home_family_output($html) {
             . 'body.home.page-id-164 #harmat-home-family .hhf-showroom-copy>a+a{margin-left:24px}body.home.page-id-164 #harmat-home-family img[data-hhf-ohegy]{aspect-ratio:4/3!important;height:auto!important;object-fit:contain!important}body.home.page-id-164 #harmat-home-family .hhf-photo-credit{display:block;margin-top:6px;font-size:11px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}@media(max-width:767px){body.home.page-id-164 #harmat-home-family .hhf-showroom-copy>a+a{margin-left:0;display:flex;width:fit-content}}'
             . 'body.home.page-id-164 #harmat-home-family img[data-hhf-showroom-exterior]{aspect-ratio:1706/1280!important;height:auto!important;object-fit:contain!important}'
             . '</style>';
+        $resources .= harmat_home_family_buying_styles();
         if (strpos($replacement,'data-hcu-home="1"')!==false && function_exists('harmat_cu_resources')) {
             $resources.=harmat_cu_resources();
         }
@@ -273,3 +319,53 @@ function harmat_home_family_buffer() {
     });
 }
 add_action('template_redirect','harmat_home_family_buffer',-4000);
+
+function harmat_home_family_buying_styles() {
+    return <<<'CSS'
+<style id="harmat-home-buying">
+#harmat-home-family[lang="zh-Hans"] :is(.hhf-guide,.hhf-budget-strip,.hhf-hero-booking) [lang="hu"],
+#harmat-home-family:not([lang="zh-Hans"]) :is(.hhf-guide,.hhf-budget-strip,.hhf-hero-booking) [lang="zh-Hans"]{display:none}
+#harmat-home-family #hhf-kezdolap:not(:fullscreen){height:auto;min-height:0;aspect-ratio:auto}
+#harmat-home-family #hhf-kezdolap:not(:fullscreen) :is(.hhf-hero-video,.hhf-hero-poster){object-fit:cover}
+#harmat-home-family #hhf-kezdolap:not(:fullscreen)::before{background:linear-gradient(90deg,rgba(9,31,26,.76),rgba(9,31,26,.27) 58%,transparent 90%),linear-gradient(0deg,#0e231e66,transparent 58%)}
+#harmat-home-family #hhf-kezdolap:not(:fullscreen) .hhf-hero-inner{height:auto;min-height:clamp(460px,61vh,590px);padding-block:58px 79px;justify-content:center}
+#harmat-home-family #hhf-kezdolap .hhf-hero-copy{max-width:610px;top:auto}
+#harmat-home-family #hhf-kezdolap #hero-title{font-size:52px;line-height:1.12;letter-spacing:0;text-transform:none}
+#harmat-home-family .hhf-guide p{margin:12px 0;color:#fff;font:500 18px/1.45 "Segoe UI","Microsoft YaHei",sans-serif}
+#harmat-home-family .hhf-guide strong{display:block;color:#ffefc7;line-height:1.35;font-size:23px}
+#harmat-home-family #hhf-kezdolap .hhf-hero-actions{margin-top:24px;gap:12px}
+#harmat-home-family #hhf-kezdolap .hhf-hero-actions .hhf-button{padding:12px 18px;border-radius:5px;font:650 16px/1.25 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:0;text-transform:none;justify-content:center;white-space:normal;min-width:0}
+#harmat-home-family #hhf-kezdolap .hhf-hero-actions .hhf-hero-booking{order:-1;background:#fff;color:#143e33}
+#harmat-home-family #hhf-kezdolap .hhf-hero-actions .hhf-button:not(.hhf-hero-booking){background:#112e289c;color:#fff;border:1px solid #ffffffb3}
+#harmat-home-family #hhf-kezdolap .hhf-hero-actions .hhf-button:hover{text-decoration:underline}
+#harmat-home-family .hhf-budget-strip{background:#fff;border-bottom:1px solid #d6e2db}
+#harmat-home-family .hhf-budget-strip .hhf-container{display:flex;align-items:stretch;gap:10px;padding-block:18px;color:#143e33;font:600 17px/1.35 "Segoe UI","Microsoft YaHei",sans-serif}
+#harmat-home-family .hhf-budget-strip strong{align-self:center;flex:0 1 245px;padding-right:10px}
+#harmat-home-family .hhf-budget-strip a{display:flex;flex-direction:column;justify-content:center;flex:1 1 0;position:relative;padding:11px 26px 11px 16px;gap:3px;background:#eff5f1;color:#19483b;font-size:16px;border-radius:5px;text-decoration:none;font-variant-numeric:tabular-nums}
+#harmat-home-family .hhf-budget-strip a::after{content:"";position:absolute;top:calc(50% - 4px);right:16px;width:8px;height:8px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#harmat-home-family .hhf-budget-strip small{font-size:14px;font-weight:400;color:#475f56}
+#harmat-home-family .hhf-budget-strip a:is(:hover,:focus-visible){background:#19483b;color:#fff}
+#harmat-home-family .hhf-budget-strip a:is(:hover,:focus-visible) small{color:#fff}
+@media(max-width:1100px){
+  #harmat-home-family .hhf-budget-strip .hhf-container{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #harmat-home-family .hhf-budget-strip strong{grid-column:1/-1}
+}
+@media(max-width:850px){
+  #harmat-home-family #hhf-kezdolap #hero-title{font-size:36px}
+  #harmat-home-family #hhf-kezdolap:not(:fullscreen)::before{background:linear-gradient(0deg,#091f1bd9 0%,#091f1b9c 66%,#091f1b12)}
+  #harmat-home-family #hhf-kezdolap:not(:fullscreen) .hhf-hero-inner{min-height:440px;padding-block:70px 66px;justify-content:flex-end}
+  #harmat-home-family .hhf-guide p{font-size:16px;margin:9px 0}
+  #harmat-home-family .hhf-guide strong{font-size:19px}
+  #harmat-home-family #hhf-kezdolap .hhf-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:18px}
+  #harmat-home-family #hhf-kezdolap .hhf-hero-actions .hhf-button{padding:8px 4px;gap:4px;font-size:14px;text-align:center;min-height:46px;overflow-wrap:anywhere}
+  #harmat-home-family #hhf-kezdolap .hhf-hero-actions .hhf-button svg{display:none}
+  #harmat-home-family .hhf-budget-strip .hhf-container{grid-template-columns:1fr 1fr;gap:7px;padding-block:14px}
+  #harmat-home-family .hhf-budget-strip strong{width:100%;margin-bottom:4px;font-size:15px}
+  #harmat-home-family .hhf-budget-strip a{padding:10px 20px 10px 10px;font-size:14px}
+  #harmat-home-family .hhf-budget-strip a::after{right:11px;width:6px;height:6px}
+  #harmat-home-family .hhf-budget-strip small{font-size:13px}
+  #harmat-home-family .hhf-budget-strip a:last-child:nth-of-type(odd){grid-column:1/-1}
+}
+</style>
+CSS;
+}

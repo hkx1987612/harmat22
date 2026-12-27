@@ -6087,6 +6087,8 @@ function harmat_perf_ai_customer_assistant() {
 add_action('wp_footer', 'harmat_perf_ai_customer_assistant', 130);
 
 function harmat_perf_lakaskereso_search_patch() {
+    // The new finder owns filtering, visibility and result counts in a single pass.
+    if (function_exists('harmat_lakas_budgets')) return;
     if (is_admin() || !is_page('lakaskereso')) {
         return;
     }

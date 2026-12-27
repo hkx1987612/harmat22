@@ -12,7 +12,7 @@ html:not(:lang(zh)) .hm-lakas-match-head [lang=zh-Hans] {display:none!important}
 #hm-lakas-related-source .hm-lakas-body {display:flex;flex:1;flex-direction:column}
 #hm-lakas-related-source .hm-lakas-facts {margin-top:auto}
 #hm-lakas-related-source .hm-lakas-actions a {letter-spacing:0;text-transform:none;font-size:14px}
-.harmat-property-hero .hl-tools {margin:14px 0 0}
+.harmat-property-hero .hl-tools {margin:0 0 16px}
 .hl-choice,.hl-controls,.hl-links,.hl-head,.hl-foot {
   display:flex;
   flex-wrap:wrap;
@@ -20,7 +20,15 @@ html:not(:lang(zh)) .hm-lakas-match-head [lang=zh-Hans] {display:none!important}
   justify-content:space-between;
   gap:4px 12px;
 }
-.hl-links {justify-content:flex-start}
+.hl-links {justify-content:flex-start;gap:8px 0}
+.hl-controls :is(button,a),.hl-choice button {display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.hl-tools svg,.hl-choice svg,.hl-sheet svg,.hl-zoom svg {width:18px;height:18px;flex-shrink:0}
+.hl-controls .hl-jump {display:inline-flex;min-height:42px;padding:4px 10px;color:#19483b!important;text-decoration:none;font-weight:600;font-size:14px}
+.hl-controls .hl-jump:is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:4px}
+.hl-controls .hl-toggle[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.harmat-property-hero .hl-tools {padding-top:13px;border-top:1px solid #d5ded8}
+.harmat-property-hero .hl-controls .hl-choice {justify-content:flex-start;gap:8px 18px}
+.hl-note:not(:empty){display:block;margin-top:8px;color:#4b6158}
 .hl-controls {justify-content:flex-end}
 .hl-controls .hl-choice {margin-right:auto;flex:1}
 .hm-lakas-body .hl-choice {
@@ -63,8 +71,12 @@ html:not(:lang(zh)) .hm-lakas-match-head [lang=zh-Hans] {display:none!important}
   accent-color:#185340;cursor:pointer;
 }
 .hl-choice input:disabled+span {color:#767676;cursor:not-allowed}
-.hl-history {margin-top:8px;padding:8px 14px;background:#f0f5f0;border-block:1px solid #d6e0d6}
-.hl-links .hl-link,dialog.hl-sheet a.hl-link {
+.hl-history {margin-top:8px;padding:9px 14px;background:#eef4f0;border-block:1px solid #d6e0d6}
+.hl-links .hl-link {text-decoration:none;padding:7px 16px 7px 0;margin-right:16px;border-right:1px solid #cddcd4;color:#164b3b!important;line-height:1.55}
+.hl-links .hl-link:is(:hover,:focus-visible) strong,.hl-links .hl-link[aria-current] strong{text-decoration:underline;text-underline-offset:3px}
+.hl-summary {display:grid;font-size:13px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.hl-summary strong {font-size:15px}
+dialog.hl-sheet a.hl-link {
   color:#174b3a!important;font:700 16px/1.35 "Segoe UI","Microsoft YaHei",Arial,sans-serif;
   text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:38px;
 }
@@ -90,10 +102,21 @@ dialog.hl-sheet[open] {
   overscroll-behavior:contain;
 }
 dialog.hl-sheet::backdrop {background:rgba(14,32,28,.55)}
-.hl-head,.hl-foot {padding:14px 0;background:#fffefa;position:sticky;z-index:1}
+.hl-head,.hl-foot {padding:14px 0;background:#fffefa;position:sticky;z-index:2}
 .hl-head {top:0}
 .hl-foot {bottom:0}
-dialog.hl-sheet .hl-close {min-width:40px;padding:0 8px;font-size:24px;line-height:1}
+dialog:is(.hl-sheet,.hl-zoom) .hl-close {display:grid;place-items:center;min-width:40px;height:40px;background:#fff;color:#19483b;border:1px solid #bfcec6;border-radius:5px;padding:0 8px;cursor:pointer}
+dialog:is(.hl-sheet,.hl-zoom) .hl-close:hover {background:#164a3a;color:#fff}
+dialog.hl-sheet .hl-add {width:198px;height:40px;min-width:0;background:#f0f6f1;border:1px solid #b5cbbf;border-radius:5px;color:#19483b;padding:0 9px;font:600 14px "Segoe UI","Microsoft YaHei",sans-serif}
+dialog.hl-sheet .hl-plan {display:block;width:100%;border:0;position:relative;padding:0;cursor:zoom-in;background:#fff}
+dialog.hl-sheet .hl-plan img {display:block;width:100%;object-fit:contain;height:146px}
+dialog.hl-sheet .hl-plan svg {position:absolute;bottom:2px;right:2px;color:#25493b;background:#fff}
+dialog.hl-sheet .hl-plan:hover svg {color:#915c20}
+dialog.hl-zoom {box-sizing:border-box;padding:12px;border:0;border-radius:6px;max-width:96vw;max-height:92dvh;background:#fff}
+dialog.hl-zoom .hl-close {position:absolute;top:10px;right:10px}
+dialog.hl-zoom img {display:block;max-width:88vw;max-height:84dvh;object-fit:contain}
+dialog.hl-zoom::backdrop {background:#10291feb}
+html.hl-comparing {overflow:hidden}
 dialog.hl-sheet h2 {
   margin:0;padding:0;
   color:#193f31;
@@ -110,6 +133,9 @@ dialog.hl-sheet :is(th,td) {
   color:#1e3e32;background:#fff;font-size:15px;
 }
 dialog.hl-sheet th[scope=row] {width:27%;text-align:left;background:#f3f5ef;font-weight:600;padding-left:13px}
+dialog.hl-sheet th[scope=col] {background:#eef4ee}
+dialog.hl-sheet a.hl-link {text-decoration:none}
+dialog.hl-sheet a.hl-link:hover {text-decoration:underline}
 dialog.hl-sheet .hl-price {display:grid;gap:2px;color:#174e3c;font-size:17px}
 dialog.hl-sheet .hl-price small {color:#894022;font-size:13px}
 dialog.hl-sheet del {color:#66726a;font-size:14px}
@@ -121,18 +147,72 @@ dialog.hl-sheet .hl-terms {font-size:14px;line-height:1.5;margin:12px 0 0;color:
   .hl-controls {justify-content:space-between}
   .hl-choice button,.hl-tools button {padding:6px 8px}
   .hl-history {padding:6px 10px}
-  .hl-links {gap:2px 14px}
+  .hl-links {display:grid;gap:0}
+  .hl-links .hl-link {border-right:none;margin:0;padding:7px 0;border-top:1px solid #d1ded4}
+  .hl-summary {grid-template-columns:auto 1fr;gap:10px;align-items:center}
+  .hl-summary span {text-align:right}
+  .harmat-property-hero .hl-controls .hl-choice {flex:1 0 100%;justify-content:space-between}
+  .hl-controls .hl-jump {padding:0 2px}
+  .hl-controls .hl-toggle svg:last-child {display:none}
   dialog.hl-sheet[open] {width:calc(100% - 12px);padding:0 8px}
   .hl-head,.hl-foot {padding:8px 0}
   .hl-foot {position:static}
   dialog.hl-sheet h2 {font-size:18px}
+  dialog.hl-sheet .hl-add {order:3;flex:0 0 100%;font-size:16px}
+  dialog.hl-sheet .hl-plan img {height:112px}
+  dialog.hl-sheet .hl-plan svg {width:14px;height:14px}
   dialog.hl-sheet :is(table,tbody) {display:block}
   dialog.hl-sheet tr {display:grid;grid-template-columns:repeat(var(--hl-n),minmax(0,1fr))}
   dialog.hl-sheet :is(td,th) {display:grid;align-content:center;justify-items:center;padding:5px 2px;font-size:14px;border:0}
   dialog.hl-sheet th[scope=row] {width:auto;grid-column:1/-1;justify-items:start;padding:4px 8px;font-size:13px}
   dialog.hl-sheet .hl-price,dialog.hl-sheet a.hl-link {font-size:14px}
+  dialog.hl-sheet :is(th,td) {min-width:0;overflow-wrap:anywhere;line-height:1.3}
+  dialog.hl-sheet .hl-price {min-width:0;font-variant-numeric:tabular-nums}
   dialog.hl-sheet .hl-price small,dialog.hl-sheet del {font-size:12px}
   dialog.hl-sheet .hl-quiet {padding:4px 6px}
+}
+#hm-lakas-related-source {max-width:1180px;padding:32px 0 58px;scroll-margin-top:94px;font:15px/1.45 "Segoe UI","Microsoft YaHei",sans-serif}
+#hm-lakas-related-source .hm-lakas-match-head {margin:0 0 19px}
+#hm-lakas-related-source .hm-lakas-match-head h2 {font:600 28px/1.3 Georgia,"Microsoft YaHei",serif;color:#193e34}
+#hm-lakas-related-source .hm-lakas-match-head p {margin:6px 0;color:#52675e;font-size:15px}
+#hm-lakas-related-source .hm-lakas-card {box-shadow:0 4px 16px #132f2108;border-color:#dbe4dc}
+#hm-lakas-related-source .hm-lakas-media {background:white}
+#hm-lakas-related-source .hl-has-plan .hm-lakas-media img {object-fit:contain;padding:50px 6px 0}
+#hm-lakas-related-source .hm-lakas-body {padding:15px}
+#hm-lakas-related-source :is(.hm-lakas-price,.hm-lakas-facts) small {font:500 13px/1.35 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:0;text-transform:none;color:#4d5f55;text-wrap:balance}
+#hm-lakas-related-source .hm-lakas-price strong {font-size:21px;color:#174537}
+#hm-lakas-related-source .hm-lakas-facts {margin-bottom:0}
+#hm-lakas-related-source .hm-lakas-facts div {display:flex;flex-direction:column;justify-content:space-between;padding:9px 7px;background:#f8faf8}
+#hm-lakas-related-source .hm-lakas-facts strong {white-space:normal;overflow:visible}
+#hm-lakas-related-source .hm-lakas-actions a {border-radius:4px;font-weight:600}
+#hm-lakas-related-source .hm-lakas-actions a:not(.hm-lakas-outline) {background:#1b5341}
+#hm-lakas-related-source .hm-lakas-outline {color:#174939;border-color:#9eb8ac}
+#hm-lakas-related-source .hm-lakas-badge {background:#1b473b;color:white;padding:6px 10px}
+#hm-lakas-related-source :is(.hm-lakas-badge,.hm-lakas-status) {font-size:14px;letter-spacing:0;border-radius:4px;box-shadow:none}
+@media(max-width:680px){
+  #hm-lakas-related-source .hm-lakas-match-head h2 {font-size:23px}
+  #hm-lakas-related-source .hm-lakas-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hl-controls .hl-jump,.hl-tools button,.hl-choice button,.hl-choice label {font-size:13px}
+  .hl-choice .hl-pair {flex:1 0 auto}
+}
+@media(max-width:520px){
+  .single-property .harmat-property-hero.hl-ready .harmat-property-hero-head {display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px}
+  .single-property .harmat-property-hero.hl-ready .harmat-property-hero-title-status {grid-column:2;grid-row:1/3;min-width:0;width:auto;padding:8px 10px}
+  .single-property .harmat-property-hero.hl-ready .harmat-property-hero-head h1 {font-size:28px;line-height:1.15}
+  .single-property .harmat-property-hero.hl-ready .harmat-property-hero-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .single-property .harmat-property-hero.hl-ready .harmat-property-hero-grid div {padding:10px 8px;overflow-wrap:anywhere}
+  .single-property .harmat-property-hero.hl-ready .harmat-property-hero-grid dd {font-size:15px}
+  .hl-tools .hl-controls {gap:6px}
+  .hl-controls .hl-jump {font-size:13px;gap:5px}
+  .hl-tools .hl-history {padding:4px 8px}
+  .hl-tools .hl-history label {font-size:13px;line-height:1.55}
+  .hl-tools .hl-history .hl-summary {gap:2px 6px;grid-template-columns:auto 1fr}
+  .hl-tools .hl-history .hl-links {display:grid;justify-content:stretch;grid-template-columns:minmax(0,1fr)}
+  .hl-tools .hl-history .hl-summary span {font-size:12px}
+  #hm-lakas-related-source :is(.hm-lakas-badge,.hm-lakas-status){font-size:12px;top:10px;padding:5px 7px}
+  #hm-lakas-related-source .hm-lakas-badge {left:10px}
+  #hm-lakas-related-source .hm-lakas-status {right:10px}
+  .hl-tools .hl-controls .hl-choice {gap:6px}
 }
 @media(max-width:360px) {
   dialog.hl-sheet :is(td,th),dialog.hl-sheet .hl-price,dialog.hl-sheet a.hl-link {font-size:12px}

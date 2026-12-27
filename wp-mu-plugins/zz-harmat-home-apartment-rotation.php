@@ -48,11 +48,11 @@ function harmat_har_inventory(): array {
         }
         $ordered = array();
         foreach (array('A1-1-L6','A2-4-L5','A1-1-L5','A3-F-L3','A4-F-L1','A3-2-L2') as $code) {
-            if (!isset($rows[$code])) return array();
+            if (!isset($rows[$code])) continue;
             $ordered[] = $rows[$code];
             unset($rows[$code]);
         }
-        return count($rows)>0 ? array_merge($ordered,array_values($rows)) : array();
+        return array_merge($ordered,array_values($rows));
     } catch (Throwable $error) {
         return array();
     }
@@ -96,7 +96,7 @@ function harmat_har_footer(): void {
     if (!root || !section || !grid || !data || section.hasAttribute('data-hhar-ready')
         || section.closest('form') || !root.dataset.homeFamilyReady || !window.matchMedia) return;
     const cards = Array.from(grid.children);
-    if (cards.length !== 6 || cards.some(card => !card.matches('article.hhf-apartment[data-status="current"]'))) return;
+    if (!cards.length || cards.length > 6 || cards.some(card => !card.matches('article.hhf-apartment[data-status="current"]'))) return;
     let rows;
     try { rows = JSON.parse(data.textContent); } catch { return; }
     const safeUrl = (value, image) => {
@@ -143,7 +143,7 @@ function harmat_har_footer(): void {
     counter.setAttribute('aria-live','off');
     controls.append(prev,counter,next,toggle);
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const pages = Math.ceil(rows.length / 6);
+    const pages = Math.ceil(rows.length / cards.length);
     let page = 0, paused = motion.matches, hover = false, visible = false, timer = null;
     const isZh = () => root.lang === 'zh-Hans';
     const number = (n, digits = 0) => new Intl.NumberFormat(isZh() ? 'zh-CN' : 'hu-HU',{
@@ -163,7 +163,7 @@ function harmat_har_footer(): void {
       counter.setAttribute('aria-label',isZh() ? `第 ${page+1} 组，共 ${pages} 组` : `${page+1}. csoport / ${pages}`);
     }
     function render() {
-      const start = Math.min(page*6,rows.length-6);
+      const start = Math.min(page*cards.length,rows.length-cards.length);
       fields.forEach((f,i) => {
         const row = rows[start+i], parts = row.code.split('-'), floor = parts[1];
         f.card.dataset.code = row.code;

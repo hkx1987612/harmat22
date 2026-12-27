@@ -65,9 +65,10 @@ function harmat_home_assistant_inline_footer(): void {
     const copy = one(section, '.hhf-hero-copy');
     const title = one(document, '#hero-title');
     const actions = copy && one(copy, '.hhf-hero-actions');
-    if (!copy || copy.children.length !== 2 || !title || title.parentElement !== copy
+    const guide = copy && copy.querySelector(':scope > .hhf-guide');
+    if (!copy || copy.children.length !== (guide ? 3 : 2) || !title || title.parentElement !== copy
         || !title.matches('h1') || !actions || actions.parentElement !== copy
-        || copy.children[0] !== title || copy.children[1] !== actions || actions.children.length !== 2
+        || copy.children[0] !== title || copy.lastElementChild !== actions || actions.children.length !== 2
         || Array.from(copy.childNodes).some(node => node.nodeType === 3 && node.textContent.trim())
         || !actions.children[0].matches('a.hhf-button[href="https://harmat22.hu/virtualis-lakasvalaszto/"]')
         || !actions.children[1].matches('a.hhf-hero-booking[href="https://harmat22.hu/lakaskereso/"]')

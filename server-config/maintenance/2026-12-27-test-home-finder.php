@@ -1,0 +1,91 @@
+<?php
+// Offline only. Exercise the public picker and the homepage using the same synthetic inventory.
+if (PHP_SAPI !== 'cli' || defined('ABSPATH')) exit(1);
+define('ABSPATH', dirname(__DIR__,2).'/');
+define('MINUTE_IN_SECONDS',60);
+function add_action() {}
+function add_filter() {}
+function is_admin(){return false;}
+function wp_doing_ajax(){return false;}
+function wp_is_json_request(){return false;}
+function is_feed(){return false;}
+function is_robots(){return false;}
+function is_page($slug){return $slug==='lakaskereso';}
+function get_transient(){return false;}
+function set_transient(){}
+function home_url($path){return 'https://harmat22.hu'.$path;}
+function esc_attr($value){return htmlspecialchars($value,ENT_QUOTES,'UTF-8');}
+function esc_url($value){return esc_attr($value);}
+function esc_html($value){return esc_attr($value);}
+function number_format_i18n($v,$d=0){return number_format($v,$d,',',' ');}
+function wp_json_encode($v,$flags=0){return json_encode($v,$flags|JSON_THROW_ON_ERROR);}
+function get_the_post_thumbnail_url(){return false;}
+function get_queried_object_id(){return 1;}
+function rest_url(){return 'about:blank';}
+function wp_create_nonce(){return 'offline';}
+function wp_date($pattern){return date($pattern);}
+function check_home($value,$description){
+    if (!$value) throw new RuntimeException($description);
+}
+require ABSPATH.'wp-mu-plugins/harmat-public-audit-polish.php';
+require ABSPATH.'wp-mu-plugins/zz-harmat-home-family.php';
+require ABSPATH.'wp-mu-plugins/004-harmat-lakaskereso-comfort.php';
+require ABSPATH.'wp-mu-plugins/harmat-unified-offer-modal.php';
+require ABSPATH.'wp-plugins/harmat-lakaskereso-redesign/harmat-lakaskereso-redesign.php';
+function fixture_unit($id,$price,$status='current',$hidden=false){
+    $code='A1-1-L'.$id;
+    return ['id'=>$id,'title'=>$code,'status'=>$status,'hidePrice'=>$hidden,'rooms'=>2,'floor'=>'1','building'=>'A1',
+        'url'=>home_url('/property/'.strtolower($code).'/'),'price'=>$price,'salesArea'=>55,'b_area'=>50,
+        'sqmPrice'=>(int) round($price/55),'terrace'=>10,'statusLabel'=>$status];
+}
+$harmat_sales_manager=new class {
+    public $rows;
+    function frontend_sales_data(){return $this->rows;}
+};
+$items=[fixture_unit(1,65000000),fixture_unit(2,34000000,'reserved'),fixture_unit(3,36000000,'sold'),
+    fixture_unit(4,37000000,'current',true),fixture_unit(5,0),fixture_unit(6,49800000),fixture_unit(7,74000000)];
+$harmat_sales_manager->rows=$items;
+$hero='<h1 id="hero-title">Harmat Lakópark</h1><section class="hhf-highlights"></section>';
+$guide=harmat_home_family_buying_guide($hero);
+check_home(str_contains($guide,'49 800 000 Ft-tól') && str_contains($guide,'49 800 000 福林起'),'bilingual minimum');
+check_home(substr_count($guide,'budgetMax=')===3 && !str_contains($guide,'37 000 000'),'public tiers');
+check_home(substr_count($guide,'1 elérhető lakás')===3 && substr_count($guide,'在售 1 套')===3,'available and public only');
+$harmat_sales_manager->rows[]=fixture_unit(8,96000000);
+$high=harmat_home_family_buying_guide($hero);
+check_home(str_contains($high,'?budgetMin=90&amp;budgetOpen=1"') && str_contains($high,'超过 9,000 万'),'open upper tier');
+$harmat_sales_manager->rows=[fixture_unit(8,50000000),fixture_unit(9,70000000),fixture_unit(10,90000000)];
+$edges=harmat_home_family_buying_guide($hero);
+check_home(substr_count($edges,'在售 1 套')===3 && !str_contains($edges,'budgetMin=90'),'exclusive tier boundaries');
+$harmat_sales_manager->rows=$items;
+$harmat_sales_manager->rows[5]['status']='reserved';
+$updated=harmat_home_family_buying_guide($hero);
+check_home(str_contains($updated,'65 000 000 Ft-tól') && !str_contains($updated,'budgetMax=50'),'available fallback');
+$harmat_sales_manager->rows=array_slice($items,1,4);
+check_home(harmat_home_family_buying_guide($hero)===$hero,'no public price');
+$harmat_sales_manager->rows=$items;
+$finder=harmat_lakas_redesign_render();
+check_home(substr_count($finder,'#opal-contactform-popup')===5 && substr_count($finder,'Hasonló lakások')===2,'available actions only');
+check_home(!str_contains($finder,'37000000') && !str_contains($finder,'37 000 000'),'hidden prices');
+if (!in_array('--html',$argv,true)) {
+    echo "Home price, inventory transitions, bilingual links and offer actions passed.\n";
+    exit;
+}
+if (in_array('--long',$argv,true)) {
+    for ($i=8;$i<=54;$i++) $items[]=fixture_unit($i,90000000+$i);
+    foreach ([50000000,70000000,90000000] as $i=>$amount) $items[]=fixture_unit(55+$i,$amount);
+    $harmat_sales_manager->rows=$items;
+    $finder=harmat_lakas_redesign_render();
+}
+// No host scripts, CRM requests, third-party tags, storage credentials or form submissions.
+?><!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">
+<style><?= harmat_lakas_redesign_css() ?></style>
+<?php harmat_lakaskereso_comfort_styles(); ?>
+<body class="harmat-lakas-redesign-page harmat-lakaskereso-comfort">
+<?= $finder ?>
+<script>
+window.harmatOfferApartments=<?=wp_json_encode(array_map(function($item){unset($item['price'],$item['sqmPrice']);return $item;},$items))?>;
+<?= harmat_lakas_redesign_js() ?>
+</script>
+<?php harmat_unified_offer_modal_footer();
+harmat_lakaskereso_comfort_script();
