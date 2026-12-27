@@ -32,7 +32,7 @@ function harmat_home_family_assets() {
     $directory=__DIR__.'/harmat-home-family';
     $manifest=$directory.'/manifest-showroom.json';
     if (is_link($directory) || !is_file($manifest) || is_link($manifest)
-        || hash_file('sha256',$manifest)!=='eded1b6ce596c1545d24f23b2b8f40606335865f282ab49d0b9d36f40c84b528') return false;
+        || hash_file('sha256',$manifest)!=='942e8974c52c76c9170c7ce6af539c38bbc14769f264bf051386efd4c527de03') return false;
     $pins=json_decode(file_get_contents($manifest),true);
     if (!is_array($pins) || !isset($pins['body.php'],$pins['home-family.css'],$pins['home-family.js'],$pins['home-family-scroll-play.js'],$pins['body-six.php'],$pins['home-family-six.js'],$pins['home-family-six-r2.js'],$pins['home-family-loop.js'],$pins['body-practical.php'],$pins['home-family-practical.js'],$pins['ohegy-park-2024-original.jpg'],$pins['body-showroom.php'],$pins['home-family-showroom.js'],$pins['showroom-exterior-harmat.jpg'])) return false;
     foreach ($pins as $name=>$hash) {
@@ -179,8 +179,6 @@ function harmat_home_family_buying_guide($html, $items = null) {
         .'<p lang="hu">Új építésű lakások Kőbányán. Az első ütem tervezett átadása: 2028 II. negyedéve.</p>'
         .'<p lang="zh-Hans">Kőbánya 新建住宅<span>一期预计 2028 年第二季度交付</span></p>'
         .'<strong lang="hu"><small>Bruttó</small> '.$amount.' Ft-tól</strong><strong lang="zh-Hans"><small>在售住宅含税总价</small> '.$amount.' 福林起</strong></div>';
-    $html = str_replace(['>Elérhető lakások</span>','>查看在售房源</span>'],
-        ['>'.$n.' elérhető lakás</span>','>查看 '.$n.' 套在售房源</span>'], $html);
     $links = '';
     foreach (harmat_lakas_budgets() as [$min,$max,$hu,$zh]) {
         $lower = (int)$min * 1000000;
@@ -395,7 +393,7 @@ function harmat_home_family_buying_styles() {
 #harmat-home-family[lang="zh-Hans"] :is(.hhf-guide,.hhf-budget-strip,.hhf-hero-booking,.hhf-location,.hhf-project-film,.hhf-apartment) [lang="hu"],
 #harmat-home-family:not([lang="zh-Hans"]) :is(.hhf-guide,.hhf-budget-strip,.hhf-hero-booking,.hhf-location,.hhf-project-film,.hhf-apartment) [lang="zh-Hans"]{display:none}
 #harmat-home-family #hhf-kezdolap{height:auto;min-height:0;aspect-ratio:auto}
-#harmat-home-family #hhf-kezdolap .hhf-hero-poster{object-fit:cover}
+#harmat-home-family #hhf-kezdolap :is(.hhf-hero-poster,.hhf-hero-video){object-fit:cover}
 #harmat-home-family #hhf-kezdolap::before{background:linear-gradient(90deg,#081a15c7,#08191480 34%,#09181109 70%),linear-gradient(0deg,#081c1699,transparent 30%)}
 #harmat-home-family #hhf-kezdolap .hhf-hero-inner{height:auto;min-height:clamp(470px,57svh,640px);padding-block:52px 83px;justify-content:center}
 #harmat-home-family #hhf-kezdolap .hhf-hero-copy{max-width:720px;top:auto}

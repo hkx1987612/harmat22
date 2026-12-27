@@ -53,6 +53,7 @@ return (static function (array $harmat_home_family_units): string {
 <main id="main" class="site-main"><div id="harmat-home-family" data-language-protect="" lang="hu">
     <section class="hhf-hero" id="hhf-kezdolap" aria-labelledby="hero-title">
       <img class="hhf-hero-poster" src="https://harmat22.hu/wp-content/plugins/harmat22-map-redesign/assets/harmat-3d/xgt_1.jpg" width="3840" height="2160" alt="A Harmat Lakópark látványterve" data-i18n-alt="heroAlt" fetchpriority="high">
+      <video class="hhf-hero-video" id="hhf-hero-video" muted playsinline loop preload="none" data-src="https://harmat22.hu/wp-content/uploads/harmat-video/harmat-home-garden-loop-v1.mp4" aria-hidden="true" tabindex="-1"></video>
       <div class="hhf-container hhf-hero-inner">
         <div class="hhf-location"><span lang="hu">Budapest X. kerület · Harmat utca 22.</span><span lang="zh-Hans">布达佩斯第十区 · Harmat utca 22.</span></div>
         <div class="hhf-hero-copy">
@@ -64,7 +65,16 @@ return (static function (array $harmat_home_family_units): string {
         </div>
         <div class="hhf-hero-bottom">
           <a class="hhf-project-film" href="https://harmat22.hu/wp-content/uploads/harmat-video/harmat-home-1080p-v2.mp4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hhf-video-play-icon" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg><span lang="hu">Projektfilm</span><span lang="zh-Hans">观看主片</span></a>
-          <div class="hhf-slides"><span data-i18n="rendering">Látványterv</span> <span aria-live="polite">1 / 4</span></div>
+          <div class="hhf-film-controls">
+            <span data-i18n="heroVisual">Látványterv</span>
+            <div class="hhf-video-control" hidden="">
+              <button class="hhf-icon-button hhf-video-button" type="button" aria-controls="hhf-hero-video" aria-label="Videó lejátszása" aria-describedby="hhf-video-tooltip" title="Videó lejátszása">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hhf-video-play-icon" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hhf-video-pause-icon" aria-hidden="true" hidden="" focusable="false"><rect x="14" y="4" width="4" height="16" rx="1"></rect><rect x="6" y="4" width="4" height="16" rx="1"></rect></svg>
+              </button>
+              <span class="hhf-tooltip" id="hhf-video-tooltip" role="tooltip">Videó lejátszása</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>

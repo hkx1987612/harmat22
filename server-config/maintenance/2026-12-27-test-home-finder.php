@@ -50,6 +50,11 @@ $guide=harmat_home_family_buying_guide($hero);
 check_home(str_contains($guide,'49 800 000 Ft-tól') && str_contains($guide,'49 800 000 福林起'),'bilingual minimum');
 check_home(substr_count($guide,'budgetMax=')===3 && !str_contains($guide,'37 000 000'),'public tiers');
 check_home(substr_count($guide,'1 elérhető lakás')===3 && substr_count($guide,'在售 1 套')===3,'available and public only');
+$harmat_home_family_units=[];
+$home=harmat_home_family_hero_actions(include ABSPATH.'wp-mu-plugins/harmat-home-family/body-showroom.php');
+check_home(str_contains($home,'<span lang="hu">Elérhető lakások</span><span lang="zh-Hans">查看在售房源</span>'),'uncounted bilingual hero');
+check_home(substr_count($home,'class="hhf-hero-video"')===1 && str_contains($home,'muted playsinline loop')
+    && !str_contains($home,'hhf-slides') && str_contains($home,'class="hhf-project-film"'),'hero movie and full player');
 $harmat_sales_manager->rows[]=fixture_unit(8,96000000);
 $high=harmat_home_family_buying_guide($hero);
 check_home(str_contains($high,'?budgetMin=90&amp;budgetOpen=1"') && str_contains($high,'超过 9,000 万'),'open upper tier');
