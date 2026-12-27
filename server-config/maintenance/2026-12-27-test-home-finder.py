@@ -4,11 +4,41 @@ import subprocess
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_detail(browser):
+    detail = subprocess.check_output(['php', str(Path(__file__).with_suffix('.php')), '--html', '--detail'])
+    for width in (390, 1440):
+        page = browser.new_page(viewport={'width': width, 'height': 844})
+        page.set_default_timeout(3000)
+        page.route('**/*', lambda r: r.fulfill(body=detail, content_type='text/html; charset=utf-8')
+                   if r.request.is_navigation_request() and r.request.method == 'GET' else r.abort())
+        page.goto('https://preview.invalid/property/a1-1-l1/')
+        picker = page.locator('#h22-offer-apartment')
+        for selector, code, price in [
+            ('[data-query=a1-1-l7] a[href*="opal-contactform"]', 'A1-1-L7', '74000000Ft'),
+            ('#stale', '', ''), ('#current', 'A1-1-L1', '65000000Ft'), ('#missing', '', '')
+        ]:
+            page.locator(selector).click()
+            expect(page.locator('#h22-offer-modal')).to_be_visible()
+            assert picker.input_value() == code
+            assert set(picker.locator('option').evaluate_all('els=>els.map(e=>e.value)')) == {'','A1-1-L1','A1-1-L7'}
+            fields = page.locator('#h22-offer-form').evaluate("""f => ['area','rooms','price','url'].map(
+                k => f.elements['selected-'+k].value)""")
+            if code:
+                assert fields[:2] == ['55 m²', '2 szoba'] and ''.join(fields[2].split()) == price
+                assert fields[3].endswith('/property/' + code.lower() + '/')
+            else:
+                assert not any(fields) and not page.locator('[data-h22-facts]').text_content()
+                assert not page.locator('[name=your-message]').input_value()
+            page.keyboard.press('Escape')
+        page.context.close()
+
+
 def main():
     fixture = subprocess.check_output(['php', str(Path(__file__).with_suffix('.php')), '--html'])
     long_list = subprocess.check_output(['php', str(Path(__file__).with_suffix('.php')), '--html', '--long'])
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome', headless=True)
+        check_detail(browser)
         page = browser.new_page(viewport={'width': 390, 'height': 844})
         page.set_default_timeout(3000)
         page.route('**/*', lambda r: r.fulfill(body=fixture, content_type='text/html; charset=utf-8')

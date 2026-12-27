@@ -2,18 +2,20 @@
 /**
  * Plugin Name: Harmat Mobile Sales Actions
  * Description: Keep the native apartment inquiry action within reach on narrow screens.
- * Version: 1.0.0
+ * Version: 1.0.1
  */
 defined('ABSPATH') || exit;
 
 function harmat_mobile_sales_actions() {
     if (is_admin() || is_preview() || is_feed() || is_embed()
-        || !(is_front_page() || is_page('lakaskereso') || is_singular('property'))) return;
+        || !(is_front_page() || is_page('lakaskereso') || is_singular('property')
+            || is_page(array('virtualis-lakasvalaszto-a1-epulet','virtualis-lakasvalaszto-a2-epulet',
+                'virtualis-lakasvalaszto-a3-epulet','virtualis-lakasvalaszto-a4-epulet')))) return;
     ?>
 <style id="harmat-mobile-sales-actions">
 @media screen {
   /* The consent dialog is untouched. Its reopen button follows the footer. */
-  body > #hm-cookie-settings-button.is-visible {
+  body:is(.home, .single-property, .harmat-lakas-redesign-page, .harmat-lakaskereso-comfort) > #hm-cookie-settings-button.is-visible {
     position: static;
     margin: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px));
     box-shadow: none;
@@ -21,6 +23,14 @@ function harmat_mobile_sales_actions() {
   }
 }
 @media screen and (max-width: 760px) {
+  /* Keep the native assistant accessible in document flow, outside the floor map and card links. */
+  body:not(.home):not(.single-property) .harmat-local-ai-launch[data-hap-ready="1"] {
+    position: static !important;
+    display: flex;
+    width: fit-content;
+    margin: 12px auto calc(16px + env(safe-area-inset-bottom, 0px));
+    transform: none !important;
+  }
   body.single-property .harmat-property-hero { margin-top: 12px; }
   body.single-property .harmat-property-hero-head {
     display: grid;

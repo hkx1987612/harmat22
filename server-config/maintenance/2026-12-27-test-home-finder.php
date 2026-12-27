@@ -70,6 +70,26 @@ if (!in_array('--html',$argv,true)) {
     echo "Home price, inventory transitions, bilingual links and offer actions passed.\n";
     exit;
 }
+if (in_array('--detail',$argv,true)) {
+    // Compact detail pages have only the current record and can have status-less duplicates.
+    $harmat_sales_manager->rows[6]['privateNote']='never-serialize-this';
+    $section=harmat_lakas_redesign_render_related();
+    check_home(!str_contains($section,'never-serialize-this') && !str_contains($section,'37000000'),'related privacy');
+    $compact=$items[1];
+    unset($compact['status'], $compact['statusLabel']);
+    ?><!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">
+    <body><article>A1-1-L1 <a id="current" href="#opal-contactform-popup">Current</a>
+    <a id="stale" href="/property/a1-1-l2/#opal-contactform-popup">Reserved</a>
+    <a id="missing" href="/property/a1-1-l99/#opal-contactform-popup">Unknown</a></article>
+    <script>
+    window.harmatUnifiedSalesData={items:<?=wp_json_encode(array_slice($items,0,3))?>};
+    window.harmatOfferApartments=<?=wp_json_encode([$compact])?>;
+    </script>
+    <?= $section ?>
+    <?php harmat_unified_offer_modal_footer();
+    exit;
+}
 if (in_array('--long',$argv,true)) {
     for ($i=8;$i<=54;$i++) $items[]=fixture_unit($i,90000000+$i);
     foreach ([50000000,70000000,90000000] as $i=>$amount) $items[]=fixture_unit(55+$i,$amount);

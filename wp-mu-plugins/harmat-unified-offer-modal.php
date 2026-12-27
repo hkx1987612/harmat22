@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Unified Offer Modal
  * Description: Single public offer modal and CRM submission flow for Harmat Lakopark.
- * Version: 1.1.0
+ * Version: 1.1.1
  */
 
 if (!defined('ABSPATH')) {
@@ -163,6 +163,11 @@ function harmat_unified_offer_modal_footer() {
   }
   .h22-offer-summary.is-visible {
     display: block;
+  }
+  .h22-offer-summary [data-h22-total]:not(:empty) {
+    display: block;
+    font-weight: 600;
+    white-space: nowrap;
   }
   .h22-special:not([hidden]) {
     display: grid;
@@ -435,7 +440,7 @@ function harmat_unified_offer_modal_footer() {
     <button class="h22-offer-close" type="button" data-h22-offer-close aria-label="Bez&aacute;r&aacute;s">&times;</button>
     <h2 class="h22-offer-title" id="h22-offer-title">Aj&aacute;nlatk&eacute;r&eacute;s</h2>
     <div class="h22-offer-summary" data-h22-summary>
-      <span data-h22-facts></span>
+      <span data-h22-facts><span data-h22-specs></span><span data-h22-total></span></span>
       <?php if ($specials): ?>
       <div class="h22-special" data-language-protect hidden>
         <div><span lang="hu">Eredeti bruttó vételár</span><span lang="zh-Hans">原含税总价</span><del></del></div>
@@ -698,22 +703,34 @@ function harmat_unified_offer_modal_footer() {
       window.harmatSalesFront && window.harmatSalesFront.apartments,
       window.harmatOfferApartments
     ];
+    var related = document.getElementById('hm-related-offer-units');
+    if (related) {
+      try {
+        var matches = JSON.parse(related.textContent);
+        if (Array.isArray(matches)) pools.push(matches);
+      } catch (ignore) { /* Keep the native picker when the optional list is incomplete. */ }
+    }
     var found = [];
-    var seen = {};
+    var seen = Object.create(null);
+    var unavailable = Object.create(null);
 
     pools.forEach(function (pool) {
       if (!pool) return;
       if (!Array.isArray(pool)) pool = Object.keys(pool).map(function (key) { return pool[key]; });
       pool.forEach(function (item) {
-        if (!itemIsAvailable(item)) return;
-        var code = itemCode(item);
+        var code = itemCode(item).toUpperCase();
+        // Compact copies may omit status. A known reservation or sale always wins.
+        if (!itemIsAvailable(item)) {
+          unavailable[code] = true;
+          return;
+        }
         if (!code || seen[code]) return;
         seen[code] = true;
         found.push(item);
       });
     });
 
-    return found;
+    return found.filter(function (item) { return !unavailable[itemCode(item).toUpperCase()]; });
   }
 
   var items = collectItems();
@@ -759,24 +776,16 @@ function harmat_unified_offer_modal_footer() {
 
   function triggerItem(trigger) {
     if (!trigger) return currentPageItem();
+    var href = trigger.getAttribute('href') || trigger.getAttribute('data-mfp-src') || '';
+    // Never infer availability from an old link, its surrounding card or the host page.
+    if (href && /\/property\//i.test(href)) return findItemByCode(codeFromSlug(href));
     var holder = trigger.closest('[data-harmat-item-id], [data-apartment-id], [data-id], .hm-lakas-card, .apt-card, .apartment-card, .harmat-front-card, .property, article');
     if (holder && holder.dataset) {
       var holderCode = codeFromText(holder.dataset.apartmentId || holder.dataset.id || holder.dataset.harmatTitle || holder.textContent || '');
-      var byHolder = findItemByCode(holderCode);
-      if (byHolder) return byHolder;
+      if (holderCode) return findItemByCode(holderCode);
     }
-    var href = trigger.getAttribute('href') || '';
-    var hrefCode = codeFromSlug(href);
-    var textCode = codeFromText((trigger.textContent || '') + ' ' + (holder ? holder.textContent || '' : ''));
-    var exactItem = findItemByUrl(href) || findItemByCode(hrefCode) || findItemByCode(textCode);
-    if (exactItem) return exactItem;
-    if (hrefCode && href.indexOf('/property/') !== -1) {
-      return {
-        title: hrefCode,
-        url: href.split('#')[0]
-      };
-    }
-    return currentPageItem();
+    var textCode = codeFromText(trigger.textContent);
+    return textCode ? findItemByCode(textCode) : currentPageItem();
   }
 
   function setField(name, value) {
@@ -822,15 +831,16 @@ function harmat_unified_offer_modal_footer() {
     if (itemCode(item)) parts.push(itemCode(item));
     if (itemArea(item)) parts.push(itemArea(item));
     if (itemRooms(item)) parts.push(itemRooms(item));
-    if (!show && itemPrice(item)) parts.push(itemPrice(item));
-    fields.summary.querySelector('[data-h22-facts]').textContent = parts.join(' | ');
+    var total = show ? '' : itemPrice(item);
+    fields.summary.querySelector('[data-h22-specs]').textContent = parts.join(' | ');
+    fields.summary.querySelector('[data-h22-total]').textContent = total;
     if (special) {
       special.hidden = !show;
       special.querySelector('del').textContent = show ? money(row.price) : '';
       special.querySelector('strong').textContent = show ? money(row.offer) : '';
       if (show) refreshOfferExpiry();
     }
-    fields.summary.classList.toggle('is-visible', parts.length > 0);
+    fields.summary.classList.toggle('is-visible', parts.length > 0 || !!total);
   }
 
   function applyItem(item) {

@@ -405,13 +405,24 @@ function harmat_lakas_redesign_render_related() {
     if (!$current) return '';
     $related = harmat_lakas_similar($items, $current);
     $comparison = harmat_lakas_comparison_rows($items);
+    // The detail page normally loads just one unit into the picker. Add only its public matches.
+    $offer_units = array();
     foreach ($related as $i=>$item) {
         $related[$i]['relatedPlan'] = $comparison[strtolower($item['title'])]['plan'] ?? null;
+        $unit = array_intersect_key($item, array_flip(array(
+            'id', 'title', 'url', 'status', 'building', 'floor', 'rooms', 'bedrooms', 'salesArea', 'hidePrice',
+        )));
+        // The modal applies the live promotion separately, including its expiry and eligibility checks.
+        $unit['price'] = $item['regularPrice'] ?? $item['price'];
+        $offer_units[] = $unit;
     }
     $until = $season ? (int) harmat_hco_end() : 0;
     ob_start();
     ?>
     <script type="application/json" id="hl-compare-data" data-valid-until="<?php echo $until; ?>"><?php echo wp_json_encode($comparison, JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
+    <?php if ($offer_units) : ?>
+    <script type="application/json" id="hm-related-offer-units"><?php echo wp_json_encode($offer_units, JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
+    <?php endif; ?>
     <section id="hm-lakas-related-source" class="hm-lakas-page hm-lakas-related-section" data-related-until="<?php echo $until; ?>">
         <?php // Keep the literal heading for the site's related-apartment output filter, including empty grids. ?>
         <div class="hm-lakas-match-head" data-language-protect<?php if (!$related) echo ' hidden'; ?>>
