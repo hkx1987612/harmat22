@@ -366,3 +366,95 @@
 #harmat-home-family h1, #harmat-home-family h2, #harmat-home-family h3 { text-transform: none; }
 #harmat-home-family .hhf-price .hhf-price-hidden { white-space: normal; font-size: 19px; }
 #harmat-home-family [id] { scroll-margin-top: 140px; }
+
+/* Home-only navigation and selectable media. The theme still owns the menu and form. */
+#my-sticky-header .hhf-shortcuts { display:none; }
+@media(min-width:1200px){
+  #my-sticky-header .headerrow > .hhf-nav-ready { max-width:1300px; width:96%; gap:16px; }
+  #my-sticky-header .hhf-nav-ready > :first-child { width:180px; }
+  #my-sticky-header .hhf-nav-ready > :nth-child(2) { width:72px; order:-1; }
+  #my-sticky-header .hhf-nav-ready > :last-child { width:350px; }
+  #my-sticky-header .hhf-shortcuts { display:flex; flex:1; justify-content:center; gap:17px; padding-right:22px; }
+  #my-sticky-header .hhf-shortcuts a { color:#143e33; font:600 15px/1.35 "Segoe UI","Microsoft YaHei",sans-serif; white-space:nowrap; padding:14px 0; }
+  #my-sticky-header .hhf-shortcuts a:hover { text-decoration:underline; text-underline-offset:5px; }
+}
+@media(min-width:1200px) and (max-width:1399px){
+  #my-sticky-header .hhf-shortcuts { gap:13px; }
+  #my-sticky-header .hhf-shortcuts a { font-size:14px; }
+  #my-sticky-header .hhf-shortcuts a[href="/harmat-lakopark-kornyeke/"] { display:none; }
+}
+#harmat-home-family .hhf-location, #harmat-home-family .hhf-hero-bottom { color:white; font:500 16px/1.4 "Segoe UI","Microsoft YaHei",sans-serif; }
+#harmat-home-family :is(.hhf-project-film,.hhf-slides) { display:flex; align-items:center; gap:10px; color:white; text-decoration:none; }
+#harmat-home-family :is(.hhf-project-film svg,.hhf-slides button) { display:grid; place-items:center; width:42px; height:42px; background:#0b241e59; border:1px solid #ffffffcf; border-radius:50%; padding:10px; color:#fff; }
+#harmat-home-family .hhf-project-film svg { fill:currentColor; padding:12px; }
+#harmat-home-family .hhf-slides button:first-of-type svg { transform:rotate(180deg); }
+#harmat-home-family :is(.hhf-project-film:hover svg,.hhf-slides button:hover) { color:#143e33; background:white; }
+#harmat-home-family .hhf-criteria { display:flex; flex-direction:column; gap:8px; align-items:flex-start; margin-right:12px; }
+#harmat-home-family :is(.hhf-criteria,.hhf-list-controls) select { width:auto; max-width:100%; min-height:40px; height:auto; border:1px solid #b6c7bf; border-radius:5px; background:#fff; padding:7px 10px; color:#143e33; font:500 15px/1.3 "Segoe UI","Microsoft YaHei",sans-serif; appearance:auto; }
+#harmat-home-family #hhf-budgets a[aria-disabled=true] { background:#f6f7f4; color:#74817c; cursor:default; }
+#harmat-home-family #hhf-budgets a[aria-disabled=true]::after { display:none; }
+#harmat-home-family #hhf-budgets a[aria-disabled=true] small { color:#566560; }
+#harmat-home-family .hhf-feature { font:600 16px/1.4 "Segoe UI","Microsoft YaHei",sans-serif; color:#174f40; padding:8px 22px 0; }
+#harmat-home-family .hhf-apartment { display:flex; flex-direction:column; }
+#harmat-home-family .hhf-apartment-details { margin-top:auto; }
+#harmat-home-family .hhf-apartment[hidden] { display:none; }
+#harmat-home-family #hhf-apartments-title { font-weight:500; }
+body.home #harmat-home-family #hco-jump { display:none; }
+#harmat-home-family #hhf-lakasok .hhf-feature { margin-top:0; }
+#harmat-home-family #harmat-christmas-offer.hhf-sale .hco-kicker { color:#804528; font-size:17px; font-weight:600; }
+#harmat-home-family #harmat-christmas-offer { margin-bottom:44px; }
+#harmat-home-family #harmat-christmas-offer.hhf-sale .hco-intro { display:none; }
+#harmat-home-family .hhf-sale > .hco-grid { display:block; }
+#harmat-home-family .hhf-sale > .hco-grid > .hco-card { border:0; display:grid; grid-template-columns:1.04fr 1fr; gap:5%; align-items:start; }
+#harmat-home-family .hhf-sale > .hco-grid > .hco-card > figure img { border-radius:6px; aspect-ratio:1.45; }
+#harmat-home-family .hhf-sale > .hco-grid > .hco-card > .hco-card-content { padding:12px 24px 12px 0; gap:10px; min-width:0; }
+#harmat-home-family .hhf-sale .hco-card[data-status=current] h4 { font-size:30px; }
+#harmat-home-family .hhf-sale .hco-card[data-status=current] > .hco-card-content > a { background:#124b3e; color:white; padding:12px 20px; justify-content:center; gap:12px; border-radius:5px; }
+#harmat-home-family .hhf-sale .hco-terms { background:none; border:0; padding:0; color:#475f56; margin:0; }
+#harmat-home-family .hhf-references { border-top:1px solid var(--line); padding-top:12px; }
+#harmat-home-family .hhf-references summary { font-size:15px; font-weight:600; color:#124b3e; cursor:pointer; padding-bottom:10px; }
+#harmat-home-family .hhf-references .hco-grid { grid-template-columns:1fr; }
+#harmat-home-family .hhf-references figure { display:none; }
+body:has(.hhf-popup[open]) { overflow:hidden; }
+#harmat-home-family .hhf-popup { position:fixed; margin:auto; inset:0; padding:0; border:0; border-radius:8px; background:white; color:#143e33; width:min(660px,calc(100% - 28px)); max-height:88vh; max-height:88dvh; }
+#harmat-home-family .hhf-popup[open] { display:flex; flex-direction:column; }
+#harmat-home-family .hhf-popup-top,#harmat-home-family .hhf-list-controls { display:flex; align-items:center; justify-content:space-between; padding:12px 22px; border-bottom:1px solid var(--line); gap:8px; flex-wrap:wrap; }
+#harmat-home-family .hhf-popup-top h2 { font-size:23px; }
+#harmat-home-family .hhf-popup-top button { background:none; color:inherit; border:0; font:400 28px/1 Arial; width:42px; height:42px; padding:0; }
+#harmat-home-family .hhf-rows { overflow:auto; overscroll-behavior:contain; padding:0 24px; }
+#harmat-home-family .hhf-rows a { display:grid; grid-template-columns:1fr auto 20px; align-items:center; gap:6px 12px; padding:16px 0; border-bottom:1px solid var(--line); text-decoration:none; font-size:17px; font-weight:600; color:#143e33; }
+#harmat-home-family .hhf-rows a:hover { background:#f2f6f1; }
+#harmat-home-family .hhf-rows strong { text-align:right; }
+#harmat-home-family .hhf-rows small { display:block; color:#51635d; font-size:14px; font-weight:400; margin-top:4px; }
+#harmat-home-family .hhf-results > a { background:#124b3e; color:white; margin:16px 24px; justify-content:center; min-height:44px; }
+#harmat-home-family .hhf-cinema { width:min(1080px,94%); color:white; background:#10231f; }
+#harmat-home-family .hhf-cinema :is(h2,a) { color:white; }
+#harmat-home-family .hhf-cinema a { margin:12px 24px; }
+#harmat-home-family .hhf-cinema video { width:100%; aspect-ratio:16/9; max-height:64vh; object-fit:contain; }
+@media(max-width:850px){
+  #harmat-home-family .hhf-sale > .hco-grid > .hco-card { grid-template-columns:1fr; gap:18px; }
+  #harmat-home-family .hhf-sale > .hco-grid > .hco-card > .hco-card-content { padding:0 14px 12px; }
+  #harmat-home-family .hhf-sale > .hco-grid > .hco-card > figure img { aspect-ratio:16/9; }
+  #harmat-home-family .hhf-criteria { margin:0; gap:4px; }
+  #harmat-home-family .hhf-criteria select { font-size:14px; padding:6px; }
+  #harmat-home-family .hhf-location,#harmat-home-family .hhf-hero-bottom { font-size:14px; }
+  #harmat-home-family :is(.hhf-project-film,.hhf-slides) { gap:6px; }
+  #harmat-home-family :is(.hhf-project-film svg,.hhf-slides button) { width:36px; height:36px; padding:8px; }
+}
+@media(max-width:600px){
+  #harmat-home-family .hhf-rows a { grid-template-columns:1fr 18px; font-size:16px; }
+  #harmat-home-family .hhf-rows svg { grid-column:2; grid-row:1/3; }
+  #harmat-home-family .hhf-rows strong { text-align:left; }
+  #harmat-home-family .hhf-popup-top h2 { font-size:19px; }
+  #harmat-home-family :is(.hhf-popup-top,.hhf-list-controls,.hhf-rows) { padding-inline:15px; }
+}
+@media(max-width:390px){
+  #harmat-home-family #hhf-kezdolap #hero-title { font-size:34px; }
+  #harmat-home-family .hhf-hero-bottom { font-size:12px; gap:4px; }
+  #harmat-home-family #hhf-budgets .hhf-criteria strong { font-size:14px; padding-right:0; }
+}
+@media(max-width:360px){
+  #harmat-home-family #hhf-kezdolap #hero-title { font-size:31px; }
+  #harmat-home-family #hhf-budgets .hhf-criteria select { font-size:13px; padding-inline:4px; }
+  #harmat-home-family #hhf-budgets .hhf-criteria strong { font-size:13px; }
+}

@@ -17,14 +17,9 @@ return (static function (array $harmat_home_family_units): string {
             && is_finite((float) $value) && (float) $value > 0 && (float) $value <= $max;
     };
     $cards = '';
-    $floors = array('A1-1-L6' => array('a1Floor1', 'A1 épület · 1. emelet'),
-        'A2-4-L5' => array('a2Floor4', 'A2 épület · 4. emelet'),
-        'A1-1-L5' => array('a1Floor1', 'A1 épület · 1. emelet'),
-        'A3-F-L3' => array('a3GroundFloor', 'A3 épület · Földszint'),
-        'A4-F-L1' => array('a4GroundFloor', 'A4 épület · Földszint'),
-        'A3-2-L2' => array('a3Floor2', 'A3 épület · 2. emelet'));
-    foreach ($floors as $code => $floor) {
-        $row = $harmat_home_family_units[$code] ?? null;
+    foreach ($harmat_home_family_units as $code => $row) {
+        [$building, $level] = explode('-', $code);
+        $floor = $level === 'F' ? ['Földszint','首层'] : [$level.'. emelet','地面以上第 '.$level.' 层'];
         if (!is_array($row) || ($row['code'] ?? null) !== $code || ($row['status'] ?? null) !== 'current'
             || !$public_url($row['url'] ?? null) || !$public_url($row['floorplan_url'] ?? null)
             || !$number($row['rooms'] ?? null, 20) || !$number($row['sales_area'] ?? null, 2000)
@@ -43,19 +38,23 @@ return (static function (array $harmat_home_family_units): string {
             : '<strong>' . $escape(number_format((float) $row['price_huf'], 0, ',', ' ')) . ' <span>Ft</span></strong>';
         $cards .= '<article class="hhf-apartment" data-code="' . $escape($code) . '" data-status="current">'
             . '<div class="hhf-apartment-top"><h3>' . $escape($code) . '</h3><span class="hhf-status" data-i18n="available">Elérhető</span></div>'
-            . '<p class="hhf-apartment-floor" data-i18n="' . $escape($floor[0]) . '">' . $escape($floor[1]) . '</p>'
+            . '<p class="hhf-apartment-floor"><span lang="hu">'.$escape($building.' épület · '.$floor[0]).'</span>'
+            . '<span lang="zh-Hans">'.$escape($building.' 栋 · '.$floor[1]).'</span></p>'
+            . '<p class="hhf-feature"><span lang="hu">'.$escape($row['feature'][0]).'</span>'
+            . '<span lang="zh-Hans">'.$escape($row['feature'][1]).'</span></p>'
             . '<a class="hhf-floorplan" href="' . $url . '"><img src="' . $image . '" width="700" height="600" alt="' . $escape($code) . '" loading="lazy" decoding="async"></a>'
             . '<div class="hhf-apartment-details"><dl class="hhf-apartment-facts"><div><dt data-i18n="roomCount">Szobák</dt>' . $rooms_html . '</div>'
-            . '<div><dt data-i18n="salesArea">Értékesítési terület</dt><dd>' . $area . ' m²</dd></div></dl>'
-            . '<p class="hhf-price"><span data-i18n="price">Vételár</span>' . $price . '</p>'
+            . '<div><dt data-i18n="salesArea">Értékesítési terület</dt><dd><span lang="hu">' . $area . '</span>'
+            . '<span lang="zh-Hans">'.str_replace(",",".",$area).'</span> m²</dd></div></dl>'
+            . '<p class="hhf-price"><span data-i18n="price">Bruttó vételár</span>' . $price . '</p>'
             . '<a class="hhf-apartment-link" href="' . $url . '"><span data-i18n="apartmentDetails">Lakás adatlapja</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a></div></article>';
     }
     $html = <<<'HHF_MAIN_HTML'
 <main id="main" class="site-main"><div id="harmat-home-family" data-language-protect="" lang="hu">
     <section class="hhf-hero" id="hhf-kezdolap" aria-labelledby="hero-title">
-      <img class="hhf-hero-poster" src="https://harmat22.hu/wp-content/mu-plugins/harmat-project-family/project-aerial.jpg" width="1920" height="1080" alt="A Harmat Lakópark tervezett épületeinek és zöld udvarának madártávlati látványterve" data-i18n-alt="heroAlt" fetchpriority="high">
-      <video class="hhf-hero-video" id="hhf-hero-video" muted="" playsinline="" loop="" preload="none" poster="https://harmat22.hu/wp-content/mu-plugins/harmat-project-family/project-aerial.jpg" data-src="https://harmat22.hu/wp-content/uploads/harmat-video/harmat-home-1080p-v2.mp4" aria-hidden="true" tabindex="-1"></video>
+      <img class="hhf-hero-poster" src="https://harmat22.hu/wp-content/plugins/harmat22-map-redesign/assets/harmat-3d/xgt_1.jpg" width="3840" height="2160" alt="A Harmat Lakópark látványterve" data-i18n-alt="heroAlt" fetchpriority="high">
       <div class="hhf-container hhf-hero-inner">
+        <div class="hhf-location"><span lang="hu">Budapest X. kerület · Harmat utca 22.</span><span lang="zh-Hans">布达佩斯第十区 · Harmat utca 22.</span></div>
         <div class="hhf-hero-copy">
           <h1 id="hero-title">Harmat Lakópark</h1>
           <div class="hhf-actions hhf-hero-actions">
@@ -64,17 +63,10 @@ return (static function (array $harmat_home_family_units): string {
           </div>
         </div>
         <div class="hhf-hero-bottom">
-          <span class="hhf-media-label" data-i18n="rendering">Látványterv</span>
-          <div class="hhf-video-control" hidden="">
-            <button class="hhf-icon-button hhf-video-button" type="button" aria-controls="hhf-hero-video" aria-label="Videó lejátszása" aria-describedby="hhf-video-tooltip" title="Videó lejátszása">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hhf-video-play-icon" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hhf-video-pause-icon" aria-hidden="true" hidden="" focusable="false"><rect x="14" y="4" width="4" height="16" rx="1"></rect><rect x="6" y="4" width="4" height="16" rx="1"></rect></svg>
-            </button>
-            <span class="hhf-tooltip" id="hhf-video-tooltip" role="tooltip">Videó lejátszása</span>
-          </div>
+          <a class="hhf-project-film" href="https://harmat22.hu/wp-content/uploads/harmat-video/harmat-home-1080p-v2.mp4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hhf-video-play-icon" aria-hidden="true" focusable="false"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg><span lang="hu">Projektfilm</span><span lang="zh-Hans">观看主片</span></a>
+          <div class="hhf-slides"><span data-i18n="rendering">Látványterv</span> <span aria-live="polite">1 / 4</span></div>
         </div>
       </div>
-      <p class="hhf-sr-only" id="hhf-video-status" role="status"></p>
     </section>
 
     <section class="hhf-highlights" aria-label="A lakópark számokban" data-i18n-aria-label="highlights">
@@ -89,7 +81,7 @@ return (static function (array $harmat_home_family_units): string {
     <section class="hhf-section hhf-apartments" id="hhf-lakasok" aria-labelledby="hhf-apartments-title">
       <div class="hhf-container">
         <div class="hhf-section-heading">
-          <div><p class="hhf-eyebrow" data-i18n="apartmentsEyebrow">Lakáskínálat</p><h2 id="hhf-apartments-title" data-i18n="apartmentsTitle">Elérhető lakások</h2></div>
+          <h2 id="hhf-apartments-title" data-i18n="apartmentsTitle">Kiemelt lakások</h2>
           <a class="hhf-text-link" href="https://harmat22.hu/lakaskereso/"><span data-i18n="allApartments">Összes lakás</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a>
         </div>
         <div class="hhf-apartment-grid" id="hhf-apartment-grid">__HHF_UNITS_HTML__</div>

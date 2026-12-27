@@ -32,7 +32,7 @@
     navPanorama: '360°全景',
     navContact: '联系我们',
     requestOffer: '咨询报价',
-    heroAlt: 'Harmat Lakópark 规划建筑与绿色庭院的鸟瞰效果图',
+    heroAlt: 'Harmat Lakópark 项目效果图',
     chooseApartment: '选择公寓',
     readJournal: '施工日志',
     rendering: '渲染效果图',
@@ -52,7 +52,7 @@
     quarter: '第二季度',
     handoverNote: '计划时间',
     apartmentsEyebrow: "当前房源",
-    apartmentsTitle: "可售户型",
+    apartmentsTitle: "精选户型",
     allApartments: '全部公寓',
     officialNewTab: '（官方网站，在新标签页打开）',
     available: '可售',
@@ -72,9 +72,9 @@
     twoRooms: '2 个房间',
     threeRooms: '3 个房间',
     fourRooms: '4 个房间',
-    salesArea: '销售面积',
-    price: '售价',
-    apartmentDetails: '公寓详情',
+    salesArea: '销售计价面积',
+    price: '含税总价',
+    apartmentDetails: '查看房源详情',
     priceNote: '价格与可售状态可能变化。最新条件请以官方公寓详情及销售团队提供的信息为准。',
     sitePhoto: '实景拍摄',
     constructionAlt: 'Harmat Lakópark 九月施工报告中的现场影像',
@@ -224,36 +224,14 @@
       node, attribute, key: node.getAttribute(`data-i18n-${attribute}`), original: node.getAttribute(attribute)
     }))
   );
-  const video = ownedRoot.querySelector('.hhf-hero-video');
-  const videoControl = ownedRoot.querySelector('.hhf-video-control');
-  const videoButton = ownedRoot.querySelector('.hhf-video-button');
-  const videoTooltip = ownedRoot.querySelector('#hhf-video-tooltip');
-  const videoStatus = ownedRoot.querySelector('#hhf-video-status');
-  const playIcon = videoButton.querySelector('.hhf-video-play-icon');
-  const pauseIcon = videoButton.querySelector('.hhf-video-pause-icon');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let language = 'hu';
-  let videoFailed = false;
+  let updateHomeFocus = () => {};
   let updatePanoramaLanguage = () => {};
   let updateApartmentToggle = () => {};
 
   function controlText(key) {
     return language === 'zh' ? zh[key] : huControls[key];
-  }
-
-  function updateVideoControl() {
-    const paused = video.paused || videoFailed;
-    const label = controlText(videoFailed ? 'videoUnavailable' : 'videoPlay');
-    playIcon.toggleAttribute('hidden', !paused);
-    pauseIcon.setAttribute('hidden', '');
-    // Keep a play-only fallback when the browser declines muted autoplay.
-    videoButton.hidden = !paused || videoFailed;
-    videoTooltip.hidden = videoButton.hidden;
-    videoButton.setAttribute('aria-label', label);
-    videoButton.title = label;
-    videoTooltip.textContent = label;
-    videoButton.disabled = videoFailed;
-    if (videoFailed) videoStatus.textContent = label;
   }
 
   function setLanguage(nextLanguage) {
@@ -266,7 +244,7 @@
     for (const entry of translatedAttributes) {
       entry.node.setAttribute(entry.attribute, language === 'zh' && typeof zh[entry.key] === 'string' ? zh[entry.key] : entry.original);
     }
-    updateVideoControl();
+    updateHomeFocus();
     updatePanoramaLanguage();
     updateApartmentToggle();
   }
@@ -329,48 +307,243 @@
   const languageObserver = new MutationObserver(syncNativeLanguage);
   languageObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-harmat-language'] });
 
-  function canPlayVideo() {
-    return !videoFailed && !document.hidden;
+  const copy = (hu, cn) => language === 'zh' ? cn : hu;
+  function element(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
   }
 
-  function pauseHeroVideo() {
-    if (!video.paused) video.pause();
-  }
-
-  function playVideo() {
-    if (!canPlayVideo()) { pauseHeroVideo(); return; }
-    video.muted = true;
-    if (!video.getAttribute('src')) video.src = video.dataset.src;
-    try {
-      const pending = video.play();
-      if (pending && typeof pending.catch === 'function') pending.catch(updateVideoControl);
-    } catch {
-      updateVideoControl();
+  function initHomeFocus() {
+    const find = s => ownedRoot.querySelector(s);
+    const promotion = find('#harmat-christmas-offer');
+    const facts = find('.hhf-highlights');
+    if (facts) find('#hhf-epitesi-naplo')?.after(facts);
+    const onLanguage = [];
+    // Preserve the original language control, main menu, offer link and sales contact.
+    const header = document.querySelector('#my-sticky-header .headerrow > .e-con-inner');
+    if (header && header.children.length === 3) {
+      const nav = element('nav', '', 'hhf-shortcuts');
+      nav.setAttribute('data-language-protect', '');
+      for (const [url, hu, cn] of [
+        ['#hhf-budgets', 'Lakáskereső', '按预算选房'],
+        ['#hhf-apartments-title', 'Kiemelt lakások', '精选户型'],
+        ['#harmat-christmas-offer', 'Karácsonyi ajánlat', '圣诞特惠'],
+        ['#hhf-epitesi-naplo', 'Építési napló', '施工进展'],
+        ['/harmat-lakopark-kornyeke/', 'Környék', '周边配套']
+      ]) {
+        if (url.startsWith('#') && !find(url)) continue;
+        const a = element('a');
+        a.href = url;
+        onLanguage.push(() => { a.textContent = copy(hu, cn); });
+        nav.append(a);
+      }
+      header.children[1].after(nav);
+      header.classList.add('hhf-nav-ready');
     }
+    // Move the existing promotion intact, including its click and expiry handlers.
+    if (promotion) {
+      const grid = promotion.querySelector('.hco-grid');
+      const current = grid?.querySelector('[data-status="current"]');
+      const reserved = grid?.querySelectorAll('[data-status="reserved"]');
+      const heading = find('#hhf-lakasok .hhf-section-heading');
+      if (heading) heading.before(promotion);
+      const promoNav = header?.querySelector('a[href="#harmat-christmas-offer"]');
+      if (promoNav) {
+        const expiry = new MutationObserver(() => {
+          if (!promotion.isConnected) { promoNav.remove(); expiry.disconnect(); }
+        });
+        expiry.observe(promotion.parentElement, {childList:true});
+      }
+      if (promotion.hasAttribute('data-hco-single') && current && reserved.length === 2) {
+        const more = element('details', '', 'hhf-references');
+        const summary = element('summary');
+        const content = element('div', '', 'hco-grid');
+        content.append(...reserved);
+        more.append(summary, content);
+        const panel = current.querySelector('.hco-card-content');
+        panel.prepend(promotion.querySelector('.hco-kicker'));
+        panel.append(promotion.querySelector('.hco-terms'), more);
+        onLanguage.push(() => { summary.textContent = copy('2 további lakás már foglalt', '另有 2 套已预订'); });
+        promotion.classList.add('hhf-sale');
+      }
+    }
+
+    const poster = find('.hhf-hero-poster');
+    const slides = find('.hhf-slides');
+    const arrow = find('.hhf-hero-booking svg');
+    if (slides && poster && arrow) {
+      const photos = [poster.src, '/wp-content/plugins/harmat22-map-redesign/assets/harmat-3d/xgt_5.jpg',
+        '/wp-content/mu-plugins/harmat-project-family/project-aerial.jpg',
+        '/wp-content/mu-plugins/harmat-project-family/project-courtyard.jpg'];
+      const counter = slides.querySelector('[aria-live]');
+      let index = 0;
+      for (const delta of [-1, 1]) {
+        const control = element('button');
+        control.type = 'button';
+        control.append(arrow.cloneNode(true));
+        onLanguage.push(() => {
+          control.title = delta < 0 ? copy('Előző látványterv', '上一张效果图') : copy('Következő látványterv', '下一张效果图');
+          control.setAttribute('aria-label', control.title);
+        });
+        control.onclick = () => {
+          index = (index + delta + photos.length) % photos.length;
+          poster.src = photos[index];
+          counter.textContent = (index + 1) + ' / ' + photos.length;
+        };
+        slides.append(control);
+      }
+      poster.onerror = () => {
+        poster.onerror = null;
+        index = 2;
+        poster.src = photos[index];
+        counter.textContent = '3 / 4';
+      };
+    }
+
+    function popup(title, name) {
+      const dialog = element('dialog', '', 'hhf-popup ' + name);
+      const top = element('div', '', 'hhf-popup-top');
+      const close = element('button', '×');
+      title.id = name + '-title';
+      dialog.setAttribute('aria-labelledby', title.id);
+      close.type = 'button';
+      close.onclick = () => dialog.close();
+      dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+      onLanguage.push(() => close.setAttribute('aria-label', copy('Bezárás', '关闭')));
+      top.append(title, close);
+      dialog.append(top);
+      ownedRoot.append(dialog);
+      return dialog;
+    }
+    const film = find('.hhf-project-film');
+    if (film && window.HTMLDialogElement) {
+      const cinema = popup(element('h2','Harmat Lakópark'), 'hhf-cinema');
+      const movie = element('video');
+      movie.controls = true;
+      movie.playsInline = true;
+      movie.preload = 'none';
+      const link = element('a');
+      link.href = film.href;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      onLanguage.push(() => { link.textContent = copy('Videó megnyitása új ablakban','在新窗口播放'); });
+      cinema.append(movie, link);
+      film.onclick = e => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        movie.src = film.href;
+        cinema.showModal();
+        movie.play().catch(() => {});
+      };
+      cinema.onclose = () => { movie.pause(); movie.removeAttribute('src'); movie.load(); };
+    }
+    const strip = find('#hhf-budgets');
+    const stock = strip?.dataset.stock ? JSON.parse(strip.dataset.stock) : [];
+    if (stock.length && window.HTMLDialogElement) {
+      const select = element('select');
+      for (const rooms of [0, ...new Set(stock.map(x => x[1]).sort((a,b) => a-b))]) {
+        const option = new Option('', rooms || '');
+        select.add(option);
+        onLanguage.push(() => {
+          option.textContent = rooms ? copy(rooms+' szoba',rooms+' 间（含客厅）') : copy('Összes szoba','不限房间数');
+        });
+      }
+      strip.querySelector('.hhf-criteria').append(select);
+      const title = element('h2');
+      const list = popup(title, 'hhf-results');
+      const controls = element('div', '', 'hhf-list-controls');
+      const count = element('span');
+      const order = element('select');
+      order.add(new Option('','price'));
+      order.add(new Option('','area'));
+      controls.append(count,order);
+      const body = element('div','','hhf-rows');
+      const finder = element('a','','hhf-button');
+      list.append(controls,body,finder);
+      const all = find('.hhf-hero-booking');
+      const tiers = [...strip.querySelectorAll('a')];
+      const money = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' Ft';
+      const available = n => copy(n+' elérhető lakás','在售 '+n+' 套');
+      let selected;
+      function matches(link) {
+        if (link === all) return stock.slice();
+        const q = new URL(link.href).searchParams;
+        const min = Number(q.get('budgetMin'))*1000000;
+        const max = Number(q.get('budgetMax'))*1000000 || Infinity;
+        return stock.filter(r => (!select.value || r[1] === Number(select.value)) && r[3] > min && r[3] <= max);
+      }
+      function show() {
+        const items = matches(selected);
+        items.sort(order.value === 'area' ? (a,b) => b[2]-a[2] : (a,b) => a[3]-b[3]);
+        title.textContent = selected === all ? copy('Elérhető lakások','在售房源') :
+          selected.querySelector('span[lang="'+ownedRoot.lang+'"]').textContent + copy('','（福林）');
+        finder.href = selected.href;
+        count.textContent = available(items.length);
+        const rows = document.createDocumentFragment();
+        for (const [code, rooms, area, price, regular] of items) {
+          const link = element('a');
+          link.href = '/property/'+code.toLowerCase()+'/';
+          const level = code.split('-')[1];
+          const floor = level === 'F' ? copy('Földszint','首层') : copy(level+'. emelet','地面以上第 '+level+' 层');
+          const line = element('span',code);
+          const size = area.toFixed(2).replace('.',copy(',','.'))+' m²';
+          line.append(element('small',floor+' · '+rooms+copy(' szoba',' 个房间')+' · '+copy('Értékesítési terület: ','计价面积 ')+size));
+          const total = element('strong',money(price));
+          total.append(element('small',regular ? copy('Karácsonyi ár','圣诞特惠价') : copy('Bruttó vételár','含税总价')));
+          link.append(line,total);
+          if (arrow) link.append(arrow.cloneNode(true));
+          rows.append(link);
+        }
+        body.replaceChildren(rows);
+        body.scrollTop = 0;
+      }
+      function syncFilter() {
+        select.setAttribute('aria-label',copy('Szobák száma','房间数（含客厅）'));
+        order.setAttribute('aria-label',copy('Rendezés','排序'));
+        order.options[0].textContent = copy('Ár szerint növekvő','总价从低到高');
+        order.options[1].textContent = copy('Terület szerint csökkenő','计价面积从大到小');
+        finder.textContent = copy('Megnyitás a lakáskeresőben','在选房页查看');
+        for (const link of tiers) {
+          const u = new URL(link.href);
+          if (select.value) u.searchParams.set('rooms',select.value);
+          else u.searchParams.delete('rooms');
+          link.href = u.href;
+          const n = matches(link).length;
+          link.setAttribute('aria-disabled',String(!n));
+          link.querySelector('small').textContent = n ? available(n) : copy('Nincs találat','暂无匹配');
+        }
+        if (list.open) show();
+      }
+      for (const link of [all,...tiers]) {
+        if (!link) continue;
+        link.addEventListener('click', e => {
+          if (link.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
+          e.preventDefault();
+          selected = link;
+          order.value = 'price';
+          show();
+          list.showModal();
+        });
+      }
+      select.onchange = syncFilter;
+      order.onchange = show;
+      onLanguage.push(syncFilter);
+      // The seasonal controller removes its section at Budapest midnight, even on an open tab.
+      if (promotion && stock.some(r => r[4])) {
+        const observer = new MutationObserver(() => {
+          if (promotion.isConnected) return;
+          observer.disconnect();
+          for (const r of stock) if (r[4]) { r[3] = r[4]; r[4] = null; }
+          syncFilter();
+        });
+        observer.observe(promotion.parentElement,{childList:true});
+      }
+    }
+    return () => onLanguage.forEach(fn => fn());
   }
-
-  function syncHeroPlayback() {
-    if (!canPlayVideo()) pauseHeroVideo();
-    else if (video.paused) playVideo();
-  }
-
-  videoButton.addEventListener('click', () => {
-    if (video.paused) playVideo();
-  });
-  video.addEventListener('playing', () => {
-    // A pending play request can settle after the document becomes hidden.
-    if (!canPlayVideo()) { pauseHeroVideo(); updateVideoControl(); return; }
-    video.dataset.revealed = 'true';
-    updateVideoControl();
-  });
-  video.addEventListener('pause', updateVideoControl);
-  video.addEventListener('error', () => {
-    videoFailed = true;
-    delete video.dataset.revealed;
-    updateVideoControl();
-  });
-  document.addEventListener('visibilitychange', syncHeroPlayback);
-
   function initPanorama() {
     const root = ownedRoot.querySelector('[data-panorama-console]');
     if (!root) return () => {};
@@ -739,12 +912,6 @@
 
   updatePanoramaLanguage = initPanorama();
   updateApartmentToggle = initApartmentToggle();
+  updateHomeFocus = initHomeFocus();
   syncNativeLanguage();
-  video.autoplay = true;
-  video.loop = true;
-  video.muted = true;
-  video.playsInline = true;
-  videoControl.hidden = false;
-  updateVideoControl();
-  syncHeroPlayback();
 })();
