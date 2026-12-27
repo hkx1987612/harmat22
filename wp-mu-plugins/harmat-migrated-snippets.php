@@ -445,8 +445,10 @@ function hm_migrated_property_hero_html($floorplan_override = '') {
     $outdoor = (float) get_post_meta($post_id, 'property_land_area', true);
     $sale_area = $area + ($is_ground_floor ? 0 : ($outdoor * 0.5));
     $sale_area = $sale_area > 0 ? floor($sale_area * 100) / 100 : 0;
+    list($status_label, $status_key) = hm_migrated_property_status_label($post_id);
+    // Use the same sales area as the finder. Retain the verified exceptions on inactive listings.
     $verified_ground_floor_areas = array(3841 => 'A1-F-L1', 5302 => 'A3-F-L3', 5304 => 'A3-F-L5', 5460 => 'A4-F-L1');
-    if (is_int($post_id) && isset($verified_ground_floor_areas[$post_id]) && $verified_ground_floor_areas[$post_id] === $title) {
+    if ($status_key === 'current' || (is_int($post_id) && ($verified_ground_floor_areas[$post_id] ?? null) === $title)) {
         $sales_area = get_post_meta($post_id, '_harmat_sales_area', true);
         if (is_scalar($sales_area) && !is_bool($sales_area) && is_numeric($sales_area) && is_finite((float) $sales_area) && (float) $sales_area > 0) {
             $sale_area = (float) $sales_area;
@@ -455,7 +457,6 @@ function hm_migrated_property_hero_html($floorplan_override = '') {
     $price = (int) get_post_meta($post_id, 'property_price', true);
     $price_hidden = get_post_meta($post_id, '_harmat_hide_front_price', true) === 'yes' || get_post_meta($post_id, 'property_price_display', true) === 'no';
     $floorplan_url = $floorplan_override !== '' ? $floorplan_override : get_post_meta($post_id, 'property_floorplan', true);
-    list($status_label, $status_key) = hm_migrated_property_status_label($post_id);
     $unit_price = (!$price_hidden && $price > 0 && $sale_area > 0) ? round($price / $sale_area) : 0;
     $verified_balcony = in_array($title, array('A1-1-L2', 'A1-2-L2'), true);
     $outdoor_label = $verified_balcony ? 'Erkély' : ($is_ground_floor ? 'Kert / terasz' : 'Terasz / erkély');

@@ -405,13 +405,20 @@ function harmat_hco_detail(string $html, string $code, array $row): string {
 
     // Keep the native figures intact and hide their duplicate presentation only while the offer is visible.
     $legacy = $code === 'A1-F-L2';
-    $native_area = $legacy ? 4946 : $row['area_hundredths'];
-    $native_unit = harmat_hco_unit_price($row['price'], $native_area);
     $facts = substr($html, $pos, $end_pos - $pos);
     $cell = static function ($class, $label, $value) {
         return '<div class="'.$class.'"><dt>'.$label.'</dt><dd>'.esc_html($value).'</dd></div>';
     };
     $money = static fn($price) => number_format($price, 0, ',', ' ').' Ft';
+    // During a cache refresh either the original indoor basis or the sales basis can be present.
+    $native_area = $row['area_hundredths'];
+    if ($legacy) {
+        $indoor = harmat_sai_format_area(49.46);
+        foreach (array('Értékesítési terület', 'Eladási terület') as $label) {
+            if (str_contains($facts, $cell('', $label, $indoor))) $native_area = 4946;
+        }
+    }
+    $native_unit = harmat_hco_unit_price($row['price'], $native_area);
     $old_cells = array(
         $cell('highlight', 'Árinformáció', $money($row['price'])),
         $cell('', 'Egységár', $money($native_unit).' / m²'),
@@ -436,7 +443,7 @@ function harmat_hco_detail(string $html, string $code, array $row): string {
     if ($legacy) {
         $section .= '<p class="hco-legacy">'.harmat_hco_copy('Eredeti ár a 49,46 m²-es belső alapterületre vetítve:',
             '原价按室内面积 49.46 平方米折算：', 'Original rate using 49.46 m² of internal area:')
-            .' '.harmat_hco_money($native_unit).'/m²</p>';
+            .' '.harmat_hco_money(harmat_hco_unit_price($row['price'], 4946)).'/m²</p>';
     }
     $section .= harmat_hco_terms().'</section>';
     $updated = substr_replace($html, $section.$facts, $pos, $end_pos - $pos);

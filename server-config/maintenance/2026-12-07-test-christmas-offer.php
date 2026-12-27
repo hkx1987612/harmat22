@@ -241,6 +241,13 @@ foreach ($codes as $code) {
         $relabeled_offer = harmat_hco_detail($relabeled, $code, $row);
         check(str_contains($relabeled_offer, 'data-hco-native-price class=""><dt>Értékesítési terület</dt><dd>49,46 m²</dd>'),
             'Legacy ground floor number stays protected after a label-only change');
+        $sales = str_replace(array('49,46', '1 575 828'), array('52,45', '1 485 995'), $relabeled);
+        $sales_offer = harmat_hco_detail($sales, $code, $row);
+        check(str_contains($sales_offer, 'data-hco-native-price class=""><dt>Értékesítési terület</dt><dd>52,45 m²</dd>'),
+            'Sales basis supported on updated hero');
+        check(strstr($sales_offer, '<dl ', true) === strstr($relabeled_offer, '<dl ', true), 'Identical promotion and indoor reference');
+        $mixed = str_replace('49,46', '52,45', $relabeled);
+        check(harmat_hco_detail($mixed, $code, $row) === $mixed, 'Reject mixed area and rate');
     }
     check(harmat_hco_detail($detail, 'A2-F-L2', $row) === $detail, 'A2 detail untouched');
     check(harmat_hco_detail($detail, $code, array_replace($row, array('status'=>'reserved'))) === $detail, 'Reserved detail shows no promo');
