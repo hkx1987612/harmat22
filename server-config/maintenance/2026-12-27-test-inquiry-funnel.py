@@ -44,6 +44,34 @@ def check_tracker(page, device):
     }""")
     assert page.evaluate('steps[3].forget===steps[0].token && !sessionStorage.getItem("hif-tab-v1")')
 
+def check_picks(page, device):
+    source = """<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+        <div id="hhf-apartment-grid"><article class="hhf-apartment" data-code="A1-1-L6" data-status="current">
+        <a href="/property/a1-1-l6/"><span>Plan</span></a>
+        <a href="/property/a1-1-l6/">Details</a>
+        <a href="/property/a2-2-l1/">Mismatch</a></article></div>
+        <a href="/property/a1-1-l6/">Outside</a>
+        <script>
+        window.clicks=[];
+        window.fetch=async (url,opt)=>clicks.push(JSON.parse(opt.body));
+        document.addEventListener('click',e=>e.preventDefault());
+        </script>""" + render('--tracker')
+    url='https://preview.invalid/'
+    page.route(url,lambda r:r.fulfill(body=source,content_type='text/html'))
+    page.goto(url)
+    page.get_by_text('Plan').click()
+    page.evaluate("""document.cookie='harmat_cookie_consent_v1='+encodeURIComponent(JSON.stringify({analytics:true,policyVersion:'fixture'}))+';path=/'""")
+    page.get_by_text('Outside').click()
+    page.get_by_text('Mismatch').click()
+    page.get_by_text('Plan').evaluate('el=>el.click()')
+    assert page.evaluate('clicks.length')==0
+    page.get_by_text('Plan').click()
+    page.get_by_text('Details').press('Enter')
+    page.evaluate("document.cookie='harmat_cookie_consent_v1=;path=/;Max-Age=0'")
+    page.get_by_text('Details').click()
+    assert page.evaluate('clicks')==[{'featured':'A1-1-L6','device':device}]*2
+    assert not page.evaluate('sessionStorage.getItem("hif-tab-v1")')
+
 def check_report(page,lang,source):
     page.set_content('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+source)
     host=page.locator('#harmat-inquiry-report')
@@ -72,9 +100,10 @@ if __name__=='__main__':
             page.set_default_timeout(3000)
             page.on('pageerror',lambda e:errors.append(str(e)))
             check_tracker(page,device)
+            check_picks(page,device)
             for lang in ['zh','hu']:
                 check_report(page,lang,render('--report','--'+lang))
             assert not errors,errors
-            print(w,'PASS: tracker, consent, anonymous fields, HU/ZH report, periods and CSV')
+            print(w,'PASS: tracker, featured clicks, consent, anonymous fields, HU/ZH report, periods and CSV')
             ctx.close()
         browser.close()

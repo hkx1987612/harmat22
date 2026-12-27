@@ -27,6 +27,20 @@
     }).catch(() => {});
   }
   function bind() {
+    const grid = document.getElementById('hhf-apartment-grid');
+    if (grid) {
+      const trackPick = e => {
+        if (!e.isTrusted || e.defaultPrevented || e.button !== (e.type === 'auxclick' ? 1 : 0)) return;
+        const link = e.target.closest?.('a[href]');
+        const card = link?.closest('.hhf-apartment[data-code][data-status="current"]');
+        if (!card || !grid.contains(card) || card.hidden || link.origin !== location.origin ||
+            link.pathname !== '/property/' + card.dataset.code.toLowerCase() + '/' || !allowed()) return;
+        // A click is not a funnel step and must not create a session.
+        send({featured:card.dataset.code, device:device()});
+      };
+      grid.addEventListener('click',trackPick);
+      grid.addEventListener('auxclick',trackPick);
+    }
     const modal = document.getElementById('h22-offer-modal');
     const form = document.getElementById('h22-offer-form');
     if (!modal || !form) return;

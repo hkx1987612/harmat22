@@ -19,7 +19,9 @@ function esc_url($s){return esc_attr($s);}
 function wp_json_encode($v){return json_encode($v,JSON_THROW_ON_ERROR);}
 function rest_url($s){return 'https://preview.invalid/wp-json/'.$s;}
 function harmat_unified_offer_modal_is_public_page(){return true;}
+function harmat_home_family_units(){return ['A1-1-L6'=>[], 'A2-4-L5'=>[]];}
 function is_preview(){return false;}
+function is_front_page(){return !empty($GLOBALS['test_front']);}
 function is_feed(){return false;}
 function is_embed(){return false;}
 class WP_REST_Response {
@@ -38,7 +40,7 @@ class EventRequest {
     function get_body_params(){return $this->body;}
 }
 $wpdb=new class {
-    public $prefix='test_', $writes=[];
+    public $prefix='test_', $options='test_options', $writes=[];
     function prepare($sql,...$v){return $v;}
     function suppress_errors($v){return false;}
     function query($v){$this->writes[]=$v;return 1;}
@@ -72,7 +74,34 @@ check_if(count($wpdb->writes)===1,'invalid response');
 $res=new WP_REST_Response(['success'=>true,'id'=>123]);
 check_if(harmat_if_after_save($res,null,$req)===$res && count($wpdb->writes)===2 && $wpdb->writes[1][4]===15,'true save');
 check_if(!str_contains(json_encode($wpdb->writes),'Never retain'),'privacy');
+$pick=new EventRequest();
+$valid=['featured'=>'A1-1-L6','device'=>'mobile'];
+foreach ([['featured'=>'A2-2-L7'], ['featured'=>[]], ['device'=>'tablet'], ['token'=>$token], ['mask'=>1]] as $diff) {
+    $pick->body=$diff+$valid;
+    harmat_if_event($pick);
+}
+$pick->body=$valid;
+foreach (['sec-gpc'=>'1','dnt'=>'1','origin'=>'https://example.invalid','user-agent'=>'preview'] as $name=>$value) {
+    $denied=clone $pick;
+    $denied->headers[$name]=$value;
+    harmat_if_event($denied);
+}
+$consent=$_COOKIE['harmat_cookie_consent_v1'];
+unset($_COOKIE['harmat_cookie_consent_v1']);
+harmat_if_event($pick);
+$_COOKIE['harmat_cookie_consent_v1']=$consent;
+check_if(count($wpdb->writes)===2,'rejected featured clicks');
+harmat_if_event($pick);
+$pick->body=['featured'=>'A2-4-L5','device'=>'desktop'];
+harmat_if_event($pick);
+$prefix='harmat_featured_'.harmat_if_day(time()).'_';
+check_if(array_slice($wpdb->writes,2)===[[$prefix.'A1-1-L6_mobile'],[$prefix.'A2-4-L5_desktop']],'anonymous click key');
 if (in_array('--tracker',$argv,true)) { $hooks['wp_footer'](); exit; }
+$test_front=true;
+ob_start();
+$hooks['wp_footer']();
+check_if(str_contains(ob_get_clean(), 'id="harmat-inquiry-funnel" type="application/javascript"'), 'first touch on home');
+$test_front=false;
 $_GET['view']='traffic';
 $_SERVER=['REQUEST_METHOD'=>'GET','REQUEST_URI'=>'/sales/?view=traffic'];
 check_if(!harmat_if_manager_view(),'anonymous access');

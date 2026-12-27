@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Mobile Sales Actions
  * Description: Keep the native apartment inquiry action within reach on narrow screens.
- * Version: 1.0.1
+ * Version: 1.0.2
  */
 defined('ABSPATH') || exit;
 
@@ -14,7 +14,8 @@ function harmat_mobile_sales_actions() {
     ?>
 <style id="harmat-mobile-sales-actions">
 @media screen {
-  /* The consent dialog is untouched. Its reopen button follows the footer. */
+  /* Some property templates render the reopen button inside the theme wrapper. */
+  body.single-property .opal-wrapper > #hm-cookie-settings-button.is-visible,
   body:is(.home, .single-property, .harmat-lakas-redesign-page, .harmat-lakaskereso-comfort) > #hm-cookie-settings-button.is-visible {
     position: static;
     margin: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px));

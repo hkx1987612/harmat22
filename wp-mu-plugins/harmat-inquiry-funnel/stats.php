@@ -65,6 +65,21 @@ function harmat_if_store($token, $device, $mask, bool $saved): bool {
     } finally { $wpdb->suppress_errors($prior); }
 }
 
+// Aggregate only: never join a featured click to a visitor token or a lead.
+function harmat_if_featured_click(array $body): void {
+    global $wpdb;
+    $code = $body['featured'] ?? null;
+    $device = $body['device'] ?? null;
+    if (count($body) !== 2 || !is_string($code) || !preg_match('/^A[1-4]-(F|[1-9])-L[0-9]{1,2}$/D', $code)
+        || !in_array($device, ['mobile','desktop','other'], true)
+        || !function_exists('harmat_home_family_units') || !isset(harmat_home_family_units()[$code])) return;
+    $key = 'harmat_featured_' . harmat_if_day(time()) . '_' . $code . '_' . $device;
+    $wpdb->query($wpdb->prepare(
+        "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '1', 'no')
+         ON DUPLICATE KEY UPDATE option_value = CAST(option_value AS UNSIGNED) + 1", $key
+    ));
+}
+
 function harmat_if_event($request) {
     global $wpdb;
     if (!harmat_if_same_site($request) || strlen($request->get_body()) > 256) return new WP_REST_Response(null, 204);
@@ -72,7 +87,11 @@ function harmat_if_event($request) {
     if (isset($body['forget']) && is_string($body['forget']) && preg_match('/^[a-f0-9]{32}$/D', $body['forget'])) {
         $wpdb->delete(harmat_if_table(), ['sid'=>harmat_if_sid($body['forget'])], ['%s']);
     } elseif (harmat_if_allowed($request) && is_array($body)) {
-        harmat_if_store($body['token'] ?? '', $body['device'] ?? '', $body['mask'] ?? null, false);
+        if (array_key_exists('featured', $body)) {
+            harmat_if_featured_click($body);
+        } else {
+            harmat_if_store($body['token'] ?? '', $body['device'] ?? '', $body['mask'] ?? null, false);
+        }
     }
     return new WP_REST_Response(null, 204);
 }
@@ -106,7 +125,9 @@ add_action('wp_footer', static function () {
     if (is_user_logged_in() || !function_exists('harmat_unified_offer_modal_is_public_page')
         || !harmat_unified_offer_modal_is_public_page() || !harmat_if_policy()
         || is_preview() || is_feed() || is_embed()) return;
-    echo '<script id="harmat-inquiry-funnel" data-no-optimize="1" data-noptimize="1" data-cfasync="false" data-policy="'
+    // On the homepage the very first touch may navigate. Bind before Flying Scripts waits for input.
+    $type = is_front_page() ? ' type="application/javascript"' : '';
+    echo '<script id="harmat-inquiry-funnel"' . $type . ' data-no-optimize="1" data-noptimize="1" data-cfasync="false" data-policy="'
         . esc_attr(harmat_if_policy()) . '" data-endpoint="' . esc_url(rest_url('harmat-funnel/v1/step')) . '">';
     readfile(__DIR__ . '/track.js');
     echo '</script>';
@@ -115,6 +136,12 @@ add_action('wp_footer', static function () {
 add_action('wp_scheduled_delete', static function () {
     global $wpdb;
     $wpdb->query($wpdb->prepare('DELETE FROM ' . harmat_if_table() . ' WHERE started < %d', time()-32*86400));
+    $prefix = 'harmat_featured_';
+    $wpdb->query($wpdb->prepare(
+        "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND option_name < %s
+         AND option_name REGEXP '^harmat_featured_[0-9]{4}-[0-9]{2}-[0-9]{2}_A[1-4]-(F|[1-9])-L[0-9]{1,2}_(desktop|mobile|other)$'",
+        $wpdb->esc_like($prefix).'%', $prefix.harmat_if_day(time()-32*86400)
+    ));
 });
 
 function harmat_if_day(int $ts): string {

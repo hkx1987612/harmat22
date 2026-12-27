@@ -27,10 +27,39 @@ rotation alongside the curated list.
   property links, virtual selectors, cookie banner and inquiry entry.
   No inquiry submissions. Local expiry check also covered 320 and 1200.
 - Follow-up outside the homepage release: A1-4-L5 nests its cookie settings
-  button inside .opal-wrapper. It overlaps the mobile inquiry link in both
+  button inside .opal-wrapper. It overlapped the mobile inquiry link in both
   languages. An isolated CSS check extending the existing static positioning
   to that wrapper passed at 320, 390 and 1440, including reopening settings
-  and checking the selected unit. Not applied to the live property template.
+  and checking the selected unit. See the separate stylesheet fix below.
+
+## Follow-up: first interaction and featured clicks
+
+The mobile sales stylesheet now also handles the theme wrapper above.
+The settings button remains usable at the bottom of the page. No cookie,
+consent, contact, offer or appointment handling was changed.
+
+The existing consent-gated funnel transport now accepts a distinct pair
+of fields (featured, device). Both plan and detail links count. Only the
+current curated units are eligible, including replacements. On the homepage
+only, bind this script before the first touch, not after delayed scripts
+start loading. Sending still requires the current analytics consent.
+
+For a read-only review use the site's options table and a prepared LIKE
+prefix via $wpdb->esc_like('harmat_featured_').'%', reading only option_name
+and option_value. Keys end in YYYY-MM-DD_UNIT_DEVICE (Budapest date).
+The value is an atomic click count, never a unique visitor or lead count.
+Keep replacement units and mobile, desktop and other separate. No join key
+or attribution to an inquiry is stored. The first date is partial. An absent
+key does not prove a listing was displayed. Retention uses the existing
+scheduled cleanup with a 32-day cutoff. No automatic changes to ranking.
+
+Check the sibling test-inquiry-funnel.php and .py fixtures, both locales,
+the direct link to #hhf-apartments-title as the first interaction, and
+A1-4-L5 with cookie settings reopened. Intercept the beacons locally; do not
+send synthetic visits, offers or leads to production. Roll back this update
+in reverse order (first-interaction receipt, then counters receipt) before
+any older homepage rollback. Check hashes and inventory at each step.
+The post-holiday category layout remains a local preview only.
 
 ## Recovery
 
