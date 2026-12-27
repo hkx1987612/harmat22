@@ -59,7 +59,27 @@ A1-4-L5 with cookie settings reopened. Intercept the beacons locally; do not
 send synthetic visits, offers or leads to production. Roll back this update
 in reverse order (first-interaction receipt, then counters receipt) before
 any older homepage rollback. Check hashes and inventory at each step.
-The post-holiday category layout remains a local preview only.
+
+## Post-holiday home handover
+
+The approved home categories are now staged on the site. Show them at
+2027-01-01 00:00 Europe/Budapest (2026-12-31 23:00 UTC), using the existing
+promotion deadline. Earlier responses contain an inert template using the
+regular prices; open tabs handle the deadline, visibility and page restore.
+After the deadline, render the categories directly. The old promotion owns
+its own expiry; remove its navigation link from both sticky header copies.
+
+Derive counts and starting prices from current public stock. Never infer
+garden access from the floor alone. Use the reviewed A4-F-L3/A3-F-L3 plans.
+Use the three-room finder only when every matched unit has two bedrooms;
+otherwise link to an individual verified unit. Omit empty categories.
+
+Checked the transition and fresh post-deadline render in HU/ZH and simulated
+the boundary in Chrome against deployed HTML at 390 and 1440 CSS pixels.
+Do not move the production clock or modify prices to test. Recovery: the
+private themes receipt for the loader, manifest, CSS and JS together,
+checking hashes first; pre-release source a41c5a7. Purge caches and verify
+public inventory again. No operational data restore.
 
 ## Recovery
 

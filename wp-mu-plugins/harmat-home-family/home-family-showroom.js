@@ -317,6 +317,27 @@
 
   function initHomeFocus() {
     const find = s => ownedRoot.querySelector(s);
+    const themes = find('#hhf-next-themes');
+    if (themes) {
+      const start = Number(themes.dataset.start) * 1000;
+      let timer;
+      function switchSeason() {
+        clearTimeout(timer);
+        const remaining = start - Date.now();
+        if (remaining > 0) {
+          timer = setTimeout(switchSeason, Math.min(remaining, 2147483647));
+          return;
+        }
+        themes.replaceWith(themes.content);
+        window.removeEventListener('pageshow', switchSeason);
+        document.removeEventListener('visibilitychange', switchSeason);
+      }
+      if (Number.isFinite(start) && start > 0) {
+        window.addEventListener('pageshow', switchSeason);
+        document.addEventListener('visibilitychange', switchSeason);
+        switchSeason();
+      }
+    }
     const promotion = find('#harmat-christmas-offer');
     const facts = find('.hhf-highlights');
     if (facts) find('#hhf-epitesi-naplo')?.after(facts);
@@ -352,7 +373,11 @@
       const promoNav = header?.querySelector('a[href="#harmat-christmas-offer"]');
       if (promoNav) {
         const expiry = new MutationObserver(() => {
-          if (!promotion.isConnected) { promoNav.remove(); expiry.disconnect(); }
+          if (!promotion.isConnected) {
+            // Elementor clones the menu into a sticky header spacer.
+            document.querySelectorAll('.hhf-shortcuts a[href="#harmat-christmas-offer"]').forEach(a => a.remove());
+            expiry.disconnect();
+          }
         });
         expiry.observe(promotion.parentElement, {childList:true});
       }

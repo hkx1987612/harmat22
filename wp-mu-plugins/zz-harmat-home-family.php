@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Harmat Home Family
  * Description: Reversible homepage presentation; native sales shell remains owned by existing modules.
- * Version: 1.1.0
+ * Version: 1.1.1
  */
 defined('ABSPATH') || exit;
 
@@ -32,7 +32,7 @@ function harmat_home_family_assets() {
     $directory=__DIR__.'/harmat-home-family';
     $manifest=$directory.'/manifest-showroom.json';
     if (is_link($directory) || !is_file($manifest) || is_link($manifest)
-        || hash_file('sha256',$manifest)!=='d81c809d8c5f6003d67372a5842fd67bd0264d9b8f3f3514f4129b39b661d34e') return false;
+        || hash_file('sha256',$manifest)!=='eded1b6ce596c1545d24f23b2b8f40606335865f282ab49d0b9d36f40c84b528') return false;
     $pins=json_decode(file_get_contents($manifest),true);
     if (!is_array($pins) || !isset($pins['body.php'],$pins['home-family.css'],$pins['home-family.js'],$pins['home-family-scroll-play.js'],$pins['body-six.php'],$pins['home-family-six.js'],$pins['home-family-six-r2.js'],$pins['home-family-loop.js'],$pins['body-practical.php'],$pins['home-family-practical.js'],$pins['ohegy-park-2024-original.jpg'],$pins['body-showroom.php'],$pins['home-family-showroom.js'],$pins['showroom-exterior-harmat.jpg'])) return false;
     foreach ($pins as $name=>$hash) {
@@ -117,6 +117,54 @@ function harmat_home_family_stock() {
         return ($item['status'] ?? '') === 'current' && ($item['hidePrice'] ?? true) === false
             && is_int($item['price'] ?? null) && $item['price'] > 0;
     }));
+}
+
+// Build the post-holiday selection from the public stock. Before expiry the
+// inert template also needs the regular price for tabs left open overnight.
+function harmat_home_family_themes(array $stock, int $now): string {
+    $start = function_exists('harmat_hco_end') ? harmat_hco_end()
+        : (new DateTimeImmutable('2027-01-01', new DateTimeZone('Europe/Budapest')))->getTimestamp();
+    $budget = $garden = $family = [];
+    $threeRooms = 0;
+    foreach ($stock as $row) {
+        $code = $row['title'] ?? '';
+        $price = $now < $start ? ($row['regularPrice'] ?? $row['price'] ?? null) : ($row['price'] ?? null);
+        if (($row['status'] ?? '') !== 'current' || ($row['hidePrice'] ?? true) !== false
+            || !is_int($price) || $price <= 0 || !preg_match('/^A[1-4]-(F|[1-9])-L[0-9]+$/D', $code)
+            || ($row['url'] ?? '') !== home_url('/property/'.strtolower($code).'/')) continue;
+        if ($price <= 50000000) $budget[$code] = $price;
+        // Only these two plans have been reviewed for direct garden access.
+        if (in_array($code, ['A4-F-L3','A3-F-L3'], true)) $garden[$code] = $price;
+        if ((int)($row['rooms'] ?? 0) === 3) {
+            ++$threeRooms;
+            if ((int)($row['bedrooms'] ?? 0) === 2) $family[$code] = $price;
+        }
+    }
+    $pair = static function(string $hu, string $zh): string {
+        return '<span lang="hu">'.esc_html($hu).'</span><span lang="zh-Hans">'.esc_html($zh).'</span>';
+    };
+    $cards = '';
+    foreach ([
+        [$budget,'50 millió Ft-ig','5,000 万福林以内','/lakaskereso/?budgetMax=50','uploads/2026/02/Harmat22_latvany-12-1024x576.jpg'],
+        [$garden,'Kertkapcsolatos lakás','首层花园住宅','','plugins/harmat22-map-redesign/assets/harmat-3d/xgt_1.jpg'],
+        [$family,'Nappali és két hálószoba','两卧一厅',$threeRooms === count($family) ? '/lakaskereso/?rooms=3' : '',
+            'uploads/2026/02/Harmat22_latvany-13-1024x576.jpg'],
+    ] as [$group,$hu,$zh,$filter,$image]) {
+        if (!$group) continue;
+        $code = array_search(min($group), $group, true);
+        $amount = number_format($group[$code],0,'.',' ').' Ft';
+        $url = home_url($filter ?: '/property/'.strtolower($code).'/');
+        $label = $filter ? $pair(count($group).' elérhető lakás', count($group).' 套在售') : esc_html($code);
+        $total = $filter ? $pair($amount.'‑tól', $amount.' 起') : $amount;
+        $cards .= '<a href="'.esc_url($url).'"><img src="'.esc_url(content_url('/'.$image)).'" width="640" height="320" alt="" loading="lazy">'
+            .'<span><strong>'.$pair($hu,$zh).'</strong><small>'.$label.'<i aria-hidden="true"> · </i><span>'.$total.'</span></small></span>'
+            .'<b aria-hidden="true">&rarr;</b></a>';
+    }
+    if (!$cards) return '';
+    $html = '<section id="hhf-themes" aria-labelledby="hhf-themes-title" data-language-protect><div class="hhf-container">'
+        .'<h2 id="hhf-themes-title">'.$pair('Lakásajánlatok','按需求选房').'</h2><div class="hhf-themes-row">'.$cards.'</div>'
+        .'<p>'.$pair('Bruttó lakásárak. A látványtervek tájékoztató jellegűek.','住宅含税总价 · 效果图仅供参考').'</p></div></section>';
+    return $now < $start ? '<template id="hhf-next-themes" data-start="'.$start.'">'.$html.'</template>' : $html;
 }
 
 function harmat_home_family_buying_guide($html, $items = null) {
@@ -216,6 +264,10 @@ function harmat_home_family_output($html) {
             '<figure><img src="https://harmat22.hu/wp-content/uploads/2026/02/Harmat22_latvany-8-harmat-1280.webp" width="1280" height="720" alt="A Harmat Lakópark tervezett tetőkertje" data-i18n-alt="rendering" loading="lazy" decoding="async"><figcaption data-i18n="rendering">Látványterv</figcaption></figure>',
             $replacement);
         $replacement=harmat_home_family_hero_actions($replacement,$stock);
+        $anchor='<section class="hhf-highlights"';
+        if (substr_count($replacement,$anchor)===1) {
+            $replacement=str_replace($anchor,harmat_home_family_themes($stock,time()).$anchor,$replacement);
+        }
         if (function_exists('harmat_cu_home_teaser')) $replacement=harmat_cu_home_teaser($replacement);
         if (!is_string($replacement) || substr_count($replacement,'id="harmat-home-family"')!==1
             || preg_match('~<(?:form|input|textarea|header|footer|iframe|script|html|head|body)\b~i',$replacement)) return $html;
