@@ -47,11 +47,14 @@ $items=[fixture_unit(1,65000000),fixture_unit(2,34000000,'reserved'),fixture_uni
 $harmat_sales_manager->rows=$items;
 $hero='<h1 id="hero-title">Harmat Lakópark</h1><section class="hhf-highlights"></section>';
 $guide=harmat_home_family_buying_guide($hero);
-check_home(str_contains($guide,'49 800 000 Ft-tól') && str_contains($guide,'49 800 000 福林起'),'bilingual minimum');
+check_home(str_starts_with($guide,'<h1 id="hero-title">Harmat Lakópark</h1><div class="hhf-budget-strip"'),
+    'no introductory copy or starting price after the hero title');
 check_home(substr_count($guide,'budgetMax=')===3 && !str_contains($guide,'37 000 000'),'public tiers');
 check_home(substr_count($guide,'1 elérhető lakás')===3 && substr_count($guide,'在售 1 套')===3,'available and public only');
 $harmat_home_family_units=[];
 $home=harmat_home_family_hero_actions(include ABSPATH.'wp-mu-plugins/harmat-home-family/body-showroom.php');
+check_home(preg_match('~<h1 id="hero-title">Harmat Lakópark</h1>\s*<div class="hhf-actions hhf-hero-actions">~u',$home)
+    && str_contains($home,'class="hhf-highlight-date">2028 '),'hero actions follow title; handover stays in highlights');
 check_home(str_contains($home,'<span lang="hu">Elérhető lakások</span><span lang="zh-Hans">查看在售房源</span>'),'uncounted bilingual hero');
 check_home(substr_count($home,'class="hhf-hero-video"')===1 && str_contains($home,'muted playsinline loop')
     && !str_contains($home,'hhf-slides') && str_contains($home,'class="hhf-project-film"'),'hero movie and full player');
@@ -64,7 +67,9 @@ check_home(substr_count($edges,'在售 1 套')===3 && !str_contains($edges,'budg
 $harmat_sales_manager->rows=$items;
 $harmat_sales_manager->rows[5]['status']='reserved';
 $updated=harmat_home_family_buying_guide($hero);
-check_home(str_contains($updated,'65 000 000 Ft-tól') && !str_contains($updated,'budgetMax=50'),'available fallback');
+check_home(!str_contains($updated,'budgetMax=50') && str_contains($updated,'budgetMax=70')
+    && !str_contains($updated,'49800000') && str_contains($updated,'65000000')
+    && !str_contains($updated,'Ft-tól') && !str_contains($updated,'福林起'),'only the budget strip updates on reservation');
 $harmat_sales_manager->rows=array_slice($items,1,4);
 check_home(harmat_home_family_buying_guide($hero)===$hero,'no public price');
 $harmat_sales_manager->rows=$items;
