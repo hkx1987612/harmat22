@@ -390,7 +390,7 @@ function harmat_home_family_buying_styles() {
 #harmat-home-family #hhf-kezdolap{height:auto;min-height:0;aspect-ratio:auto}
 #harmat-home-family #hhf-kezdolap :is(.hhf-hero-poster,.hhf-hero-video){object-fit:cover}
 #harmat-home-family #hhf-kezdolap::before{background:linear-gradient(90deg,#081a15c7,#08191480 34%,#09181109 70%),linear-gradient(0deg,#081c1699,transparent 30%)}
-#harmat-home-family #hhf-kezdolap .hhf-hero-inner{height:auto;min-height:clamp(470px,57svh,640px);padding-block:52px 83px;justify-content:center}
+#harmat-home-family #hhf-kezdolap .hhf-hero-inner{height:auto;min-height:clamp(470px,57vh,640px);min-height:clamp(470px,57svh,640px);padding-block:52px clamp(84px,11vh,128px);justify-content:flex-end}
 #harmat-home-family #hhf-kezdolap .hhf-hero-copy{max-width:720px;top:auto}
 #harmat-home-family #hhf-kezdolap #hero-title{font:400 70px/1.12 Georgia,serif;letter-spacing:0;text-transform:none;margin-top:12px}
 #harmat-home-family #hhf-kezdolap .hhf-hero-actions{margin-top:24px;gap:12px}
@@ -414,7 +414,7 @@ function harmat_home_family_buying_styles() {
 @media(max-width:850px){
   #harmat-home-family #hhf-kezdolap #hero-title{font-size:40px}
   #harmat-home-family #hhf-kezdolap::before{background:linear-gradient(0deg,#091f1bd9 0%,#091f1b9c 66%,#091f1b12)}
-  #harmat-home-family #hhf-kezdolap .hhf-hero-inner{min-height:440px;padding-block:85px 76px;justify-content:flex-end}
+  #harmat-home-family #hhf-kezdolap .hhf-hero-inner{min-height:454px;padding-block:85px 76px}
   #harmat-home-family #hhf-kezdolap .hhf-hero-actions{display:grid;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:18px}
   #harmat-home-family #hhf-kezdolap .hhf-hero-actions .hhf-button{padding:8px 4px;gap:4px;font-size:14px;text-align:center;min-height:46px;overflow-wrap:anywhere}
   #harmat-home-family #hhf-kezdolap .hhf-hero-actions .hhf-button svg{display:none}
