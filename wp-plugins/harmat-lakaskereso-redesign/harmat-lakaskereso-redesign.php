@@ -27,8 +27,8 @@ add_action('wp_enqueue_scripts', static function () {
     if (is_admin() || is_feed() || is_embed() || is_preview()
         || !(harmat_lakas_redesign_should_load_assets() || harmat_discovery_map()
             || is_page(array('epitesi-naplo','harmat-lakopark-kornyeke','elerhetosegeink')))) return;
-    wp_enqueue_style('harmat-discovery', plugins_url('discovery.css', __FILE__), array(), '1.0.1');
-    wp_enqueue_script('harmat-discovery', plugins_url('discovery.js', __FILE__), array(), '1.0.1', true);
+    wp_enqueue_style('harmat-discovery', plugins_url('discovery.css', __FILE__), array(), '1.0.2');
+    wp_enqueue_script('harmat-discovery', plugins_url('discovery.js', __FILE__), array(), '1.0.2', true);
 }, 120);
 
 // Use the same public prices and verified plan URLs as detail comparisons.

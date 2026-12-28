@@ -13,7 +13,10 @@
       if (tag === 'button') node.type = 'button';
       return node;
     };
-    const hu = () => !document.documentElement.lang.startsWith('zh');
+    const app=one('.lakaspark-app-container');
+    // On the map, use the site's switch, not a browser translator's change to <html lang>.
+    const hu = () => app ? document.documentElement.dataset.harmatLanguage!=='zh-Hans'
+      : !document.documentElement.lang.startsWith('zh');
     const copy = (a,b) => hu() ? a : b;
     const translations = [];
     function label(node,a,b) {
@@ -29,6 +32,7 @@
     const header = one('#my-sticky-header:not(.elementor-sticky__spacer) .headerrow > .e-con-inner');
     if (header?.children.length===3 && !one('.hd-nav',header)) {
       const nav = make('nav','hd-nav');
+      if (app) nav.setAttribute('translate','no');
       for (const [path, a, b] of [
         ['/','Kezdőlap','首页'], ['/lakaskereso/','Lakáskereső','按预算选房'],
         ['/virtualis-lakasvalaszto/','Virtuális lakásválasztó','虚拟选房'],
@@ -37,7 +41,7 @@
       ]) {
         const link=label(make('a',''),a,b);
         link.href=path;
-        if (location.pathname===path) link.setAttribute('aria-current','page');
+        if (location.pathname===path || (app && path==='/virtualis-lakasvalaszto/')) link.setAttribute('aria-current','page');
         nav.append(link);
       }
       header.children[1].after(nav);
@@ -128,13 +132,46 @@
       };
     }
 
-    const app=one('.lakaspark-app-container');
     if (app) {
+      document.body.classList.add('hd-map-page');
+      const managed=(node,a,b)=>{
+        if (!node) return;
+        node.setAttribute('translate','no');
+        label(node,a,b);
+      };
+      managed(one('#my-sticky-header a[href^="#opal-contactform-popup"] .elementor-button-text'),'Ajánlatkérés','获取报价');
+      // Share the viewer's width and header clearance; keep the original links and popup handler.
+      const intro=one('.harmat-virtual-static-intro');
+      if (intro) {
+        app.before(intro);
+        intro.setAttribute('translate','no');
+        const nav=one('nav',intro);
+        translations.push(()=>{
+          intro.setAttribute('aria-label',copy('Virtuális lakásválasztó','虚拟选房'));
+          nav?.setAttribute('aria-label',copy('Épület kiválasztása','选择楼栋'));
+        });
+        managed(one('span',intro),'Virtuális lakásválasztó','虚拟选房');
+        managed(one('h2',intro),'I. ütem · Épületválasztás','一期选房');
+        managed(one('p',intro),'Az A1–A4 épületekben összesen 124 lakás található.','一期共 124 套住宅，分布在 A1 至 A4 栋。');
+        for (const link of all('nav a',intro)) {
+          const id=link.pathname.match(/^\/virtualis-lakasvalaszto-(a[1-4])-epulet\/$/i)?.[1].toUpperCase();
+          if (id) managed(link,id+' épület',id+' 栋');
+          else if (link.pathname==='/lakaskereso/') managed(link,'Összes lakás','全部房源');
+          else if (link.hash.startsWith('#opal-contactform-popup')) managed(link,'Ajánlatkérés','获取报价');
+        }
+      }
       const viewer=one('#buildingViewer',app);
       const list=one('#apartmentList',app);
       const data=window.LakasparkData;
       const scene=String(data?.scene||'').toUpperCase();
       const building=/^A[1-4]$/.test(scene);
+      const overview=scene==='START';
+      const phases=one('.lakaspark-building-links',app);
+      if (overview && phases) {
+        managed(one('span',phases),'Ütem','分期');
+        managed(one('a[href="/virtualis-lakasvalaszto-elso-utem/"]',phases),'I. ütem','查看一期');
+        translations.push(()=>phases.setAttribute('aria-label',copy('Ütem kiválasztása','选择分期')));
+      }
       const points=all('#compassLabels span',app);
       const directions=['ÉNy','É','ÉK','K','DK','D','DNy','Ny','ÉNy'];
       const mandarin=['西北','北','东北','东','东南','南','西南','西','西北'];
@@ -145,8 +182,11 @@
         });
       }
       const head=make('div','hd-map-head');
+      head.setAttribute('translate','no');
       const title=make('strong','');
-      translations.push(()=>{title.textContent=building ? scene+copy(' épület',' 栋') : copy('Harmat Lakópark · I. ütem','雨露花园 · 一期');});
+      if (building) label(title,scene+' épület',scene+' 栋');
+      else if (overview) label(title,'Helyszínrajz','园区总平面图');
+      else label(title,'I. ütem · A1–A4','一期 · A1 至 A4 栋');
       const full=make('button','hd-expand');
       head.append(title,full);
       app.prepend(head);
@@ -158,7 +198,8 @@
         requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
       }
       const fullLabel=()=>{
-        full.textContent=dialog.open ? copy('Bezárás','退出全屏') : copy('Teljes képernyő','全屏看楼');
+        full.textContent=dialog.open ? copy('Bezárás','退出全屏') : copy('Teljes képernyő','全屏查看');
+        if (dialog.open) dialog.setAttribute('aria-label',title.textContent);
         full.setAttribute('aria-expanded',String(dialog.open));
       };
       translations.push(fullLabel);
@@ -271,7 +312,7 @@
     let lang=hu();
     new MutationObserver(()=>{
       if (hu()!==lang) { lang=hu(); localize(); }
-    }).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    }).observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-harmat-language']});
   }
   if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true});
   else start();

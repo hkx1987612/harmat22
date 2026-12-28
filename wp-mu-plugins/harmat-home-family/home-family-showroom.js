@@ -171,9 +171,9 @@
     panoramaUnknownError: '无法加载全景。',
     panoramaAlt: 'Harmat Lakópark 360°全景中的规划建筑外观效果图',
     panoramaCaption: '此全景为规划中的项目效果图，并非已建成建筑的实景照片。',
-    chooserEyebrow: "按楼栋选房",
-    chooserTitle: "先选楼栋，再看公寓",
-    chooserDescription: "先了解楼栋位置，再查看各套公寓的户型图和详细资料。",
+    chooserEyebrow: "一期房源",
+    chooserTitle: "先选楼栋，再挑户型",
+    chooserDescription: "在园区总平面图上查看 A1 至 A4 栋的位置，选择楼栋后可按楼层和房间数筛选房源。",
     chooserLink: '虚拟选房',
     modelAlt: '展示中心内的 Harmat Lakópark 建筑沙盘',
     modelCaption: '实景拍摄 · 展示中心内的项目沙盘',
@@ -432,7 +432,11 @@
           background.pause();
           return;
         }
-        if (!background.src) background.src = background.dataset.src;
+        if (!background.src) {
+          const connection = navigator.connection;
+          const lite = connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType);
+          background.src = (lite && background.dataset.liteSrc) || background.dataset.src;
+        }
         if (background.paused) background.play().catch(label);
       };
       toggle.onclick = () => {

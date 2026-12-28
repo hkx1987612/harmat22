@@ -142,11 +142,60 @@ body.hd-ready {
 .hd-ready .hd-details .hl-controls .hl-star {margin:0}
 .hd-ready .hd-details .hl-controls :is(.hl-toggle,.hl-saved-toggle,.hl-jump) {padding:7px 8px;font-size:14px}
 .hd-ready :is(.hm-lakas-hero,.harmat-virtual-static-intro) :is(h1,h2,.harmat-demoted-h1) {padding-block:0!important;margin-block:0!important}
-.hd-ready .harmat-virtual-static-intro {padding:18px 22px!important;background:var(--hd-paper)!important;box-shadow:none!important;border-color:var(--hd-line)!important;margin-bottom:8px!important}
-.hd-ready .harmat-virtual-static-intro h2 {font:600 26px/1.3 var(--hd-font)!important;color:var(--hd-ink);letter-spacing:0;text-transform:none}
-.hd-ready .harmat-virtual-static-intro nav a {border-radius:4px;line-height:1.35;display:flex;align-items:center;justify-content:center;text-align:center}
+.hd-map-page {--hd-header:84px}
+.hd-map-page #masthead.site-header {position:relative;height:var(--hd-header)}
+.hd-map-page #my-sticky-header,
+.hd-map-page #my-sticky-header .headerrow,
+.hd-map-page #my-sticky-header .headerrow > .hd-nav-ready {height:var(--hd-header)!important;min-height:0!important;padding-block:0!important;align-items:center}
+.hd-map-page #my-sticky-header .hd-nav-ready > .e-con {min-height:0!important;height:100%;padding-block:0!important;justify-content:center}
+.hd-map-page #my-sticky-header .elementor-widget-icon {padding-block:0!important}
+.hd-map-page #my-sticky-header .elementor-widget-opal-site-logo img {width:62px!important;height:62px!important;object-fit:contain}
+.hd-map-page #my-sticky-header .elementor-button-link {padding-inline:18px;letter-spacing:0;text-transform:none;font:600 15px/1.35 var(--hd-font)}
+.hd-map-page #harmat-internal-language > button[data-hil-language][aria-pressed="true"] {background:var(--hd-green)!important;color:white!important}
+@media(min-width:601px) {
+  .hd-map-page.admin-bar #my-sticky-header {top:var(--wp-admin--admin-bar--height,32px)!important}
+}
+@media(max-width:767px) {
+  .hd-map-page {--hd-header:74px}
+  .hd-map-page #my-sticky-header .hd-nav-ready {flex-wrap:nowrap}
+  .hd-map-page #my-sticky-header .hd-nav-ready > .e-con:last-child {display:none}
+  .hd-map-page #my-sticky-header .hd-nav-ready > .e-con:first-child {align-items:flex-start;padding-inline:0}
+  .hd-map-page #my-sticky-header .hd-nav-ready .elementor-widget-icon {padding-inline:0!important}
+  .hd-map-page #my-sticky-header .elementor-widget-opal-site-logo img {width:54px!important;height:54px!important}
+}
+.hd-map-page #content.site-content {padding-top:10px}
+.hd-map-page .entry-content .elementor > .e-con:has(.lakaspark-app-container) {margin-top:0}
+.hd-map-page .harmat-virtual-static-intro {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;
+  width:100%;margin:0 0 18px;padding:4px 0;border:0;background:transparent;box-shadow:none;
+  font:400 16px/1.5 var(--hd-font);color:var(--hd-ink)
+}
+.hd-map-page .harmat-virtual-static-intro > span {display:none}
+.hd-map-page .harmat-virtual-static-intro h2 {font:600 26px/1.3 var(--hd-font)!important;color:var(--hd-ink);letter-spacing:0;text-transform:none}
+.hd-map-page .harmat-virtual-static-intro p {margin:0;font:400 15px/1.5 var(--hd-font);color:#4b625b}
+.hd-map-page .harmat-virtual-static-intro nav {grid-column:2;grid-row:1/3;display:flex;gap:8px}
+.hd-map-page .harmat-virtual-static-intro nav a {
+  display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;
+  border:1px solid #b8cdc3;border-radius:5px;color:var(--hd-ink)!important;
+  font:600 15px/1.3 var(--hd-font);text-align:center;text-transform:none;letter-spacing:0;white-space:nowrap
+}
+.hd-map-page .harmat-virtual-static-intro nav a:last-child {color:white!important;background:var(--hd-green);border-color:var(--hd-green)}
+.hd-map-page .harmat-virtual-static-intro nav a:is(:hover,:focus-visible) {color:white!important;background:var(--hd-ink)}
+@media(max-width:1080px) {
+  .hd-map-page .harmat-virtual-static-intro {grid-template-columns:1fr}
+  .hd-map-page .harmat-virtual-static-intro nav {grid-column:1;grid-row:auto;margin-top:8px}
+}
+@media(max-width:720px) {
+  .hd-map-page .harmat-virtual-static-intro {margin-bottom:12px;padding:0}
+  .hd-map-page .harmat-virtual-static-intro h2 {font-size:22px!important}
+  .hd-map-page .harmat-virtual-static-intro nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .hd-map-page .harmat-virtual-static-intro nav a {padding:6px 2px;font-size:14px;white-space:normal}
+  .hd-map-page .harmat-virtual-static-intro nav a:nth-last-child(-n+2) {grid-column:span 2}
+}
 .hd-ready .hd-map-head {background:var(--hd-soft);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--hd-line)}
 .hd-ready .hd-map-head strong {font-size:20px;line-height:1.15}
+.hd-map-page .lakaspark-building-links:has(a:only-of-type) span {display:none}
+.hd-map-page .lakaspark-building-links a:only-of-type {width:auto!important;padding-inline:12px!important;white-space:nowrap}
 .hd-ready .hd-legend {display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;font:600 14px/1.35 var(--hd-font)}
 .hd-ready .hd-legend span:not([hidden]) {display:inline-flex;align-items:center;gap:5px}
 .hd-ready .hd-legend span::before {content:"";width:10px;height:10px;border-radius:2px;background:#737878}
@@ -212,15 +261,12 @@ html.hd-map-open {overflow:hidden}
   .hd-ready .hd-map-head {padding:8px 10px}
   .hd-ready .hd-map-head strong {font-size:17px}
   .hd-ready .hd-map-head {flex-wrap:wrap}
+  .hd-map-page .hd-map-head .hd-expand {font-size:14px;padding-inline:9px}
   .hd-ready .hd-legend {order:3;flex:0 0 100%;font-size:13px;gap:4px 12px}
   .hd-ready .hd-legend:empty {display:none}
   .hd-ready .hd-selected:not([hidden]) {display:grid;grid-template-columns:1fr auto;padding:10px 12px;gap:2px 6px}
   .hd-ready .hd-selected span {font-size:14px;grid-column:1}
   .hd-ready .hd-selected a {grid-column:2;grid-row:1/3;padding:6px}
-  .hd-ready .harmat-virtual-static-intro {padding:14px!important}
-  .hd-ready .harmat-virtual-static-intro h2 {font-size:22px!important}
-  .hd-ready .harmat-virtual-static-intro nav {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
-  .hd-ready .harmat-virtual-static-intro nav a {padding:6px!important;min-height:40px}
 }
 @media (max-width:450px) {
   .hd-ready .lakaspark-app-container .filter-group:nth-child(3) {display:block}
