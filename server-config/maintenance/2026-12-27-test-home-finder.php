@@ -44,6 +44,18 @@ $harmat_sales_manager=new class {
 };
 $items=[fixture_unit(1,65000000),fixture_unit(2,34000000,'reserved'),fixture_unit(3,36000000,'sold'),
     fixture_unit(4,37000000,'current',true),fixture_unit(5,0),fixture_unit(6,49800000),fixture_unit(7,74000000)];
+$mix=$items;
+$mix[5]['rooms']=1;
+$mix[6]['rooms']=3;
+$mix[]=fixture_unit(8,66000000);
+$mix[]=array_replace(fixture_unit(9,67000000),['salesArea'=>63.5]);
+$ranked=harmat_lakas_varied_order($mix);
+check_home(array_column($ranked,'id')===[6,1,7,9,8,2,3,4,5],'room mix, distinct areas, hidden and unavailable rows');
+check_home($ranked===harmat_lakas_varied_order($mix),'stable recommendations');
+ksort($ranked);
+check_home($ranked===$mix,'original row keys, prices and metadata');
+$mix[0]['status']='reserved';
+check_home(array_slice(array_column(harmat_lakas_varied_order($mix),'id'),0,3)===[6,8,7],'next available layout after reservation');
 $harmat_sales_manager->rows=$items;
 $hero='<h1 id="hero-title">Harmat Lakópark</h1><section class="hhf-highlights"></section>';
 $guide=harmat_home_family_buying_guide($hero);
@@ -113,6 +125,8 @@ if (in_array('--long',$argv,true)) {
 <?php harmat_lakaskereso_comfort_styles(); ?>
 <body class="harmat-lakas-redesign-page harmat-lakaskereso-comfort">
 <?= $finder ?>
+<script id="hd-stock" type="application/json">{"a1-1-l6":{"plan":"/fixture/a1-1-l6.jpg"}}</script>
+<script><?php readfile(ABSPATH.'wp-plugins/harmat-lakaskereso-redesign/discovery.js'); ?></script>
 <script>
 window.harmatOfferApartments=<?=wp_json_encode(array_map(function($item){unset($item['price'],$item['sqmPrice']);return $item;},$items))?>;
 <?= harmat_lakas_redesign_js() ?>

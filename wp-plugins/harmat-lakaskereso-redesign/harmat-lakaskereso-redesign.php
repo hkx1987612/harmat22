@@ -28,7 +28,7 @@ add_action('wp_enqueue_scripts', static function () {
         || !(harmat_lakas_redesign_should_load_assets() || harmat_discovery_map()
             || is_page(array('epitesi-naplo','harmat-lakopark-kornyeke','elerhetosegeink')))) return;
     wp_enqueue_style('harmat-discovery', plugins_url('discovery.css', __FILE__), array(), '1.0.1');
-    wp_enqueue_script('harmat-discovery', plugins_url('discovery.js', __FILE__), array(), '1.0.0', true);
+    wp_enqueue_script('harmat-discovery', plugins_url('discovery.js', __FILE__), array(), '1.0.1', true);
 }, 120);
 
 // Use the same public prices and verified plan URLs as detail comparisons.
@@ -87,11 +87,12 @@ add_action('wp_footer', function () {
 
 
 function harmat_lakas_redesign_cache_key() {
-    return 'harmat_lakas_redesign_markup_v19';
+    return 'harmat_lakas_redesign_markup_v20';
 }
 
 function harmat_lakas_redesign_clear_cache() {
     delete_transient(harmat_lakas_redesign_cache_key());
+    delete_transient('harmat_lakas_redesign_markup_v19');
     delete_transient('harmat_lakas_redesign_markup_v18');
     delete_transient('harmat_lakas_redesign_markup_v16');
     delete_transient('harmat_lakas_redesign_markup_v15');
@@ -534,6 +535,46 @@ function harmat_lakas_budgets() {
     );
 }
 
+// A stable first look across room counts, shared by the homepage and finder.
+// Price filters and explicit sorts still operate on the unmodified public rows.
+function harmat_lakas_varied_order(array $items): array {
+    // Keep original positions as keys: the card image fallback uses this index.
+    $items = array_values($items);
+    $by_room = $rest = [];
+    foreach ($items as $key => $item) {
+        if (($item['status'] ?? 'current') !== 'current' || !empty($item['hidePrice'])
+            || ($item['price'] ?? 0) <= 0 || empty($item['rooms']) || empty($item['salesArea'])) {
+            $rest[$key] = $item;
+            continue;
+        }
+        $by_room[(int)$item['rooms']][$key] = $item;
+    }
+    $ranked = [];
+    foreach ($by_room as $group) {
+        uasort($group, static function ($a, $b) {
+            return ($a['price'] <=> $b['price']) ?: strnatcmp($a['title'], $b['title']);
+        });
+        // Show one of each approximate size before its near-identical alternatives.
+        $seen = $rounds = [];
+        foreach ($group as $key => $item) {
+            $area = (int)round($item['salesArea']);
+            $round = $seen[$area] ?? 0;
+            $rounds[$round][$key] = $item;
+            $seen[$area] = $round + 1;
+        }
+        // Spread larger groups across the list instead of leaving a tail of one layout.
+        $index = 0;
+        foreach ($rounds as $round) {
+            foreach ($round as $key => $item) {
+                $ranked[$key] = [$index++ / count($group), $item['price'], $item['title']];
+            }
+        }
+    }
+    asort($ranked);
+    foreach ($ranked as $key => $rank) $ranked[$key] = $items[$key];
+    return $ranked + $rest;
+}
+
 function harmat_lakas_redesign_render() {
     $season = harmat_lakas_offer_active();
     $cached_markup = $season ? false : get_transient(harmat_lakas_redesign_cache_key());
@@ -610,12 +651,12 @@ function harmat_lakas_redesign_render() {
                 <label><span data-budget-copy="max">Max. ár (M Ft)</span><input type="number" min="0" step="any" inputmode="decimal" data-filter="budgetMax" aria-label="Maximum vételár, millió forint"></label>
                 <span class="hm-lakas-budget-error" data-budget-copy="error" data-budget-error role="status" hidden>Az alsó határ nem lehet nagyobb a felsőnél.</span>
             </fieldset>
-            <label class="hm-lakas-sort-field">
-                <span>Vételár szerint</span>
+            <label class="hm-lakas-sort-field" data-language-protect>
+                <span data-budget-copy="sort">Rendezés</span>
                 <select data-filter="sort">
-                    <option value="">Alapértelmezett</option>
-                    <option value="price-asc">Legalacsonyabb ár</option>
-                    <option value="price-desc">Legmagasabb ár</option>
+                    <option value="" data-budget-copy="recommended">Ajánlott sorrend</option>
+                    <option value="price-asc" data-budget-copy="ascending">Ár szerint növekvő</option>
+                    <option value="price-desc" data-budget-copy="descending">Ár szerint csökkenő</option>
                 </select>
             </label>
             <div class="hm-lakas-range-field" data-sqm-range>
@@ -650,7 +691,7 @@ function harmat_lakas_redesign_render() {
         </div>
 
         <div class="hm-lakas-grid">
-            <?php foreach (array_values($items) as $index => $item) : ?>
+            <?php foreach (harmat_lakas_varied_order($items) as $index => $item) : ?>
                 <?php echo harmat_lakas_redesign_card_markup($item, $index); ?>
             <?php endforeach; ?>
         </div>
@@ -992,7 +1033,7 @@ function harmat_lakas_redesign_js() {
       var quick=page.querySelector(".hm-lakas-quick");
       var more=page.querySelector("[data-more]");
       function defaults(){
-        return {status:"current",query:"",building:"",floor:"",rooms:"",sqmMin:"",sqmMax:"",sqmActive:false,sort:"price-asc",budgetMin:"",budgetMax:"",budgetOpen:""};
+        return {status:"current",query:"",building:"",floor:"",rooms:"",sqmMin:"",sqmMax:"",sqmActive:false,sort:"",budgetMin:"",budgetMax:"",budgetOpen:""};
       }
       var state=defaults();
       function expand(open){
@@ -1047,8 +1088,10 @@ function harmat_lakas_redesign_js() {
         zh:{image:"效果图",only:"只看圣诞特惠",sale:"圣诞特惠含税总价",original:"原含税价格",terms:"特惠房源按特惠价筛选和排序。须于 2026 年 12 月 31 日或之前完成认购。提交询价不等于认购。"}
       };
       var budgetCopy={
-        hu:{title:"Teljes vételár (millió Ft)",min:"Min. ár (M Ft)",max:"Max. ár (M Ft)",error:"Az alsó határ nem lehet nagyobb a felsőnél.",minLabel:"Minimum vételár, millió forint",maxLabel:"Maximum vételár, millió forint"},
-        zh:{title:"房屋总价（百万福林）",min:"最低价（百万福林）",max:"最高价（百万福林）",error:"最低总价不能高于最高总价。",minLabel:"最低总价，单位百万福林",maxLabel:"最高总价，单位百万福林"}
+        hu:{sort:"Rendezés",recommended:"Ajánlott sorrend",ascending:"Ár szerint növekvő",descending:"Ár szerint csökkenő",
+            title:"Teljes vételár (millió Ft)",min:"Min. ár (M Ft)",max:"Max. ár (M Ft)",error:"Az alsó határ nem lehet nagyobb a felsőnél.",minLabel:"Minimum vételár, millió forint",maxLabel:"Maximum vételár, millió forint"},
+        zh:{sort:"排序",recommended:"推荐排序",ascending:"总价从低到高",descending:"总价从高到低",
+            title:"房屋总价（百万福林）",min:"最低价（百万福林）",max:"最高价（百万福林）",error:"最低总价不能高于最高总价。",minLabel:"最低总价，单位百万福林",maxLabel:"最高总价，单位百万福林"}
       };
       function syncBudgetLanguage(){
         var next=document.documentElement.getAttribute("data-harmat-language")==="zh-Hans"?"zh":"hu";
@@ -1252,7 +1295,7 @@ function harmat_lakas_redesign_js() {
           btn.setAttribute("aria-pressed",String(active));
           preset=preset||active;
         });
-        var selected=[state.query,state.building,state.floor,state.rooms,state.sqmActive,state.sort!=="price-asc",
+        var selected=[state.query,state.building,state.floor,state.rooms,state.sqmActive,state.sort,
           !preset&&(state.budgetMin||state.budgetMax)].filter(Boolean).length;
         var total=more.querySelector("[data-filter-total]");
         total.textContent=selected?"("+selected+")":"";

@@ -83,7 +83,9 @@
         views.append(button);
       }
       bar.append(views);
-      mode(history.state?.hdView || (Object.keys(stock).length ? 'plan' : 'photo'));
+      // Only a history traversal should restore a previously selected view.
+      const returning = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+      mode(returning ? history.state?.hdView : 'photo');
       // The finder already persists filters and pagination. Restore the exact card on back navigation.
       grid.addEventListener('click',e=>{
         const anchor=e.target.closest('a');
@@ -92,7 +94,7 @@
         try { history.replaceState({...history.state,hdBack:card.dataset.query},''); } catch (_) {}
       });
       const back=history.state?.hdBack;
-      if (back && performance.getEntriesByType('navigation')[0]?.type==='back_forward') {
+      if (back && returning) {
         const card=cards.find(el=>el.dataset.query===back);
         if (card) window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
           const r=card.getBoundingClientRect();

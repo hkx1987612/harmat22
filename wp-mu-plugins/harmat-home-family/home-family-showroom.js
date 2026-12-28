@@ -506,6 +506,7 @@
       const controls = element('div', '', 'hhf-list-controls');
       const count = element('span');
       const order = element('select');
+      order.add(new Option('','recommended'));
       order.add(new Option('','price'));
       order.add(new Option('','area'));
       controls.append(count,order);
@@ -526,10 +527,13 @@
       }
       function show() {
         const items = matches(selected);
-        items.sort(order.value === 'area' ? (a,b) => b[2]-a[2] : (a,b) => a[3]-b[3]);
+        if (order.value === 'area') items.sort((a,b) => b[2]-a[2]);
+        if (order.value === 'price') items.sort((a,b) => a[3]-b[3]);
         title.textContent = selected === all ? copy('Elérhető lakások','在售房源') :
           selected.querySelector('span[lang="'+ownedRoot.lang+'"]').textContent + copy('','（福林）');
-        finder.href = selected.href;
+        const target = new URL(selected.href);
+        if (order.value === 'price') target.searchParams.set('sort','price-asc');
+        finder.href = target.href;
         count.textContent = selected === all ? '' : available(items.length);
         const rows = document.createDocumentFragment();
         for (const [code, rooms, area, price, regular] of items) {
@@ -538,8 +542,10 @@
           const level = code.split('-')[1];
           const floor = level === 'F' ? copy('Földszint','首层') : copy(level+'. emelet','地面以上第 '+level+' 层');
           const line = element('span',code);
-          const size = area.toFixed(2).replace('.',copy(',','.'))+' m²';
-          line.append(element('small',floor+' · '+rooms+copy(' szoba',' 个房间')+' · '+copy('Értékesítési terület: ','计价面积 ')+size));
+          const size = area.toFixed(2).replace('.',copy(',','.'))+'\u00a0m²';
+          const facts = element('small',floor+' · '+rooms+copy(' szoba',' 个房间')+' · ');
+          facts.append(element('span',copy('Értékesítési terület: ','计价面积 ')+size,'hhf-sales-area'));
+          line.append(facts);
           const total = element('strong',money(price));
           total.append(element('small',regular ? copy('Karácsonyi ár','圣诞特惠价') : copy('Bruttó vételár','含税总价')));
           link.append(line,total);
@@ -552,8 +558,9 @@
       function syncFilter() {
         select.setAttribute('aria-label',copy('Szobák száma','房间数（含客厅）'));
         order.setAttribute('aria-label',copy('Rendezés','排序'));
-        order.options[0].textContent = copy('Ár szerint növekvő','总价从低到高');
-        order.options[1].textContent = copy('Terület szerint csökkenő','计价面积从大到小');
+        order.options[0].textContent = copy('Ajánlott sorrend','推荐排序');
+        order.options[1].textContent = copy('Ár szerint növekvő','总价从低到高');
+        order.options[2].textContent = copy('Terület szerint csökkenő','计价面积从大到小');
         finder.textContent = copy('Megnyitás a lakáskeresőben','在选房页查看');
         for (const link of tiers) {
           const u = new URL(link.href);
@@ -573,7 +580,7 @@
           if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
           e.preventDefault();
           selected = link;
-          order.value = 'price';
+          order.value = link === all ? 'recommended' : 'price';
           show();
           list.showModal();
         });

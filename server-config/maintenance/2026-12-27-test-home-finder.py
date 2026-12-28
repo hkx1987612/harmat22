@@ -46,6 +46,15 @@ def main():
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto('https://preview.invalid/lakaskereso/?utm_source=fixture&budgetMax=50')
+        # A partial plan inventory must never switch the initial grid away from photos.
+        modes = page.locator('.hd-modes')
+        expect(modes.locator('[data-view=photo]')).to_have_attribute('aria-pressed', 'true')
+        expect(page.locator('.hd-plan')).to_have_count(0)
+        modes.locator('[data-view=plan]').click()
+        expect(modes.locator('[data-view=plan]')).to_have_attribute('aria-pressed', 'true')
+        page.reload()
+        expect(modes.locator('[data-view=photo]')).to_have_attribute('aria-pressed', 'true')
+        expect(page.locator('.hd-plan')).to_have_count(0)
         cards = page.locator('[data-card]:visible')
         assert cards.count() == 1 and cards.first.get_attribute('data-query') == 'a1-1-l6'
         assert not page.locator('[data-filter=sort]').is_visible()

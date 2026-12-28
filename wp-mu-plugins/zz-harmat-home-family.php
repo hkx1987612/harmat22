@@ -32,7 +32,7 @@ function harmat_home_family_assets() {
     $directory=__DIR__.'/harmat-home-family';
     $manifest=$directory.'/manifest-showroom.json';
     if (is_link($directory) || !is_file($manifest) || is_link($manifest)
-        || hash_file('sha256',$manifest)!=='942e8974c52c76c9170c7ce6af539c38bbc14769f264bf051386efd4c527de03') return false;
+        || hash_file('sha256',$manifest)!=='a230b5a02540c9695f5d94ba0275cbf35d3d658381363b074abead1501ba9446') return false;
     $pins=json_decode(file_get_contents($manifest),true);
     if (!is_array($pins) || !isset($pins['body.php'],$pins['home-family.css'],$pins['home-family.js'],$pins['home-family-scroll-play.js'],$pins['body-six.php'],$pins['home-family-six.js'],$pins['home-family-six-r2.js'],$pins['home-family-loop.js'],$pins['body-practical.php'],$pins['home-family-practical.js'],$pins['ohegy-park-2024-original.jpg'],$pins['body-showroom.php'],$pins['home-family-showroom.js'],$pins['showroom-exterior-harmat.jpg'])) return false;
     foreach ($pins as $name=>$hash) {
@@ -189,6 +189,7 @@ function harmat_home_family_buying_guide($html, $items = null) {
     }
     // Only the fields used in the public shortlist. Never serialize the raw CRM rows.
     $public = [];
+    if (function_exists('harmat_lakas_varied_order')) $items = harmat_lakas_varied_order($items);
     foreach ($items as $item) {
         $code = $item['title'] ?? '';
         if (!preg_match('/^A[1-4]-(F|[1-9])-L[0-9]+$/D',$code)
@@ -387,10 +388,17 @@ function harmat_home_family_buying_styles() {
 <style id="harmat-home-buying">
 #harmat-home-family[lang="zh-Hans"] :is(.hhf-budget-strip,.hhf-hero-booking,.hhf-location,.hhf-project-film,.hhf-apartment) [lang="hu"],
 #harmat-home-family:not([lang="zh-Hans"]) :is(.hhf-budget-strip,.hhf-hero-booking,.hhf-location,.hhf-project-film,.hhf-apartment) [lang="zh-Hans"]{display:none}
-#harmat-home-family #hhf-kezdolap{height:auto;min-height:0;aspect-ratio:auto}
-#harmat-home-family #hhf-kezdolap :is(.hhf-hero-poster,.hhf-hero-video){object-fit:cover}
-#harmat-home-family #hhf-kezdolap::before{background:linear-gradient(90deg,#081a15c7,#08191480 34%,#09181109 70%),linear-gradient(0deg,#081c1699,transparent 30%)}
-#harmat-home-family #hhf-kezdolap .hhf-hero-inner{height:auto;min-height:clamp(470px,57vh,640px);min-height:clamp(470px,57svh,640px);padding-block:52px clamp(84px,11vh,128px);justify-content:flex-end}
+/* The film's lower thirds occupy the left 44% of its bottom 19%. */
+#harmat-home-family #hhf-kezdolap{height:auto;min-height:0;aspect-ratio:auto;--caption-zone:max(115px,10.6vw + 16px);--hero-height:clamp(510px,68vh,820px)}
+@supports(height:1svh){
+  #harmat-home-family #hhf-kezdolap{--hero-height:clamp(510px,68svh,820px);--caption-zone:max(115px,10.6vw + 16px,var(--hero-height)*.19 + 16px)}
+}
+#harmat-home-family #hhf-kezdolap :is(.hhf-hero-poster,.hhf-hero-video){object-fit:cover;object-position:6% bottom}
+#harmat-home-family #hhf-kezdolap::before{background:linear-gradient(90deg,#081a15c7,#08191480 34%,#09181109 70%),linear-gradient(0deg,#081c1699,transparent 30%);mask-image:linear-gradient(to top,#000,transparent calc(var(--caption-zone)*.41),#0001 calc(var(--caption-zone)*.78),#000 calc(var(--caption-zone) + 46px))}
+#harmat-home-family #hhf-kezdolap .hhf-hero-inner{height:auto;min-height:var(--hero-height);padding-block:52px var(--caption-zone);justify-content:flex-end}
+#harmat-home-family #hhf-kezdolap .hhf-hero-bottom{bottom:clamp(6px,5vw - 46px,20px);text-shadow:0 1px 5px #000}
+#harmat-home-family #hhf-kezdolap #harmat-home-assistant-actions button{text-shadow:0 1px 4px #000}
+#harmat-home-family .hhf-rows .hhf-sales-area{display:inline-block}
 #harmat-home-family #hhf-kezdolap .hhf-hero-copy{max-width:720px;top:auto}
 #harmat-home-family #hhf-kezdolap #hero-title{font:400 70px/1.12 Georgia,serif;letter-spacing:0;text-transform:none;margin-top:12px}
 #harmat-home-family #hhf-kezdolap .hhf-hero-actions{margin-top:24px;gap:12px}
@@ -414,7 +422,10 @@ function harmat_home_family_buying_styles() {
 @media(max-width:850px){
   #harmat-home-family #hhf-kezdolap #hero-title{font-size:40px}
   #harmat-home-family #hhf-kezdolap::before{background:linear-gradient(0deg,#091f1bd9 0%,#091f1b9c 66%,#091f1b12)}
-  #harmat-home-family #hhf-kezdolap .hhf-hero-inner{min-height:454px;padding-block:85px 76px}
+  #harmat-home-family #hhf-kezdolap{--caption-zone:115px}
+  #harmat-home-family #hhf-kezdolap .hhf-hero-inner{min-height:480px;min-height:clamp(454px,min(60svh,138vw),520px);padding-block:60px var(--caption-zone)}
+  #harmat-home-family #hhf-kezdolap .hhf-hero-video{object-position:8% bottom}
+  #harmat-home-family #hhf-kezdolap .hhf-hero-bottom{bottom:3px}
   #harmat-home-family #hhf-kezdolap .hhf-hero-actions{display:grid;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:18px}
   #harmat-home-family #hhf-kezdolap .hhf-hero-actions .hhf-button{padding:8px 4px;gap:4px;font-size:14px;text-align:center;min-height:46px;overflow-wrap:anywhere}
   #harmat-home-family #hhf-kezdolap .hhf-hero-actions .hhf-button svg{display:none}
