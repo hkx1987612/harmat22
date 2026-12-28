@@ -32,7 +32,7 @@ function harmat_home_family_assets() {
     $directory=__DIR__.'/harmat-home-family';
     $manifest=$directory.'/manifest-showroom.json';
     if (is_link($directory) || !is_file($manifest) || is_link($manifest)
-        || hash_file('sha256',$manifest)!=='75a288bc6e1ee7699dff67b3f6fc24b4f67809fa1ba979179dab10153f54e6b4') return false;
+        || hash_file('sha256',$manifest)!=='419f5488b1e4b32f39dc770c5849647ae1561afc2edb0b43f6cf727b365ceafd') return false;
     $pins=json_decode(file_get_contents($manifest),true);
     if (!is_array($pins) || !isset($pins['body.php'],$pins['home-family.css'],$pins['home-family.js'],$pins['home-family-scroll-play.js'],$pins['body-six.php'],$pins['home-family-six.js'],$pins['home-family-six-r2.js'],$pins['home-family-loop.js'],$pins['body-practical.php'],$pins['home-family-practical.js'],$pins['ohegy-park-2024-original.jpg'],$pins['body-showroom.php'],$pins['home-family-showroom.js'],$pins['showroom-exterior-harmat.jpg'])) return false;
     foreach ($pins as $name=>$hash) {
@@ -391,7 +391,7 @@ function harmat_home_family_buying_styles() {
 /* Reserve the header and assistant row before Elementor and the chat widget finish loading. */
 body.home.page-id-164.opal-header-absolute #masthead{height:76px}
 body.home.page-id-164.opal-header-absolute #my-sticky-header{display:flex;padding:0}
-/* The film's lower thirds occupy the left 44% of its bottom 19%. */
+/* Keep the copy clear of the full film's bottom captions and centred opening logo. */
 #harmat-home-family #hhf-kezdolap{height:auto;min-height:0;aspect-ratio:auto;--caption-zone:max(115px,10.6vw + 16px);--hero-height:clamp(550px,74vh,900px);--hero-gutter:48px}
 @supports(height:1svh){
   #harmat-home-family #hhf-kezdolap{--hero-height:clamp(550px,74svh,900px);--caption-zone:max(115px,10.6vw + 16px,var(--hero-height)*.19 + 16px)}
@@ -429,8 +429,16 @@ body.home.page-id-164.opal-header-absolute #my-sticky-header{display:flex;paddin
   #harmat-home-family .hhf-budget-strip .hhf-criteria{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
   #harmat-home-family .hhf-budget-strip a{font-size:16px}
 }
-@media(max-width:850px){
+@media(min-width:1201px) and (max-width:1400px){
+  #harmat-home-family #hhf-kezdolap #hero-title{font-size:58px}
+}
+@media(min-width:1001px) and (max-width:1200px){
+  #harmat-home-family #hhf-kezdolap #hero-title{font-size:46px}
+}
+@media(max-width:1000px){
   #harmat-home-family #hhf-kezdolap #hero-title{font-size:40px}
+}
+@media(max-width:850px){
   #harmat-home-family #hhf-kezdolap::before{background:linear-gradient(0deg,#091f1bd9 0%,#091f1b9c 66%,#091f1b12)}
   #harmat-home-family #hhf-kezdolap{--caption-zone:115px}
   #harmat-home-family #hhf-kezdolap .hhf-hero-inner{min-height:510px;min-height:clamp(454px,min(65svh,141vw),566px);padding-block:60px var(--caption-zone)}
@@ -445,6 +453,13 @@ body.home.page-id-164.opal-header-absolute #my-sticky-header{display:flex;paddin
   #harmat-home-family .hhf-budget-strip a::after{right:11px;width:6px;height:6px}
   #harmat-home-family .hhf-budget-strip small{font-size:13px}
   #harmat-home-family .hhf-budget-strip a:last-child:nth-of-type(odd){grid-column:1/-1}
+}
+/* On phones, a cover crop cannot retain both the centre mark and left-hand captions. */
+@media(max-width:680px){
+  #harmat-home-family #hhf-kezdolap .hhf-hero-video{height:auto;aspect-ratio:16/9;object-fit:contain;object-position:center top;mask-image:linear-gradient(to bottom,#000 95%,transparent)}
+  #harmat-home-family #hhf-kezdolap .hhf-hero-poster{object-position:center bottom}
+  #harmat-home-family #hhf-kezdolap .hhf-hero-inner{min-height:max(56.25vw + 325px,min(65svh,141vw,566px))}
+  #harmat-home-family #hhf-kezdolap::before{background:linear-gradient(to bottom,transparent 52vw,#0e2c23ed 56.25vw,#091e18cf 75%,#071914dc);mask-image:none}
 }
 </style>
 CSS;

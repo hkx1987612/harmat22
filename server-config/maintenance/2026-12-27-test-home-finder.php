@@ -70,6 +70,10 @@ check_home(preg_match('~<h1 id="hero-title">Harmat Lakópark</h1>\s*<div class="
 check_home(str_contains($home,'<span lang="hu">Elérhető lakások</span><span lang="zh-Hans">查看在售房源</span>'),'uncounted bilingual hero');
 check_home(substr_count($home,'class="hhf-hero-video"')===1 && str_contains($home,'muted playsinline loop')
     && !str_contains($home,'hhf-slides') && str_contains($home,'class="hhf-project-film"'),'hero movie and full player');
+check_home(preg_match('~<video class="hhf-hero-video"[^>]+data-src="([^"]+)"~',$home,$film)
+    && str_contains($home,'class="hhf-project-film" href="'.$film[1].'"')
+    && !str_contains($home,'data-lite-src=') && !str_contains($home,'harmat-home-garden-loop-'),
+    'hero and expanded player use the same uninterrupted project film');
 $harmat_sales_manager->rows[]=fixture_unit(8,96000000);
 $high=harmat_home_family_buying_guide($hero);
 check_home(str_contains($high,'?budgetMin=90&amp;budgetOpen=1"') && str_contains($high,'超过 9,000 万'),'open upper tier');

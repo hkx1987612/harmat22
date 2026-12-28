@@ -432,11 +432,7 @@
           background.pause();
           return;
         }
-        if (!background.src) {
-          const connection = navigator.connection;
-          const lite = connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType);
-          background.src = (lite && background.dataset.liteSrc) || background.dataset.src;
-        }
+        if (!background.src) background.src = background.dataset.src;
         if (background.paused) background.play().catch(label);
       };
       toggle.onclick = () => {

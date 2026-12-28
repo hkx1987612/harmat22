@@ -53,7 +53,7 @@ return (static function (array $harmat_home_family_units): string {
 <main id="main" class="site-main"><div id="harmat-home-family" data-language-protect="" lang="hu">
     <section class="hhf-hero" id="hhf-kezdolap" aria-labelledby="hero-title">
       <img class="hhf-hero-poster" src="https://harmat22.hu/wp-content/plugins/harmat22-map-redesign/assets/harmat-3d/xgt_1.jpg" width="3840" height="2160" alt="A Harmat Lakópark látványterve" data-i18n-alt="heroAlt" fetchpriority="high">
-      <video class="hhf-hero-video" id="hhf-hero-video" muted playsinline loop preload="none" data-src="https://harmat22.hu/wp-content/uploads/harmat-video/harmat-home-garden-loop-v3-hd.mp4" data-lite-src="https://harmat22.hu/wp-content/uploads/harmat-video/harmat-home-garden-loop-v2.mp4" aria-hidden="true" tabindex="-1"></video>
+      <video class="hhf-hero-video" id="hhf-hero-video" muted playsinline loop preload="none" data-src="https://harmat22.hu/wp-content/uploads/harmat-video/harmat-home-1080p-v2.mp4" aria-hidden="true" tabindex="-1"></video>
       <div class="hhf-container hhf-hero-inner">
         <div class="hhf-location"><span lang="hu">Budapest X. kerület · Harmat utca 22.</span><span lang="zh-Hans">布达佩斯第十区 · Harmat utca 22.</span></div>
         <div class="hhf-hero-copy">
