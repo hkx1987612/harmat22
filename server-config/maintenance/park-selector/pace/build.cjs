@@ -5,8 +5,9 @@ const approved=path.resolve('../../server-config/maintenance/park-selector/showr
 const parts=path.resolve('../../server-config/maintenance/park-selector/panorama');
 const part=name=>read(path.join(parts,name));
 const source=path.resolve('../../server-config/maintenance/park-selector/grove');
-const fixed=process.argv.includes('--fixed');
-const out=path.resolve(fixed?'fixed-release-build':'pace-release-build');
+const lens=process.argv.includes('--lens');
+const fixed=lens||process.argv.includes('--fixed');
+const out=path.resolve(lens?'lens-release-build':fixed?'fixed-release-build':'pace-release-build');
 const prior=path.resolve('../../server-config/maintenance/park-selector/swift');
 const option=file=>{
   for(const dir of [__dirname,prior,source,approved]){
@@ -21,7 +22,8 @@ async function run(){
  const esbuild=require(require.resolve('esbuild',{paths:[lib]}));
  const {rim,frames,labels}=require(fixed?'./fixed/bounds.cjs':'./bounds.cjs')({lib,approved,parts});
  const annotated=replace(option('arrival.js'),"a=>pos(shot.phases[a.i])","a=>pos(("+JSON.stringify(labels)+"[profile]||shot.phases)[a.i])");
- const boot=replace(annotated,"   data.paths.forEach",option(fixed?'fixed/yard.js':'yard.js').replace('PREVIEW_RINGS',JSON.stringify(frames))+"\n   data.paths.forEach").replace("'./framing.js'",JSON.stringify(path.join(__dirname,'lens.js')));
+ const firstTap=lens?replace(annotated,'window.stageSheets?.(key);','window.stageSheets?.(key);window.h22Fine?.(key);'):annotated;
+ const boot=replace(firstTap,"   data.paths.forEach",option(fixed?'fixed/yard.js':'yard.js').replace('PREVIEW_RINGS',JSON.stringify(frames))+"\n   data.paths.forEach").replace("'./framing.js'",JSON.stringify(path.join(__dirname,'lens.js')));
  const first=(await esbuild.build({stdin:{contents:boot,resolveDir:parts},nodePaths:require('node:module').createRequire(path.join(lib,'app.js')).resolve.paths('lucide'),minify:true,bundle:true,write:false})).outputFiles[0].text;
  let html=read('web/minute/index.html');
  const wire=html.indexOf('<script src="wire.js">');
@@ -60,7 +62,15 @@ async function run(){
  view.park=require('./motion.cjs')({park:view.park,option,replace});
  if(fixed)require('./fixed/layout.cjs')({view,replace,option});
  require('./fast.cjs')({view,replace,option});
- const picker=await compile(view.app,'iife',{...base,...fast,park:view.park});
+ let picker;
+ if(lens){
+  require('./lens/extend.cjs')({view,fast,base,save,read,replace,out});
+  const built={...base,...fast,park:view.park};
+  save('engine.js',await compile("import {park} from './park';window.makePark=park;",'iife',built));
+  picker=(await esbuild.build({stdin:{contents:view.app,resolveDir:lib},minify:true,target:'chrome100',bundle:true,format:'iife',write:false,plugins:[{name:'lite',setup(api){
+    for(const file of ['sync','selection'])api.onLoad({filter:new RegExp('[\\\\/]'+file+'\\.js$')},()=>({contents:built[file],resolveDir:lib,loader:'js'}));
+  }}]})).outputFiles[0].text;
+ }else picker=await compile(view.app,'iife',{...base,...fast,park:view.park});
  save('app.js',"\nwindow.catalogReady.then(ok=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(ok))))).then(ok=>{if(!ok){const p=document.getElementById('pending');p.classList.add('failed');p.textContent=location.hash==='#hu'?'A modell nem tölthető be.':'选房数据暂时无法加载。';return;}\n"+picker+'\n});');
 }
 run().catch(e=>{console.error(e.stack.slice(0,800));process.exitCode=1});

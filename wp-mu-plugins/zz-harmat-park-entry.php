@@ -44,10 +44,10 @@ function harmat_park_public_bundle() {
     }
 
     // The high-resolution selector ships independently of the shared navigation and home tour.
-    $bundle = '/uploads/harmat-3d-d9dc39e505c4/';
-    foreach (array('tour.html', 'tour.js', 'index.html', 'entry.css', 'app.js', 'wire.js', 'park-2d6a24aeb650.bin',
-                   'detailed-59e4da5083cd.bin', 'core-plans.bin', 'core-A1.bin', 'core-A2.bin',
-                   'core-A3.bin', 'core-A4.bin') as $asset) {
+    $bundle = '/uploads/harmat-3d-35ead43361e4/';
+    foreach (array('tour.html', 'tour.js', 'index.html', 'entry.css', 'app.js', 'engine.js', 'wire.js', 'inflate.js',
+                   'line-park.bin', 'line-plans.bin', 'line-A1.bin', 'line-A2.bin', 'line-A3.bin', 'line-A4.bin',
+                   'line-fineA1.bin', 'line-fineA2.bin', 'line-fineA3.bin', 'line-fineA4.bin') as $asset) {
         if (!is_readable(WP_CONTENT_DIR . $bundle . $asset)) {
             return '';
         }

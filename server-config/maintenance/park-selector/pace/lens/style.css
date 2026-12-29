@@ -1,0 +1,156 @@
+/* Keep the facade unobstructed. The quick actions are independent of the model. */
+body.quick-model #stage[data-loading-block] #tools:not([hidden]){display:flex!important}
+.quick-rail>.lens-action,.quick-unit .heart,.lens-menu button:not(.cta){padding:0;min-height:38px;min-width:36px}
+.quick-rail>.lens-action{background:white;border-radius:6px;min-width:42px;min-height:42px;box-shadow:0 2px 6px #20362629;position:relative}
+.lens-action.filter-trigger[aria-pressed=true],.room-choices button[aria-pressed=true]{background:var(--green);color:white}
+.lens-action.stored:after{content:'';position:absolute;right:5px;top:6px;background:#a77c37;border:1px solid white;width:7px;height:7px;border-radius:50%}
+.heart[aria-pressed=true] svg{fill:currentColor;color:#ba384e}
+article.unit{display:grid;grid-template-columns:minmax(0,1fr) 32px 32px;gap:2px;align-items:center}
+article.unit :is(.heart,.add){min-width:30px;width:32px;padding:0}
+article.unit .info{min-width:0}
+article.unit .info img{max-width:60px}
+article.unit .pair{flex-wrap:wrap;row-gap:2px}
+.lens-menu,.lens-menu *{box-sizing:border-box}
+.lens-menu{color:#143932;background:white;margin:auto;max-height:92vh;max-height:92dvh;border:0;border-radius:8px;box-shadow:0 12px 40px #0e292c25;width:min(428px,94vw);padding:0}
+.lens-menu::backdrop{background:#10292766}
+.lens-body{display:flex;flex-direction:column;gap:14px;padding:18px;font-size:15px}
+.lens-body h2{font-size:19px}
+.lens-menu .lens-body .cta{justify-content:center;min-height:42px;padding-inline:14px}
+.lens-menu .saved-list{max-height:55vh;max-height:55dvh;overflow:auto}
+.lens-max,.lens-max select{display:block;width:100%}
+.lens-max select{height:42px;margin-top:8px;background:#fff;color:inherit;font-size:15px}
+.lens-menu .pair{display:flex;align-items:center;justify-content:space-between}
+.room-choices,.tally{display:grid;gap:4px;padding:3px;background:#eff3ef;border-radius:6px}
+.room-choices{grid-template-columns:1.55fr repeat(5,1fr)}
+.tally{grid-template-columns:repeat(4,1fr);background:none;border-block:1px solid #dfe5df;padding-block:10px}
+.tally div{display:grid;text-align:center;padding:5px;gap:4px}
+.tally .current{background:#e8f4ed;color:#085543;border-radius:4px}
+.tally b{font-size:18px}
+#modal.plan{width:min(96vw,1280px);height:min(94vh,1080px);height:min(94dvh,1080px);max-width:96vw;max-height:94vh;max-height:94dvh;overflow:hidden;padding:0;border-radius:8px}
+#modal.plan[open]{display:flex;flex-direction:column;min-height:min(86vh,980px)}
+#modal.plan #head{flex-shrink:0;padding:5px 16px}
+#modal.plan #inner{width:100%;min-height:0;max-height:none;display:flex;flex-direction:column;flex:1;padding:0;gap:0;overflow:hidden}
+#inner .sheet-zone{position:relative;overflow:hidden;touch-action:none;flex:1;width:100%;min-height:0;user-select:none;background:white}
+#modal.plan #inner .sheet-zone img{position:absolute;inset:0;max-width:none;max-height:none;width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:center}
+.sheet-controls,.sheet-tools{display:flex;align-items:center;justify-content:space-between}
+.sheet-controls{padding:10px 16px;flex-shrink:0;border-top:1px solid var(--line);width:100%;gap:8px}
+.sheet-tools button{width:42px;min-height:42px}
+.sheet-controls .purchase{gap:20px;margin:0}
+.sheet-controls .purchase .amount{font-size:16px}
+#modal.compare #inner .column{min-width:0}
+#modal.compare .data small{line-height:1.2}
+#modal.compare .data b{font-size:15px}
+#zones .ghost{fill:#4a5355;fill-opacity:.42}
+body.quick-model:not(.with-rail) #legend{display:flex;flex-wrap:wrap;gap:5px 12px}
+body.quick-model:not(.with-rail) #legend span{white-space:nowrap}
+@media(min-width:660px) and (min-height:516px){
+ body.quick-model:not(.with-rail) #dock{display:none}
+ body.quick-model:not(.with-rail) #land{grid-template-rows:minmax(0,1fr)}
+ body.quick-model:not(.with-rail) #tools{display:flex;bottom:auto;left:auto;top:48%;right:12px;flex-direction:column;transform:translateY(-50%);padding:3px}
+ body.quick-model:not(.with-rail) #legend{left:16px;top:72px;bottom:auto}
+ body.quick-model:not(.with-rail) .quick-unit{display:flex;bottom:14px;width:max-content;max-width:calc(100% - 28px);gap:8px;align-items:center;padding:8px 10px}
+ .quick-unit .quick-thumb{height:56px;width:76px}
+ .quick-unit .purchase{padding:0;border-top:none;gap:15px;margin:0}
+ .quick-unit .quick-info{min-width:0}
+ .quick-unit .quick-info .spec{font-size:14px}
+ .quick-unit .quick-info h2{font-size:18px}
+ .quick-unit .amount strong{white-space:nowrap;font-size:18px}
+ .quick-unit .quick-terms{justify-content:center}
+ .quick-unit .quick-info,.quick-unit .add,.quick-unit .quick-close{align-self:center}
+}
+@media(min-width:660px) and (max-width:1220px) and (min-height:516px){
+ body.quick-model:not(.with-rail) .quick-unit{width:calc(100% - 26px);max-width:850px;gap:4px;padding:7px 8px}
+ body.quick-model:not(.with-rail) #legend{top:60px;left:11px}
+ .quick-rail{gap:5px}
+ .quick-unit .quick-thumb{height:49px;width:60px}
+ .quick-unit .quick-info{flex:1;padding:2px;min-height:48px;gap:2px}
+ .quick-unit .quick-info .pair{gap:6px}
+ .quick-unit .quick-info .spec{font-size:13px;text-align:left}
+ .quick-unit .quick-info h2{font-size:17px}
+ .quick-unit .quick-info .pill{font-size:12px}
+ .quick-unit .amount{padding:0 0 0 9px;border-left:1px solid var(--line)}
+ .quick-unit .amount strong{font-size:16px}
+ .quick-unit .amount small{font-size:12px}
+ .quick-unit .purchase{gap:8px}
+ .quick-unit .purchase .cta{font-size:14px;padding:0 10px;min-height:40px}
+ .quick-unit .add,.quick-unit .quick-close,.quick-unit .heart{min-width:33px;width:33px;min-height:38px}
+ body.quick-model:not(.with-rail) #tools{right:7px}
+}
+@media(max-width:840px) and (min-height:516px){
+ .quick-rail>.lens-action{min-height:36px;min-width:36px}
+ .quick-rail .blockSelect{display:none}
+ .quick-unit .quick-info .spec{text-align:left}
+}
+@media(max-width:720px){
+ .quick-unit .cta svg,.quick-unit .quick-info .pair svg{display:none}
+}
+@media(max-width:659px){
+ .quick-rail>.lens-walk{display:none}
+ .quick-rail .quick-toggle{font-size:0;gap:0;padding:0}
+ body.quick-model:not(.with-rail) .quick-unit{grid-template-columns:50px minmax(0,1fr) 32px 32px;gap:4px}
+ .quick-unit .quick-info{grid-row:1;grid-column:2/5}
+ .quick-unit .quick-thumb{width:50px;height:46px;grid-column:1}
+ .quick-info .pair{max-width:calc(100% - 63px);flex-wrap:wrap;gap:3px}
+ .quick-info .spec{font-size:12px;line-height:1.25}
+ .quick-info .pair h2{font-size:16px}
+ .quick-info .pair .pill{font-size:11px}
+ .quick-unit .heart{grid-row:1;grid-column:3;align-self:start;z-index:1;min-width:32px;min-height:32px}
+ .quick-unit .quick-close{grid-row:1;grid-column:4}
+ .quick-unit .purchase{grid-column:1/4;grid-row:2;margin:0}
+ .quick-unit .add{display:flex;grid-row:2;grid-column:4;align-self:center}
+ .quick-unit .amount small{font-size:12px}
+ .quick-unit .amount strong{font-size:16px}
+ .quick-unit .cta{font-size:13px;padding:0 7px}
+ .quick-unit .regular,.quick-unit .limit{font-size:12px}
+ .sheet-controls{flex-wrap:wrap;justify-content:center;padding:6px 12px}
+ .sheet-controls .purchase{width:100%;gap:6px}
+ .sheet-controls .purchase .amount strong{font-size:16px}
+ .sheet-controls .cta{font-size:14px}
+ #modal.plan{max-height:98vh;max-height:98dvh;height:98vh;height:98dvh}
+ .lens-body{padding:12px}
+ body.quick-model:not(.with-rail) #legend{max-width:calc(100% - 18px);font-size:11px}
+}
+@media(max-width:360px){
+ .quick-rail{gap:2px}
+ .quick-rail>.lens-action,.quick-rail .quick-toggle{min-width:32px;width:32px}
+ .quick-unit .cta{font-size:12px}
+ .quick-unit .amount strong{font-size:14px}
+}
+
+/* Keep the temporary controls and status in one row while the real mesh warms. */
+body.quick-model #stage[data-loading-block] #tools:not([hidden]){
+ display:flex!important;flex-direction:row;bottom:10px;left:50%;right:auto;top:auto;transform:translateX(-50%);align-items:center;gap:0
+}
+body.quick-model #stage #tools .transfer{position:static;transform:none;background:none;box-shadow:none;border:0;color:var(--green);font-size:13px;padding:4px 8px}
+body.quick-model #stage #tools .transfer:before{border-color:#b3cbc2;border-top-color:var(--green)}
+body.quick-model #stage[data-loading-block] #front{animation:none}
+#stage[data-loading-block] #front #sceneImage{filter:brightness(1.055) saturate(.9)}
+#stage[data-loading-block] #zones path.picked:not(.closed){fill:#118972;fill-opacity:.58}
+#stage[data-loading-block] #front:not(.sharp) #zones{visibility:hidden}
+@media(min-width:660px) and (min-height:516px){
+ body.quick-model #stage[data-loading-block] #tools:not([hidden]){bottom:94px}
+ body.quick-model:has(.quick-terms) #stage[data-loading-block] #tools:not([hidden]){bottom:126px}
+}
+
+#modal.plan #inner .sheet-zone img{width:100%!important}
+#modal.compare[open]{display:flex;flex-direction:column;max-height:92vh;max-height:92dvh;overflow:hidden}
+#modal.compare #head{padding:7px 14px;gap:12px;flex-shrink:0}
+#modal.compare #head h2{line-height:1.28;font-size:17px}
+#modal.compare #inner{min-height:0;max-height:unset;scroll-snap-type:x proximity}
+#modal.compare #inner .column{min-width:min(264px,44vw);flex:1 0 min(280px,44vw);scroll-snap-align:start}
+#modal.compare #inner .column:only-child{width:min(360px,92vw);min-width:min(360px,92vw);flex-basis:auto;border-right:none}
+#modal.compare #inner .column .data{display:grid;align-content:center;gap:3px}
+#modal.compare #inner .column .data b{overflow-wrap:anywhere;line-height:1.25}
+#modal.compare #inner .column:first-child:last-child .data{min-height:47px}
+#modal.compare #inner .column .wide{margin:8px 0}
+#modal.compare #inner .column img{object-fit:contain}
+#modal.compare #inner .column .data small{font-size:13px}
+.lens-body .room-choices button{transition:none}
+@media(max-width:659px){
+ #modal.compare #head h2{font-size:16px}
+ #modal.compare #inner .column:not(:only-child){min-width:45vw;flex:1 0 45vw}
+ #modal.compare #inner .column .data b{font-size:14px}
+ #modal.compare #inner .column .data{min-height:66px}
+ #modal.compare #inner .column img{height:110px}
+ #modal.compare #inner .column .pair button{padding:0 6px}
+}
