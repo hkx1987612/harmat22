@@ -24,7 +24,17 @@ function setParkField({text,sel},title,options,value){
  sel.value=String(value);
  sel.parentNode.classList.toggle('restricted',!!value);
 }
+// A small plan of the courtyard replaces the four nearly identical photos.
+function locateBlock(el,k){
+ if(el.querySelector('.block-locator'))return;
+ const map=node('i','block-locator');
+ map.setAttribute('aria-hidden','true');
+ for(const id of ['A4','A3','A2','A1'])map.append(node('i',k===id?'here':''));
+ el.prepend(map);
+ el.classList.add('located');
+}
 function tallyMarker(el,k){
+ if(el.dataset.direct)locateBlock(el,k);
  const n=parkCounts?.[k];
  let title=apartment(k);
  if(n==null){
@@ -40,6 +50,7 @@ function updateSearch(){
  const shown=extra.open&&extra.querySelector('.saved-list');
  if(shown&&shown.lang!==document.documentElement.lang)showHomes(shown.dataset.filtered==='true');
  document.body.classList.toggle('has-near',isClosed(selected));
+ document.body.classList.toggle('focus-home',!!selected);
  const overview=mode==='map'&&!drawer&&!failure,activeSearch=!!(rooms||budget);
  parkCounts=null;
  if(!code&&activeSearch){

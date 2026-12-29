@@ -81,6 +81,27 @@ function accessories(){
  const walk=button(t('三维漫游','3D séta'),Box,()=>$('explore').click(),false,'lens-action lens-walk');
  toolsForBlock.querySelector('.quick-toggle').before(filter,fav,walk);
 }
+function sheetHeader(u){
+ const head=$('head'),summary=unitSummary(u);
+ const keep=document.activeElement,focused=head.contains(keep);
+ const title=t('户型图','Alaprajz')+' · '+u.code;
+ const group=node('div','sheet-name');
+ group.append(summary.querySelector('.pair'),summary.querySelector('.spec'));
+ const zone=$('inner').querySelector('.sheet-zone');
+ const close=button(t('关闭','Bezárás'),X,()=>$('modal').close(),false,'sheet-close');
+ const saved=saveHome(u),compareButton=addButton(u);
+ head.replaceChildren(group,saved,compareButton,close);
+ $('modal').setAttribute('aria-label',title);
+ if(focused)(keep.classList.contains('heart')?saved:keep.classList.contains('add')?compareButton:close).focus({preventScroll:true});
+ if(!zone)return;
+ zone.setAttribute('aria-label',title);
+ zone.querySelector('img').alt=title;
+ $('inner').querySelector('.sheet-controls .purchase').replaceWith(summary.querySelector('.purchase'));
+ const labels=[t('缩小','Kicsinyítés'),t('适合窗口','Ablakhoz igazítás'),t('放大','Nagyítás')];
+ $('inner').querySelectorAll('.sheet-tools button').forEach((el,i)=>{
+  el.title=labels[i];el.setAttribute('aria-label',labels[i]);
+ });
+}
 function largePlan(box,u){
  const zone=node('div','sheet-zone'),bar=node('div','sheet-controls'),img=asset(u.code),tools=node('div','sheet-tools');
  const title=t('户型图','Alaprajz')+' · '+u.code;
@@ -129,8 +150,15 @@ function largePlan(box,u){
  zone.onwheel=e=>{e.preventDefault();set(zoom*Math.exp(-e.deltaY*.0025),local(e))};
  zone.onkeydown=e=>{if(['+','=','-','0'].includes(e.key)){e.preventDefault();set(e.key==='0'?1:zoom*(e.key==='-'?.625:1.6))}};
  zone.append(img);tools.append(minus,reset,plus);bar.append(tools,unitSummary(u).querySelector('.purchase'));box.append(zone,bar);
+ sheetHeader(u);
  const observer=new ResizeObserver(paint);observer.observe(zone);
- $('modal').addEventListener('close',()=>observer.disconnect(),{once:true});
+ $('modal').addEventListener('close',()=>{
+  observer.disconnect();
+  if($('modal').open)return;
+  $('modal').removeAttribute('aria-label');
+  const focus=snippet.querySelector('.quick-thumb')||$('results').querySelector('.thumb');
+  if(focus&&u===selected)focus.focus({preventScroll:true});
+ },{once:true});
  const source=new Image();source.decoding='async';source.src='hd/'+u.code+'.jpg';
  source.decode().then(()=>{if(zone.isConnected&&$('modal').open){img.onload=paint;img.src=source.src}}).catch(()=>{});
 }

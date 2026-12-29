@@ -1,0 +1,166 @@
+/* Use the park's camera bearing for compact A1-A4 shortcuts. */
+#directBlocks .located img{display:none}
+#directBlocks .located{
+ display:grid;grid-template-columns:38px max-content;gap:0 6px;align-items:center;
+ justify-content:center;align-content:center;color:#143d33;background:#f9fbfa;
+ border:1px solid #cddbd6;border-radius:6px;min-height:48px
+}
+#directBlocks .located span{
+ position:static;color:inherit;background:none;padding:0;text-shadow:none;
+ font-size:16px;font-weight:700;line-height:20px;text-align:left
+}
+.block-locator{
+ display:grid;grid-template:repeat(2,12px)/repeat(2,12px);gap:3px;
+ justify-self:center;transform:rotate(var(--bearing,18deg));grid-row:1/3;pointer-events:none
+}
+.block-locator i{
+ background:#c7d4cf;clip-path:polygon(0 0,100% 0,100% 36%,44% 36%,44% 100%,0 100%)
+}
+.block-locator i:nth-child(2){transform:scaleX(-1)}
+.block-locator i:nth-child(3){transform:scaleY(-1)}
+.block-locator i:nth-child(4){transform:scale(-1)}
+.block-locator i.here{background:#056450}
+#directBlocks .located[data-matches]:not([data-matches="0"],[data-matches="?"]){
+ border-color:#198060;background:#e8f6ef;color:#07563e
+}
+#directBlocks .located:is([data-matches="0"],[data-matches="?"]){background:#f7f8f8;color:#60706b}
+#directBlocks .located:is([data-matches="0"],[data-matches="?"]) .here{background:#60706b}
+#directBlocks .located[data-matches]::before{
+ grid-area:2/2;position:static;justify-self:start;display:block;font-size:12px;
+ background:none;color:inherit;padding:0;line-height:16px;min-width:0;font-weight:500;white-space:nowrap
+}
+:lang(zh) #directBlocks .located[data-matches]::before{content:attr(data-matches) " 套"}
+:lang(hu) #directBlocks .located[data-matches]::before{content:attr(data-matches) " lakás"}
+#directBlocks .located[data-matches="?"]::before{content:"?"}
+#directBlocks .located.lit,#directBlocks .located:focus-visible{background:#deefe6;outline:2px solid #196850;outline-offset:0}
+@media(min-width:520px){
+ #directBlocks .located{gap:0 12px;grid-template-columns:42px max-content}
+ #directBlocks .located span{font-size:18px}
+ #directBlocks .located .block-locator{grid-template:repeat(2,14px)/repeat(2,14px)}
+ #directBlocks .located[data-matches]::before{font-size:13px}
+}
+@media(max-width:470px){
+ .panorama #directBlocks{gap:5px}
+ #directBlocks .located{gap:0 4px;grid-template-columns:32px max-content}
+ #directBlocks .block-locator{grid-template:repeat(2,10px)/repeat(2,10px)}
+ #directBlocks .located[data-matches]::before{font-size:11px}
+}
+@media(max-width:359px){
+ :lang(hu) #directBlocks .located[data-matches]::before{content:attr(data-matches) " db"}
+}
+@media(max-width:360px){
+ .panorama #directBlocks{gap:4px}
+ #directBlocks .located{gap:0 3px;grid-template-columns:28px max-content}
+ #directBlocks .block-locator{grid-template:repeat(2,9px)/repeat(2,9px)}
+ #directBlocks .located[data-matches]::before{font-size:11px}
+}
+/* Put the enlarged plan in the existing selection strip, not over the model. */
+body.quick-model .quick-unit .quick-thumb{
+ display:grid;grid-template-rows:minmax(0,1fr) 22px;grid-template-columns:minmax(0,1fr);
+ background:white;justify-items:stretch;gap:0;align-items:center;overflow:hidden;
+ border:1px solid #bad2c9;border-radius:6px;flex-shrink:0;width:114px;height:90px;padding:0
+}
+.quick-unit .quick-thumb img{grid-area:1/1;min-width:0;min-height:0;padding:3px}
+.quick-unit .quick-thumb span{
+ grid-area:2/1;background:#e7f2eb;height:100%;text-align:center;line-height:22px;
+ color:#104f41;padding-right:15px;font-size:13px;font-weight:650
+}
+.quick-unit .quick-thumb svg{width:14px;height:14px;bottom:4px;right:9px;color:#0b5544;padding:0;background:none}
+.quick-unit .quick-thumb:is(:focus-visible,:hover){border-color:#12634e}
+.quick-unit .quick-thumb:is(:focus-visible,:hover) span{background:#cee8db}
+#modal.plan #head{display:flex;align-items:center;gap:4px;padding:9px 16px}
+#head .sheet-name{flex:1;min-width:0;display:grid;gap:4px}
+#head .sheet-name .pair{display:flex;align-items:center;gap:9px;justify-content:flex-start}
+#head .sheet-name h2{line-height:1.15;font-size:19px}
+#head .sheet-name .spec{margin:0;font-size:14px;color:#456359;line-height:1.28}
+#modal.plan #head button{flex:none;padding:0;width:42px;height:42px;min-height:0;min-width:0}
+#modal.plan #head .add[aria-pressed=true]{color:white;background:var(--green)}
+#modal.plan #head .sheet-close{margin-left:6px}
+@media(min-width:660px) and (max-width:1220px){
+ body.quick-model .quick-unit .quick-thumb{width:96px;height:80px}
+ .quick-unit .quick-info .spec{white-space:normal}
+}
+@media(min-width:660px) and (max-width:790px){
+ body.quick-model .quick-unit .quick-thumb{width:84px;height:76px}
+ .quick-unit .quick-thumb svg{right:5px}
+ .quick-unit .quick-info .pair{flex-wrap:wrap}
+}
+@media(max-width:659px) and (min-height:516px){
+ body.quick-model.focus-home:not(.with-rail) #floors{top:min(46%,calc(100% - 316px))}
+ body.quick-model.has-near:not(.with-rail) #floors{top:min(46%,calc(100% - 366px))}
+ body.quick-model:not(.with-rail) .quick-unit,body.quick-model.has-near:not(.with-rail) .quick-unit{
+  --sheet-width:90px;display:grid;
+  grid-template-columns:var(--sheet-width) minmax(0,1fr) repeat(3,34px);
+  padding:8px;gap:6px 3px
+ }
+ body.quick-model .quick-unit .quick-thumb{
+  width:100%;height:108px;grid-row:1/3;grid-column:1
+ }
+ .quick-unit .quick-thumb svg{right:5px}
+ .quick-unit .quick-thumb span{font-size:12px}
+ body.quick-model .quick-unit .quick-info{
+  padding-left:5px;grid-row:1;grid-column:2/-1;min-height:52px;gap:2px;justify-content:flex-start;
+  align-self:stretch
+ }
+ body.quick-model .quick-unit .quick-info .pair{gap:4px;max-width:calc(100% - 109px);min-height:32px;flex-wrap:wrap}
+ body.quick-model .quick-unit .quick-info .spec{white-space:normal;display:block}
+ body.quick-model .quick-unit .purchase{
+  grid-column:2/-1;grid-row:2;display:flex;justify-content:space-between;align-items:center;gap:4px;
+  padding:6px 0 0 5px;border-top:1px solid var(--line)
+ }
+ body.quick-model .quick-unit .purchase .amount small{font-size:12px}
+ body.quick-model .quick-unit .purchase .amount strong{white-space:nowrap;font-size:15px}
+ body.quick-model .quick-unit .purchase .cta{min-height:42px;font-size:13px;padding:0 7px}
+ body.quick-model .quick-unit :is(.heart,.add,.quick-close){
+  grid-row:1;align-self:start;z-index:2;display:flex;width:34px;min-width:34px;height:34px;min-height:34px;padding:0
+ }
+ body.quick-model .quick-unit .add{grid-column:3}
+ body.quick-model .quick-unit .heart{grid-column:4}
+ body.quick-model .quick-unit .quick-close{grid-column:5}
+ body.quick-model .quick-unit :is(.heart,.add,.quick-close) svg{width:18px;height:18px}
+ body.quick-model .quick-unit .quick-terms{grid-column:1/-1}
+ body.quick-model.has-near .quick-unit .quick-thumb{grid-row:1;height:74px}
+ body.quick-model.has-near .quick-unit .quick-info{align-self:center}
+ body.quick-model.has-near .quick-unit>.near-homes{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:659px){
+ #modal.plan #head{gap:1px;padding:8px 9px;align-items:start}
+ #head .sheet-name h2{font-size:17px}
+ #head .sheet-name .spec{font-size:13px}
+ #modal.plan #head .sheet-close{margin-left:0}
+ #modal.plan #head button{width:36px;height:36px}
+ #head .sheet-name .pair{gap:5px}
+}
+@media(max-width:390px) and (min-height:516px){
+ body.quick-model:not(.with-rail) .quick-unit,body.quick-model.has-near:not(.with-rail) .quick-unit{--sheet-width:80px;max-width:calc(100% - 14px);width:calc(100% - 14px);padding:6px}
+ body.quick-model .quick-unit .quick-thumb svg{right:3px}
+ body.quick-model .quick-unit .quick-info .pair{max-width:calc(100% - 107px)}
+ body.quick-model .quick-unit .purchase .cta{font-size:12px}
+ body.quick-model .quick-unit .purchase .amount strong{font-size:14px}
+}
+@media(max-width:359px) and (min-height:516px){
+ body.quick-model .quick-unit .quick-thumb{grid-row:1;height:74px}
+ body.quick-model .quick-unit .purchase{grid-column:1/-1}
+ body.quick-model .quick-unit .quick-info .pair{display:grid;justify-items:start;gap:2px;min-height:36px}
+ body.quick-model .quick-unit .quick-info .pair h2{font-size:15px}
+}
+@media(max-width:659px) and (min-height:516px) and (max-height:700px){
+ body.quick-model.focus-home:not(.with-rail) #dock{display:none}
+ body.quick-model.focus-home:not(.with-rail) #floors{top:min(44%,calc(100% - 304px))}
+ body.quick-model.has-near:not(.with-rail) #floors{top:min(44%,calc(100% - 340px))}
+ body.quick-model.focus-home:not(.with-rail) #floors button{min-height:31px;height:31px}
+}
+@media(max-width:659px) and (min-height:516px) and (max-height:590px){
+ body.quick-model.has-near:not(.with-rail) .quick-unit .quick-thumb{height:64px}
+}
+@media(max-width:659px) and (min-height:516px) and (max-height:563px){
+ body.quick-model.has-near:not(.with-rail) #legend{display:none}
+ body.quick-model.has-near:not(.with-rail) #floors{top:min(44%,calc(100% - 334px))}
+ body.quick-model.has-near:not(.with-rail) #floors button{min-height:27px;height:27px}
+}
+@media(max-height:515px) and (orientation:landscape){
+ #modal.plan #head{padding:3px 8px}
+ #head .sheet-name{display:flex;align-items:center;gap:12px}
+ #modal.plan .sheet-controls{flex-wrap:nowrap;padding:3px 8px}
+ #modal.plan .sheet-controls .purchase{width:auto}
+}

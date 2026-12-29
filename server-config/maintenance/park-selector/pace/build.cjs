@@ -7,7 +7,7 @@ const part=name=>read(path.join(parts,name));
 const source=path.resolve('../../server-config/maintenance/park-selector/grove');
 const lens=process.argv.includes('--lens');
 const fixed=lens||process.argv.includes('--fixed');
-const out=path.resolve(lens?'matches-release-build':fixed?'fixed-release-build':'pace-release-build');
+const out=path.resolve(lens?'planroom-release-build':fixed?'fixed-release-build':'pace-release-build');
 const prior=path.resolve('../../server-config/maintenance/park-selector/swift');
 const option=file=>{
   for(const dir of [__dirname,prior,source,approved]){
