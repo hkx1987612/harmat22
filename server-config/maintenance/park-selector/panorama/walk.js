@@ -6,18 +6,18 @@ import {createElement,Sun,Moon,Play,Pause,RotateCcw,Languages,Maximize2,Minimize
 import {parkMaterial,paving,windowViews,facade,courtyard,setView} from './daylight.js';
 const $=id=>document.getElementById(id);
 const V=T.Vector3,lerp=T.MathUtils.lerp;
-const end=22,bar=$('progress'),host=$('world');
+const bar=$('progress'),end=Number(bar.max),host=$('world');
 const offline=window.harmatOffline;
 const params=new URLSearchParams(offline?.query??location.search);
 const modes=[
  ['park','园区全景','Madártávlat',0],
  ['gate','一期入口','I. ütem · Bejárat',5.75],
  ['garden','一期乐园','I. játszótér',14.75],
- ['bview','二期乐园','II. játszótér',null],
- ['cview','三期乐园','III. játszótér',null],
- ['face','A1 外立面','A1 homlokzata',end],
+ ['bview','二期乐园','II. játszótér',34],
+ ['cview','三期乐园','III. játszótér',47],
+ ['face','A1 外立面','A1 homlokzata',22],
  ['house','沿街房屋','Utcai ház',null],
- ['bird','高空俯瞰','Légi nézet',null],['walk','庭院环视','Udvar · 360°',null]
+ ['bird','高空俯瞰','Légi nézet',end],['walk','庭院环视','Udvar · 360°',null]
 ];
 let hu=offline?offline.hu:location.hash==='#hu',time=0,mode=0,ready=false,playing=false,manual=false;
 let renderer,orbit,scene,eye,queued=0,last=0,light,night=true;
@@ -29,12 +29,13 @@ const title=(el,text,icon,visible=false,tail=false)=>{
  if(visible){const label=document.createElement('span');label.textContent=text;tail?el.prepend(label):el.append(label)}
 };
 function playLabel(){
- title($('play'),playing?t('暂停','Szünet'):time>=end||manual||modes[mode][3]===null?t('重新播放','Újrajátszás'):t('播放','Lejátszás'),playing?Pause:time>=end||manual||modes[mode][3]===null?RotateCcw:Play);
+ const replay=time>=end||manual;
+ title($('play'),playing?t('暂停','Szünet'):replay?t('重新播放','Újrajátszás'):t('播放','Lejátszás'),playing?Pause:replay?RotateCcw:Play);
 }
 function label(){
  document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-pressed',String(mode===k)));
  $('caption').textContent=mode===8?t('庭院 360° · 建筑与照明为效果示意。','Udvar · 360° · Az épületek és a világítás illusztrációk.'):mode===6?t('沿街房屋按原沙盘定位。屋面、门窗和绿化为示意。','Az utcai ház helye az eredeti makettet követi. A tető, a nyílászárók és a növényzet szemléltető jellegűek.'):mode===7?
- t('参照官网主片封面的近似视角。','A honlapon látható projektfilm nyitóképéhez hasonló nézőpont.'):mode===3||mode===4?
+ t('园区俯瞰 · 建筑与园林为效果示意。','A lakópark madártávlatból. Az épületek és a kert látványtervek.'):mode===3||mode===4?
  t('二、三期游具参照一期布置，仅为规划示意。','A II. és a III. ütem játszóeszközei az I. ütem mintáját követik, elhelyezésük tájékoztató jellegű.'):
  t('入口标识、花境与饰面为设计示意。','A felirat, a növényzet és a burkolatok látványtervek.');
  $('homes').href='./index.html'+(mode===5?'?building=A1':mode===1||mode===2?'?phase=1':'')+(hu?'#hu':'#zh');
@@ -89,7 +90,23 @@ const keys=[
  [16.4,-44.95,14,-73.9, -47.11,.62,-72.85,53, 9.5,0,72],
  [18.1,-46.8,14.4,-65, -48.7,1.65,-74,50, 7,0,69],
  [20.1,-47.6,19.4,-61.3, -60,3.9,-87.8,49, 7.8,0,66],
- [22,-49,24.3,-61, -73.3,7.2,-96.8,47, 11,10,81]
+ [22,-49,24.3,-61, -73.3,7.2,-96.8,47, 11,10,81],
+ // Climb clear of the roofs before crossing to the two planned courtyards.
+ [24.7,-72,43,-50, -67,5,-91,49, 18,9,74],
+ [27.4,-59,68,-45, -19,2,-84,53, 24,8,74],
+ [30,4,50,-55, 39,1,-76,49, 18,5,72],
+ [32.6,39,19.5,-62, 50.645,.65,-72.513,48, 12,1,72],
+ [34,44.645,13.3,-63.413, 50.645,.65,-72.513,48, 10,0,72],
+ [36.2,54.2,15,-62.2, 50.645,.65,-72.513,49, 10,0,72],
+ [39,68,57,-38, 40,2,-67,51, 24,6,74],
+ [41.6,14,81,12, -38,2,-7,54, 31,13,75],
+ [44.3,-60,46,36, -86,1,18,51, 18,5,73],
+ [47,-82.683,13.3,27.273, -87.683,.65,18.173,48, 10,0,72],
+ [49,-91,15,28, -87.683,.65,18.173,48, 10,0,72],
+ [51.8,-116,52,15, -79,1,1,51, 19,5,73],
+ [55,-125,93,-65, -44,2,-46,55, 39,-7,77],
+ [58,-100,97,-139, -48,2,-68,58, 59,-30,80],
+ [end,-91.8,91.06,-154.87, -50.77,2,-76.05,61, 66,-42,81]
 ];
 function travel(t){
  const b=keys.findIndex(k=>k[0]>t);
@@ -107,10 +124,7 @@ function travel(t){
 }
 function alt(k){
  if(k===8)return [0,-50.05,2.4,-92.7,-50.05,2.42,-92.40,72,0,0,90];
- if(k===7)return [0,-91.8,91.06,-154.87,-50.77,2,-76.05,61,66,-42,81];
- if(k===6)return [0,-41,24,16,-56,2,49,39,13,-6,69];
- const [x,z]=k===3?[50.645,-72.513]:[-87.683,18.173];
- return [0,x+(k===3?-6:5),13.3,z+9.1,x,.65,z,48,10,0,72];
+ return [0,-41,24,16,-56,2,49,39,13,-6,69];
 }
 function draw(){if(ready)renderer.render(scene,eye)}
 function orient(){
@@ -122,7 +136,7 @@ function orient(){
  eye.fov=lerp(fov,phone,m);eye.updateProjectionMatrix();
  const sign=mode===1?Math.max(0,1-Math.abs(time-6)/1.9):0;
  orbit.target.set(tx+m*sign*1.12,ty,tz);
- const wide=mode===8?0:mode>=6?1:Math.max(1-T.MathUtils.smoothstep(time,0,2.4),T.MathUtils.smoothstep(time,19.5,end));
+ const wide=mode===8?0:mode===6?1:Math.max(1-T.MathUtils.smoothstep(time,0,2.4),T.MathUtils.smoothstep(time,19.5,22));
  if(eye.aspect<.48&&wide>0)eye.position.sub(orbit.target).multiplyScalar(lerp(1,Math.min(1.34,.48/eye.aspect),wide)).add(orbit.target);
  eye.lookAt(orbit.target);
  setView(orbit.target,false);
@@ -140,11 +154,11 @@ function orient(){
 function timeline(){
  bar.value=time;
  bar.style.setProperty('--fill',100*time/end+'%');
- document.querySelector('time').textContent='0:'+String(Math.floor(time)).padStart(2,'0');
+ document.querySelector('time').textContent=Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0');
 }
 function seek(at){
  manual=false;time=T.MathUtils.clamp(at,0,end);
- const next=time<3.7?0:time<11.95?1:time<18.6?2:5;
+ const next=time<3.7?0:time<11.95?1:time<18.6?2:time<27?5:time<41?3:time<52?4:7;
  if(next!==mode){mode=next;label()}
  timeline();orient();
 }
@@ -155,7 +169,7 @@ function stop(){
 }
 function run(now){
  if(!playing)return;
- const step=last?Math.min(.18,(now-last)/1000):0;
+ const step=last?(now-last)/1000:0;
  last=now;seek(time+step);
  if(time>=end){stop();return}
  queued=requestAnimationFrame(run);
@@ -169,7 +183,7 @@ function start(){
 function stopAt(k){
  if(!ready)return;
  stop();manual=false;mode=k;
- time=modes[k][3]??(k>=6?0:14.75);
+ time=modes[k][3]??0;
  timeline();label();orient();
  const tab=document.querySelector('nav [aria-pressed=true]');
  if(tab)tab.parentElement.scrollLeft=tab.offsetLeft-(tab.parentElement.clientWidth-tab.offsetWidth)/2;

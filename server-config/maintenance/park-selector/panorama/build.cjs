@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {compile,lib,read,src,replace}=require(path.resolve('release/assemble.cjs'));
 const parts=path.resolve('../../server-config/maintenance/park-selector/panorama');
 const part=name=>read(path.join(fs.existsSync(path.join(__dirname,name))?__dirname:parts,name));
-const output='web/status/', gallery='../../wp-plugins/harmat22-map-redesign/assets/harmat-3d/';
+const output='web/minute/', gallery='../../wp-plugins/harmat22-map-redesign/assets/harmat-3d/';
 const sharp=require(require.resolve('sharp',{paths:[lib]}));
 const save=(file,data)=>fs.writeFileSync(output+file,data);
 async function run(){
@@ -54,7 +54,8 @@ async function run(){
    }`);
  save('wire.js',wire.replace('const first=request(', 'const first=window.h22Park=request(')+
     ';if(document.getElementById("space")){const raw=window.getAsset;let detail;window.h22Model=(name,progress)=>{if(name==="park"&&window.h22Park)return window.h22Park;if(name!=="detailed")return raw(name,progress);if(!detail){detail=raw(name,progress);detail.catch(()=>{detail=null})}return detail};window.getAsset=window.h22Model;}');
- const tour=replace(read('web/rc/tour.html'),'</head>','<style>header{display:none}#waiting strong{font-family:Georgia,serif}</style></head>');
+ const clock=replace(replace(read('web/rc/tour.html'),'max="22" value="0"','max="60" value="0"'),'<time>0:22</time>','<time>1:00</time>');
+ const tour=replace(clock,'</head>','<style>header{display:none}#waiting strong{font-family:Georgia,serif}</style></head>');
  save('tour.html',tour.replace('<footer>','<button type="button" id="lighting" hidden></button><footer>').replace('</head>',"<style>#lighting{position:absolute;z-index:2;right:16px;top:14px;background:#0a2727dc;border:1px solid #fff9;border-radius:5px;font-size:15px}#waiting{background:#152e33}nav{max-width:100%;justify-content:safe center;overflow-x:auto;scrollbar-width:none}nav button{flex-shrink:0}@media(max-width:680px){#lighting{right:10px;top:10px;font-size:14px}}</style></head>"));
  const walk=part('walk.js')+'\n'+part('evening.js').replace("import * as T from 'three';",'').replace('export function evening','function evening');
  save('tour.js',await compile(walk,'esm'));

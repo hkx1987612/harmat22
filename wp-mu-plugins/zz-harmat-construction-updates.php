@@ -83,7 +83,7 @@ function harmat_cu_registry(): array {
     );
     $records[] = array(
         'id' => '2026-12-27', 'date' => '2026-12-27', 'uploaded' => '2026-12-27',
-        'status' => 'published', 'approved' => true, 'journal_only' => true, 'sound' => true, 'date_is_publication' => true,
+        'status' => 'published', 'approved' => true, 'exclude_from_sharing' => true, 'sound' => true, 'date_is_publication' => true,
         'file' => '2026-12-27-harmat-tiz-kisfilm-hu', 'duration' => 400.2,
         'title' => array('hu' => 'A Harmat Lakópark tíz rövidfilmben', 'zh' => '十段短片看雨露花园'),
         'summary' => array(
@@ -234,14 +234,9 @@ function harmat_cu_journal_markup(array $records): string {
 // Only replace the exact manifest-pinned old journal fragment, never native form HTML.
 function harmat_cu_home_teaser($html) {
     if (!is_string($html) || strpos($html, 'data-hcu-home') !== false) return $html;
-    $records = harmat_cu_records();
-    $preview = '2026-12-27-harmat-home-fodem-30s-hu';
-    $use_preview = ($records[0]['id'] ?? '') === '2026-12-27' && harmat_cu_media_ready($preview);
-    if (!$use_preview) {
-        $records = array_values(array_filter($records, static function ($record) {
-            return empty($record['journal_only']);
-        }));
-    }
+    $records = array_values(array_filter(harmat_cu_records(), static function ($record) {
+        return empty($record['journal_only']);
+    }));
     if (!$records) return $html;
     $pattern = '~    <section class="hhf-section hhf-journal"[^>]*>[\s\S]*?    </section>~';
     if (preg_match_all($pattern, $html, $matches, PREG_OFFSET_CAPTURE) !== 1) return $html;
@@ -251,21 +246,23 @@ function harmat_cu_home_teaser($html) {
     $date_label = harmat_cu_record_date_label($record);
     $journal_link = array('hu' => 'Összes építési hír', 'zh' => '查看全部施工动态');
     $short = '2026-12-14-harmat-home-structure-51s-hu-v3';
-    if ($use_preview) {
-        $record = array_replace($record, array(
-            'video' => HARMAT_CU_MEDIA_BASE . $preview . '.mp4',
-            'poster' => HARMAT_CU_MEDIA_BASE . $preview . '.jpg',
-            'sound' => true,
-            'title' => array('hu' => 'Hogyan készül a vasbeton födém?', 'zh' => '钢筋混凝土楼板是怎么做的？'),
-            'summary' => array(
-                'hu' => 'A kivitelező a helyszínen mutatja be a födém zsaluzását és vasalását. Betonozás előtt a tervek alapján ellenőrzik a vasalást.',
-                'zh' => '施工人员现场讲解楼板如何支模、钢筋怎样布置，以及浇筑混凝土前如何对照图纸复核钢筋。'),
-            'note' => array('hu' => '30 másodperc · Magyar hang és felirat. A látványtervek illusztrációk.', 'zh' => '30 秒 · 匈牙利语原声及字幕。片中效果图仅供参考。'),
-        ));
+    if (!empty($record['chapters'])) {
         $date = harmat_cu_date_label($record['date']);
-        $date_label = array('hu' => 'Frissítve: ' . $date['hu'], 'zh' => '施工日志更新：' . $date['zh']);
-        $journal_link = array('hu' => 'A teljes film az építési naplóban', 'zh' => '查看施工日志完整版');
-    } elseif ($record['id'] === '2026-11-27' && harmat_cu_media_ready($short)) {
+        $heading = array('hu' => 'Építési napló', 'zh' => '施工日志');
+        $updated = array('hu' => 'Frissítve: ' . $date['hu'], 'zh' => '更新于' . $date['zh']);
+        $replacement = '<section class="hhf-section hhf-journal" id="hhf-epitesi-naplo" aria-labelledby="hhf-journal-title" data-hcu-root data-hcu-home="1" data-hcu-portrait="1" data-language-protect="" lang="hu">'
+            . '<div class="hhf-container hcu-home-film"><div class="hcu-film-meta">'
+            . harmat_cu_text('span', $heading, ' class="hhf-eyebrow"')
+            . harmat_cu_text('time', $updated, ' datetime="' . esc_attr($record['date']) . '"') . '</div>'
+            . harmat_cu_text('h2', $record['title'], ' id="hhf-journal-title"')
+            . harmat_cu_text('p', $record['summary']) . harmat_cu_journal_film($record)
+            . harmat_cu_text('p', $record['note'], ' class="hcu-note"')
+            . '<a class="hhf-text-link" href="https://harmat22.hu/epitesi-naplo/#construction-' . esc_attr($record['id']) . '">'
+            . harmat_cu_text('span', array('hu' => 'További építési hírek', 'zh' => '查看全部施工日志'))
+            . ' <span aria-hidden="true">&#8594;</span></a></div></section>';
+        return substr_replace($html, $replacement, $matches[0][0][1], strlen($old));
+    }
+    if ($record['id'] === '2026-11-27' && harmat_cu_media_ready($short)) {
         $record = array_replace($record, array(
             'video' => HARMAT_CU_MEDIA_BASE . $short . '.mp4',
             'poster' => HARMAT_CU_MEDIA_BASE . $short . '.jpg',
@@ -280,7 +277,7 @@ function harmat_cu_home_teaser($html) {
         $journal_link = array('hu' => 'Teljes videó az építési naplóban', 'zh' => '在施工日志观看完整版');
     }
     $replacement = '<section class="hhf-section hhf-journal" id="hhf-epitesi-naplo" aria-labelledby="hhf-journal-title" data-hcu-root data-hcu-home="1"'
-        . ($use_preview ? ' data-hcu-portrait="1"' : '') . ' data-language-protect="" lang="hu">'
+        . ' data-language-protect="" lang="hu">'
         . '<div class="hhf-container hhf-journal-grid"><div class="hcu-home-media">' . harmat_cu_player($record) . '</div><div class="hhf-journal-copy">'
         . harmat_cu_text('p', array('hu' => 'Építési napló', 'zh' => '施工日志'), ' class="hhf-eyebrow"')
         . harmat_cu_text('time', $date_label, ' class="hhf-journal-date" datetime="' . esc_attr($record['date']) . '"')
@@ -305,16 +302,16 @@ function harmat_cu_styles(): string {
 [data-hcu-root] time{display:block;margin-bottom:8px;font-size:14px;color:#47574e}
 [data-hcu-root] .hcu-entry{max-width:960px;margin:28px auto 0;padding:28px 0 0;border-top:1px solid #cbd7ce;scroll-margin-top:100px}
 [data-hcu-root] .hcu-player{position:relative;aspect-ratio:16/9;width:100%;background:#14241c;isolation:isolate}
-[data-hcu-journal] .hcu-film{display:grid;grid-template-columns:minmax(240px,36%) 1fr;gap:32px;margin:20px 0;align-items:start}
-[data-hcu-journal] .hcu-film .hcu-player{aspect-ratio:9/16;max-width:380px;margin:auto}
-[data-hcu-journal] .hcu-film .hcu-play-icon{top:84%}
-[data-hcu-journal] .hcu-chapters>span{float:right;font-variant-numeric:tabular-nums}
-[data-hcu-journal] .hcu-chapters ol{margin:12px 0 0;padding:0;list-style:none}
-[data-hcu-journal] .hcu-chapters li{list-style:none;padding:0;margin:0;border-top:1px solid #cbd7ce}
-[data-hcu-journal] .hcu-chapters button{display:flex;align-items:baseline;gap:14px;width:100%;margin:0;padding:12px 6px;min-height:48px;height:auto;background:none;border:none;color:#214638;text-align:left;font:500 16px/1.45 Arial,sans-serif;text-transform:none;white-space:normal}
-[data-hcu-journal] .hcu-chapters button span:first-child{font-size:14px;font-variant-numeric:tabular-nums}
-[data-hcu-journal] .hcu-chapters button:is(:hover,:focus-visible,[aria-current]){background:#d9e8df;color:#163729}
-@media(max-width:740px){[data-hcu-journal] .hcu-film{grid-template-columns:minmax(0,1fr);gap:10px}}
+[data-hcu-root] .hcu-film{display:grid;grid-template-columns:minmax(240px,36%) 1fr;gap:32px;margin:20px 0;align-items:start}
+[data-hcu-root] .hcu-film .hcu-player{aspect-ratio:9/16;max-width:380px;margin:auto}
+[data-hcu-root] .hcu-film .hcu-play-icon{top:84%}
+[data-hcu-root] .hcu-chapters>span{float:right;font-variant-numeric:tabular-nums}
+[data-hcu-root] .hcu-chapters ol{margin:12px 0 0;padding:0;list-style:none}
+[data-hcu-root] .hcu-chapters li{list-style:none;padding:0;margin:0;border-top:1px solid #cbd7ce}
+[data-hcu-root] .hcu-chapters button{display:flex;align-items:baseline;gap:14px;width:100%;margin:0;padding:12px 6px;min-height:48px;height:auto;background:none;border:none;color:#214638;text-align:left;font:500 16px/1.45 Arial,sans-serif;text-transform:none;white-space:normal}
+[data-hcu-root] .hcu-chapters button span:first-child{font-size:14px;font-variant-numeric:tabular-nums}
+[data-hcu-root] .hcu-chapters button:is(:hover,:focus-visible,[aria-current]){background:#d9e8df;color:#163729}
+@media(max-width:740px){[data-hcu-root] .hcu-film{grid-template-columns:minmax(0,1fr);gap:10px}}
 [data-hcu-root] .hcu-trigger{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#14241c;color:#fff;cursor:pointer}
 [data-hcu-root] .hcu-trigger img,[data-hcu-root] .hcu-player video{display:block;width:100%;height:100%;max-width:100%;object-fit:contain;object-position:center;margin:0;border:0}
 [data-hcu-root] .hcu-player video{position:absolute;inset:0}
@@ -328,11 +325,27 @@ body.home.page-id-164 #harmat-home-family [data-hcu-home] .hhf-journal-grid{grid
 body.home.page-id-164 #harmat-home-family [data-hcu-home] .hcu-home-media{min-width:0}
 body.home.page-id-164 #harmat-home-family [data-hcu-home] h2{font-size:30px;margin-top:12px}
 @media(max-width:900px){body.home.page-id-164 #harmat-home-family [data-hcu-home] .hhf-journal-grid{grid-template-columns:1fr}}
-body.home.page-id-164 #harmat-home-family [data-hcu-portrait] .hhf-journal-grid{grid-template-columns:minmax(220px,295px) minmax(0,460px);justify-content:center;gap:clamp(32px,6%,84px)}
-body.home.page-id-164 #harmat-home-family [data-hcu-portrait] .hcu-player{aspect-ratio:9/16;overflow:hidden;border-radius:6px}
-@media(max-width:720px){
-body.home.page-id-164 #harmat-home-family [data-hcu-portrait] .hhf-journal-grid{grid-template-columns:minmax(0,460px);gap:22px}
-body.home.page-id-164 #harmat-home-family [data-hcu-portrait] .hcu-home-media{width:min(100%,255px);margin:auto}
+#harmat-home-family [data-hcu-home] .hcu-home-film{max-width:940px}
+#harmat-home-family .hcu-film-meta{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap}
+#harmat-home-family .hcu-film-meta time{margin:0}
+#harmat-home-family .hcu-home-film #hhf-journal-title{margin-bottom:12px}
+#harmat-home-family .hcu-home-film .hcu-film{margin:24px 0 12px;gap:clamp(22px,5%,48px)}
+#harmat-home-family .hcu-home-film .hcu-player{overflow:hidden;border-radius:6px}
+#harmat-home-family .hcu-chapters{min-width:0;color:#214638}
+#harmat-home-family .hcu-chapters button{border-radius:0;font-weight:600;letter-spacing:0}
+#harmat-home-family .hcu-chapters button span:first-child{flex:none}
+#harmat-home-family .hcu-chapters li:last-child{border-bottom:1px solid #cbd7ce}
+#harmat-home-family .hcu-home-film .hcu-note{margin-top:0;font-size:14px}
+@media(min-width:741px){
+    #harmat-home-family .hcu-home-film .hcu-film{grid-template-columns:minmax(240px,34%) minmax(0,1fr)}
+}
+@media(min-width:681px) and (max-width:1180px){
+    #harmat-home-family .hcu-home-film .hcu-note{margin-inline-end:124px}
+}
+@media(max-width:740px){
+    #harmat-home-family .hcu-home-film .hcu-film{gap:12px}
+    #harmat-home-family .hcu-home-film .hcu-film>div:first-child{width:min(100%,286px);margin:auto}
+    #harmat-home-family .hcu-chapters button{padding:10px 4px;gap:12px;font-size:15px}
 }
 @media(max-width:620px){[data-hcu-root].hcu-updates{padding:20px 14px;margin-top:20px}[data-hcu-root] h2,#harmat-construction-updates h2,body.home.page-id-164 #harmat-home-family [data-hcu-home] h2{font-size:26px}[data-hcu-root] h3,#harmat-construction-updates h3{font-size:23px}[data-hcu-root] .hcu-entry{padding-top:22px;margin-top:22px}[data-hcu-root] .hcu-play-icon{width:48px;height:48px;font-size:21px}}
 #harmat-construction-updates .hcu-film-label{display:block;color:#466457;font-size:14px;line-height:1.55;margin:0 0 8px}
