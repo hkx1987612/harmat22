@@ -1,0 +1,20 @@
+<dialog id="visit" aria-labelledby="galleryTab">
+ <div class="visitBar">
+  <button id="leave" type="button"></button>
+  <div class="visitModes">
+   <button id="galleryTab" type="button" aria-controls="album"></button>
+   <button id="walkTab" type="button" aria-controls="flight"></button>
+  </div>
+  <button id="fitImage" type="button"></button>
+ </div>
+ <div id="album">
+  <div id="picture"></div><div id="loadHint" role="status"></div>
+  <div id="film">
+   <div class="now"><div aria-live="polite"><small id="counter"></small><h2 id="place"></h2></div>
+    <div class="arrows"><button type="button" id="prevImage"></button><button type="button" id="nextImage"></button></div>
+   </div>
+   <div id="reel"></div>
+  </div>
+ </div>
+ <section id="flight" hidden></section>
+</dialog>

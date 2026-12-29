@@ -1,0 +1,95 @@
+#land{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0}
+#dock,.choices{display:flex;align-items:center;justify-content:center}
+#dock{padding:7px 18px;background:#fff;border-top:1px solid var(--line);gap:16px}
+#pick,#phaseInfo{display:none}
+#explore{color:#145344;font-weight:600;gap:10px}
+#explore svg{width:21px;height:21px}
+#explore:after{content:"4K";font:600 12px/1.2 "Segoe UI",sans-serif;border:1px solid currentColor;padding:1px 5px;border-radius:3px}
+#explore:before{content:"";height:32px;width:62px;background:center/cover url(cover-mobile.jpg);border-radius:4px}
+.expanded #dock{display:none}
+body.panorama{overflow:hidden}
+.panorama header{height:64px;display:flex;padding-inline:24px}
+.panorama #route,.panorama aside,.panorama #corner,.panorama #full,.panorama #compare:disabled{display:none}
+.panorama main{height:calc(100vh - 64px);height:calc(100dvh - 64px);display:block}
+.panorama #land,.panorama #stage{height:100%}
+.panorama #dock{padding:14px max(3%,22px);justify-content:space-between}
+.panorama #phaseInfo{display:grid;gap:2px}
+.panorama #phaseInfo strong{font:500 24px/1.2 Georgia,"Microsoft YaHei",serif}
+.panorama #phaseInfo span{font-size:14px;color:#4b6860}
+.panorama .choices{gap:12px}
+.panorama #pick{display:inline-flex;order:2;background:#0a5746;color:#fff;padding-inline:24px;min-height:48px;gap:16px;font-size:16px}
+.panorama #pick:hover{background:#063c32}
+.panorama #explore{min-height:48px;padding-inline:15px}
+.panorama #explore:before{display:none}
+.panorama #legend{bottom:15px;left:16px;top:auto;transform:none;padding:5px 10px;background:#0c2821d4}
+.panorama #legend small{color:white;font-size:12px}
+.panorama #tools{right:16px;left:auto;bottom:15px;transform:none}
+.panorama #tools :is(#spin,#island,#tags){display:none}
+.panorama #marks > button:not(.live){display:none}
+.panorama #marks > button.live{border:1px solid #fff9}
+.panorama #phaseLayer .phaseTag{font-weight:600}
+.panorama #phaseLayer .area-B,.panorama #phaseLayer .area-C{--phase:#3c4748}
+.panorama #phaseLayer .area-A{--phase:#006248}
+.panorama #phaseLayer .halo-A{stroke-width:6}
+.panorama #phaseLayer polygon.area-A{stroke-width:3}
+@media(max-width:840px){
+ #land{display:block}
+ #dock{padding:4px 8px;border-bottom:1px solid var(--line)}
+ #explore{font-size:14px;min-height:40px}
+ #explore:before{height:27px;width:48px}
+ .panorama header{height:54px;padding-inline:14px}
+ .panorama main{height:calc(100vh - 54px);height:calc(100dvh - 54px)}
+ .panorama #land{display:grid}
+ .panorama #dock{flex-direction:column;align-items:stretch;gap:10px;padding:13px 15px max(14px,env(safe-area-inset-bottom))}
+ .panorama #phaseInfo{gap:3px}
+ .panorama #phaseInfo strong{font-size:22px}
+ .panorama #phaseInfo span{font-size:13px}
+ .panorama .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .panorama #pick,.panorama #explore{gap:6px;min-height:46px;font-size:15px;padding-inline:6px}
+ .panorama #explore{border:1px solid #a4b9af}
+ .panorama #legend{left:10px;bottom:11px;padding:4px 7px}
+ .panorama #legend small{font-size:11px}
+ .panorama #tools{right:10px;bottom:10px}
+ .panorama #tools #top{display:none}
+ .panorama #phaseLayer .phaseTag{font-size:13px;padding:4px 8px}
+ .panorama #marks > button.live{min-height:30px;min-width:35px}
+}
+@media(max-width:420px){
+ .panorama #tools #less,.panorama #tools #more{display:none}
+ .panorama .choices:lang(hu){grid-template-columns:1.04fr 1fr}
+ .panorama #pick:lang(hu),.panorama #explore:lang(hu){font-size:14px;line-height:1.1}
+ .panorama #explore:lang(hu):after{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .panorama header{position:absolute;top:8px;right:8px;z-index:4;height:40px;border-radius:5px;padding:0 6px}
+ .panorama header #brand,.panorama #phaseInfo{display:none}
+ .panorama main{height:100vh;height:100dvh}
+ .panorama #dock{padding-block:4px}
+ .panorama .choices{display:flex}
+ .panorama #pick,.panorama #explore{min-height:39px}
+}
+.panorama #phaseLayer button.area-A::after{display:none}
+.panorama #marks > button.live:after{bottom:0}
+.panorama #marks > button.live{font-variant-numeric:tabular-nums;box-shadow:0 2px 6px #15251a66;min-height:32px}
+.panorama #phaseLayer .phaseTag{box-shadow:0 2px 4px #1829144f}
+@media (max-width:575px){
+ .panorama #marks>button.live{min-width:34px;min-height:28px;padding:2px 5px}
+ .panorama #phaseLayer .phaseTag{padding:3px 6px}
+ .panorama #phaseLayer button.area-A{font-size:12px}
+ .panorama #phaseLayer .halo-A{stroke-width:4}
+ .panorama #phaseLayer polygon.area-A{stroke-width:2}
+}
+#directBlocks{display:none}
+@media(min-height:580px) and (max-width:840px){
+ .panorama #directBlocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ #directBlocks button{position:relative;display:block;padding:0;min-width:0;height:clamp(54px,9vh,86px);background:#133a30;overflow:hidden}
+ #directBlocks img{width:100%;height:100%;display:block;object-fit:cover}
+ #directBlocks span{position:absolute;inset:auto 0 0;padding:14px 0 4px;line-height:1.15;background:linear-gradient(transparent,#071914dc);color:white;text-shadow:0 1px 3px #00241e}
+ #directBlocks button:hover img{opacity:.8}
+}
+@media(max-height:710px) and (max-width:840px){
+ .panorama #phaseInfo{display:none}
+}
+@media(min-height:940px) and (max-width:620px){
+ .panorama #dock{padding:20px 16px;gap:16px}
+}

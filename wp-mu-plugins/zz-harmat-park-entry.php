@@ -16,8 +16,8 @@ add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
         return $previous;
     }
 
-    $bundle = '/uploads/harmat-3d-5541d9518e07/';
-    foreach (array('tour.html', 'tour.js', 'index.html', 'app.js', 'wire.js', 'park-2d6a24aeb650.bin',
+    $bundle = '/uploads/harmat-3d-60782e3f08dc/';
+    foreach (array('tour.html', 'tour.js', 'index.html', 'entry.css', 'app.js', 'wire.js', 'park-2d6a24aeb650.bin',
                    'detailed-59e4da5083cd.bin', 'plans-3a71922f92a3.bin') as $asset) {
         if (!is_readable(WP_CONTENT_DIR . $bundle . $asset)) {
             return $previous;
@@ -60,7 +60,7 @@ add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
         const frame = document.createElement('iframe');
         const params = new URLSearchParams(location.search);
         const building = params.get('building') || '';
-        const url = new URL('tour.html', base);
+        const url = new URL('index.html', base);
         if (/^A[1-4]$/.test(building)) {
             url.pathname = base.pathname + 'index.html';
             url.searchParams.set('building', building);
