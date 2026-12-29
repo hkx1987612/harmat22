@@ -1,0 +1,32 @@
+// The crossed cards share a trunk axis. Locate the visible lobe of a
+// rounded canopy instead of lighting each perpendicular plane as a wall.
+vec3 sight=normalize(isOrthographic?cameraPosition-focusAt:cameraPosition-sitePoint);
+vec3 rel=vec3(crownPosition.x,(crownPosition.z-.585)*.72,crownPosition.y);
+vec3 radial=rel-sight*dot(sight,rel);
+float dome=sqrt(max(.002,.063-dot(radial,radial)));
+float skyFace=smoothstep(.03,.41,crownPosition.z);
+vec2 twig=sitePoint.xz+sitePoint.y*vec2(.31,.67);
+float span=length(fwidth(sitePoint));
+float micro=1.-smoothstep(.043,.185,span);
+float rough=meadow(twig*1.72)-.5;
+float grouped=meadow(twig.yx*3.25)-.5;
+float glints=(meadow(twig*7.9)-.5)*micro;
+vec3 rounded=normalize(radial+sight*dome*.72+vec3(rough,.45*grouped,grouped)*.17+vec3(0.,.068,0.));
+vec3 bush=normalize(vec3(grouped+.32,.78+sitePoint.y*.07,rough+.25));
+vec3 leafDirection=normalize(mix(bush,rounded,crownPosition.w*skyFace));
+float facing=leafDirection.y;
+float rise=mix(smoothstep(.08,1.42,sitePoint.y),smoothstep(.24,.94,crownPosition.z),crownPosition.w);
+float outer=smoothstep(-.46,.65,facing+rough*.5)*(.31+.69*rise);
+float gapLight=smoothstep(.04,.40,rough+.61*grouped+.46*glints);
+float leafTint=meadow(sitePoint.xz*.095+vec2(.37,.23));
+vec3 pigment=diffuseColor.rgb;
+float luma=dot(pigment,vec3(.27,.58,.15));
+vec3 spruce=mix(vec3(luma),pigment,.78)*vec3(.76,.94,1.15);
+vec3 poplar=mix(vec3(luma),pigment,.87)*vec3(1.13,1.06,.83);
+vec3 bladeTint=mix(spruce,poplar,clamp(.65*leafTint+.54*outer,0.,1.));
+float shade=mix(.76,1.07,rise)*(.97+.22*rough+.17*grouped+.22*glints);
+diffuseColor.rgb=bladeTint*shade;
+float edgeLight=pow(1.-clamp(dot(leafDirection,sight),0.,1.),2.);
+float transmission=.22;
+totalEmissiveRadiance+=diffuseColor.rgb*(.105+.25*outer*gapLight+.33*edgeLight*transmission*rise);
+diffuseColor.a=min(1.,diffuseColor.a*(1.+.11*(1.-micro)));

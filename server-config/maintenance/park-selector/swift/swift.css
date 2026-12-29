@@ -1,0 +1,13 @@
+body.h22-loading:not([data-view=map]) #h22-instant{display:none!important}
+#h22-instant.h22-jump::before{content:"";position:absolute;inset:0;background:var(--first-view) center/cover no-repeat;z-index:3}
+#h22-instant.h22-jump .h22-status{z-index:4}
+#stage:not([data-loading-block]) .transfer,#stage[data-loading-block] #tools{display:none!important}
+#stage[data-loading-block] #front{background-position:center;background-size:cover;animation:openBlock .19s ease-out}
+#stage[data-loading-block] #front:not(.sharp) :is(img,svg){opacity:0;pointer-events:none}
+#stage[data-loading-block] #front.sharp img{opacity:1;transition:opacity .15s ease-out}
+#stage[data-loading-block] #marks{visibility:hidden}
+#stage .transfer{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;color:#fff;background:rgba(16,54,49,.92);font-size:13px;font-weight:600;line-height:20px;padding:7px 14px;border:1px solid #ffffff63;border-radius:6px;box-shadow:0 3px 8px #0e312c1a}
+#stage .transfer::before{content:"";display:inline-block;width:12px;height:12px;border:2px solid #ffffff65;border-top-color:white;border-radius:50%;animation:waiting .9s linear infinite}
+@keyframes openBlock{from{transform:scale(.987)}to{transform:scale(1)}}
+@keyframes waiting{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#stage[data-loading-block] #front,#stage .transfer::before{animation:none}}
