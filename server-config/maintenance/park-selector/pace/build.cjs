@@ -7,7 +7,7 @@ const part=name=>read(path.join(parts,name));
 const source=path.resolve('../../server-config/maintenance/park-selector/grove');
 const lens=process.argv.includes('--lens');
 const fixed=lens||process.argv.includes('--fixed');
-const out=path.resolve(lens?'lens-release-build':fixed?'fixed-release-build':'pace-release-build');
+const out=path.resolve(lens?'facade-release-build':fixed?'fixed-release-build':'pace-release-build');
 const prior=path.resolve('../../server-config/maintenance/park-selector/swift');
 const option=file=>{
   for(const dir of [__dirname,prior,source,approved]){
@@ -22,7 +22,8 @@ async function run(){
  const esbuild=require(require.resolve('esbuild',{paths:[lib]}));
  const {rim,frames,labels}=require(fixed?'./fixed/bounds.cjs':'./bounds.cjs')({lib,approved,parts});
  const annotated=replace(option('arrival.js'),"a=>pos(shot.phases[a.i])","a=>pos(("+JSON.stringify(labels)+"[profile]||shot.phases)[a.i])");
- const firstTap=lens?replace(annotated,'window.stageSheets?.(key);','window.stageSheets?.(key);window.h22Fine?.(key);'):annotated;
+ const firstTap=lens?replace(annotated,/    const img=\$\('sceneImage'\);[\s\S]*?layer\.classList\.add\('h22-jump'\);/,
+    '    window.stageSheets?.(key);window.h22Fine?.(key);'):annotated;
  const boot=replace(firstTap,"   data.paths.forEach",option(fixed?'fixed/yard.js':'yard.js').replace('PREVIEW_RINGS',JSON.stringify(frames))+"\n   data.paths.forEach").replace("'./framing.js'",JSON.stringify(path.join(__dirname,'lens.js')));
  const first=(await esbuild.build({stdin:{contents:boot,resolveDir:parts},nodePaths:require('node:module').createRequire(path.join(lib,'app.js')).resolve.paths('lucide'),minify:true,bundle:true,write:false})).outputFiles[0].text;
  let html=read('web/minute/index.html');
@@ -67,6 +68,14 @@ async function run(){
   require('./lens/extend.cjs')({view,fast,base,save,read,replace,out});
   const built={...base,...fast,park:view.park};
   save('engine.js',await compile("import {park} from './park';window.makePark=park;",'iife',built));
+  if(process.argv.includes('--posters')){
+   // The poster and its hit mask must be rendered from the current overview, not the detail LOD.
+   const bake=read(path.join(approved,'capture.js'))
+    .replace('phaseData.map','parcels.map').replace('phaseData[0]','parcels[0]')
+    .replace('phases.beforeRender(cam,true','phases.beforeRender(cam,false');
+   const park=replace(view.park,' function apply(){',bake+'\n function apply(){');
+   save('baker.js',await compile("import {park} from './park';window.makePark=park;",'iife',{...built,park}));
+  }
   picker=(await esbuild.build({stdin:{contents:view.app,resolveDir:lib},minify:true,target:'chrome100',bundle:true,format:'iife',write:false,plugins:[{name:'lite',setup(api){
     for(const file of ['sync','selection'])api.onLoad({filter:new RegExp('[\\\\/]'+file+'\\.js$')},()=>({contents:built[file],resolveDir:lib,loader:'js'}));
   }}]})).outputFiles[0].text;

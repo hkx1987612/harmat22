@@ -123,10 +123,11 @@ body.quick-model #stage[data-loading-block] #tools:not([hidden]){
 }
 body.quick-model #stage #tools .transfer{position:static;transform:none;background:none;box-shadow:none;border:0;color:var(--green);font-size:13px;padding:4px 8px}
 body.quick-model #stage #tools .transfer:before{border-color:#b3cbc2;border-top-color:var(--green)}
-body.quick-model #stage[data-loading-block] #front{animation:none}
-#stage[data-loading-block] #front #sceneImage{filter:brightness(1.055) saturate(.9)}
-#stage[data-loading-block] #zones path.picked:not(.closed){fill:#118972;fill-opacity:.58}
-#stage[data-loading-block] #front:not(.sharp) #zones{visibility:hidden}
+body.h22-loading[data-view=model] #stage[data-loading-block] #h22-instant{display:block!important;pointer-events:none;z-index:0}
+#stage[data-loading-block] :is(#earlyMarks,.h22-status,#legend){visibility:hidden}
+#stage[data-loading-block] #space,#stage[data-loading-block] #space canvas{pointer-events:none}
+#stage[data-loading-block] #tools:not([hidden]){display:flex!important}
+#stage[data-loading-block] #tools .transfer{position:static;transform:none;box-shadow:none}
 @media(min-width:660px) and (min-height:516px){
  body.quick-model #stage[data-loading-block] #tools:not([hidden]){bottom:94px}
  body.quick-model:has(.quick-terms) #stage[data-loading-block] #tools:not([hidden]){bottom:126px}

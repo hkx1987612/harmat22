@@ -1,9 +1,4 @@
 const isFiltering=()=>!!(rooms||budget||available);
-function pendingTools(bar,tool){
- tool('prev',t('上一角度','Előző nézet'),ChevronLeft,()=>move(-1));
- bar.append(chip);
- tool('next',t('下一角度','Következő nézet'),ChevronRight,()=>move(1));
-}
 
 const lensStore='harmat:selector:v1:';
 function recall(k){

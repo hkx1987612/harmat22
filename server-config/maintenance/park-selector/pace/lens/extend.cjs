@@ -25,19 +25,15 @@ module.exports=({view,fast,base,save,read,replace,out})=>{
  ui("import {park} from './park';",'');
  ui('import {List,','import {Heart,Bookmark,Filter,MinusCircle,Maximize,ZoomOut,List,');
  ui(/const bootPark=[\s\S]*?const params=new URLSearchParams/,add('startup.js')+'\nconst params=new URLSearchParams');
- ui("if(mode==='model'&&!ready&&!failure&&window.h22Model)window.h22Model('detailed').catch(()=>{});","if(mode==='model'&&!ready&&!failure)window.h22Fine(code);");
- ui('photo.draw(code,k,selected,false,','photo.draw(code,k,selected,isFiltering(),');
  ui('photo.draw(code,photos,selected,heat,','photo.draw(code,photos,selected,heat||isFiltering(),');
  ui('const colored=plans||mode===','const colored=isFiltering()||plans||mode===');
- ui("if(renderer&&(mode==='map'", "if(mode==='model'&&activePreview){pendingTools(bar,tool)}else if(renderer&&(mode==='map'");
- ui("const k=selected?photo.best(selected):0;","if(first&&selected)photos=photo.best(selected);const k=photos;");
- ui("endPreview();\n  }","endPreview();tools();\n  }");
+ ui("if(renderer&&(mode==='map'", "if(mode==='model'&&activePreview){bar.append(chip)}else if(renderer&&(mode==='map'");
  ui("const valid=u=>(!available||selling(u))","const valid=u=>(!isFiltering()||selling(u))");
  ui("level=1;resetFilter();drawer=false","level=1;drawer=false");
 
- ui("if(mode==='photo'&&locate)photos=photo.best(u);","if((mode==='photo'||activePreview)&&locate)photos=photo.best(u);");
- ui("if(img.complete&&img.naturalWidth)front.classList.add('sharp');","front.classList.toggle('sharp',!!(img.complete&&img.naturalWidth));");
  ui("t('户型对比','Lakások összehasonlítása')","t('户型对比','Lakások összevetése')");
+ // Keep the last real frame instead of inserting a photo with a different camera.
+ ui(/let activePreview=[\s\S]*?(?=window.addEventListener\('no-detail')/,add('handover.js')+'\n');
  ui('function quickView(){',add('ui.js')+'\nfunction quickView(){');
  ui('header();quickView();stage();','header();quickView();accessories();stage();');
  ui('snippet.append(plan,info,action,more,close);','snippet.append(plan,info,action,saveHome(u),more,close);');
@@ -53,6 +49,18 @@ module.exports=({view,fast,base,save,read,replace,out})=>{
  sub('  if(visible&&(!economy||keys.includes(id)))decodeBlocks();','  await yieldToInput();');
  sub("  const enhanced=visible&&!id&&!whole&&hi.size===4;","  const enhanced=false;");
  sub(/  if\(!id&&!whole&&hi\.size===4\)[\s\S]*?\n  }/,'');
+ // A new camera is committed once, after its detail mesh and atlas are ready.
+ // The existing framebuffer is preserved even if an input or resize arrives.
+ sub("  if(!fine&&keys.includes(id)&&$('stage').dataset.loadingBlock===id&&!$('front').hidden)return;","  if(!fine&&keys.includes(id))return;");
+ sub('  rasterize(view.clientWidth,view.clientHeight);',`  if(keys.includes(id)&&!hi.get(id)?.visible)return;
+  rasterize(view.clientWidth,view.clientHeight);`);
+ sub(/  \/\/ Wait only behind the matching[\s\S]*?\}else\{done\(\);refine\(\)\}/,'  refine();');
+ sub('  renderer.render(scene,eye);',`  renderer.render(scene,eye);
+  if(!window.sceneShown){
+   window.sceneShown=true;
+   $('pending').hidden=true;
+   window.dispatchEvent(new Event('parkpaint'));
+  }`);
  sub("  const hit=pick(e.clientX,e.clientY,false);","  const hit=touchHit(pick(e.clientX,e.clientY,false),e);");
  sub("  let unit=null,common=false;","  let unit=null,common=false,blocked=false;");
  sub("else if(u&&eligible(u))unit=u;","else if(u&&eligible(u))unit=u;else if(u)blocked=true;");
