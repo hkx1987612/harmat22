@@ -30,10 +30,23 @@ check(str_contains($teaser, harmat_park_asset_dir().'tour.html'), 'active tour')
 check(harmat_home_family_park_tour($teaser)==='', 'no duplicate');
 check(substr_count($teaser, 'data-panorama-panel=')===substr_count($template, 'data-panorama-panel='), 'keep tabs');
 $journal = harmat_cu_journal_markup(harmat_cu_records());
+foreach (['title', 'summary'] as $field) {
+    foreach (['hu', 'zh'] as $lang) {
+        $intro = $movie['home_intro'][$field][$lang];
+        check(str_contains($teaser, $intro) && !str_contains($journal, $intro)
+            && str_contains($journal, $movie[$field][$lang]), "homepage-only $lang $field");
+    }
+}
 check(str_contains($journal, '新家，正一层层成形') && str_contains($journal, 'Emeletről emeletre'), 'November journal copy');
 check(str_contains($journal, '展厅样品仅供参考') && str_contains($journal, 'tájékoztató jellegűek'), 'sample disclaimer');
 check(substr_count($journal, 'class="hcu-film-label"')===1 && !str_contains($teaser, 'class="hcu-film-label"'), 'one language caption, journal only');
-if (($argv[2] ?? '') === 'journal') {
+$quiet = harmat_home_family_quiet_film();
+check(substr_count($quiet, 'id="hhf-quiet-film-js"') === 1 && substr_count($quiet, 'id="hhf-quiet-film-css"') === 1, 'scoped hero assets');
+check(!str_contains($quiet, '.src=') && !str_contains($quiet, '.play(') && !str_contains($quiet, '.pause('), 'keep native playback ownership');
+if (($argv[2] ?? '') === 'film') {
+    preg_match('~<section [^>]+data-hcu-home="1".*?</section>~s', $teaser, $section);
+    echo json_encode([$section[0], $quiet], JSON_THROW_ON_ERROR);
+} elseif (($argv[2] ?? '') === 'journal') {
     echo json_encode([$journal, harmat_cu_styles()], JSON_THROW_ON_ERROR);
 } elseif (($argv[2] ?? '') === 'home') {
     preg_match('~<section [^>]+data-hcu-home="1".*?</section>~s', $teaser, $section);

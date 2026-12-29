@@ -347,6 +347,7 @@ function harmat_home_family_output($html) {
             . 'body.home.page-id-164 #harmat-home-family img[data-hhf-showroom-exterior]{aspect-ratio:1706/1280!important;height:auto!important;object-fit:contain!important}'
             . '</style>';
         $resources .= harmat_home_family_buying_styles();
+        $resources .= harmat_home_family_quiet_film();
         $resources .= harmat_home_family_park_tour($replacement);
         if (strpos($replacement,'data-hcu-home="1"')!==false && function_exists('harmat_cu_resources')) {
             $resources.=harmat_cu_resources(strpos($replacement,'data-hcu-portrait="1"')!==false);
@@ -460,6 +461,228 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 </script>
 HTML;
+}
+
+// Keep links outside the film. Playback, visibility and the cinema still belong to the showroom.
+function harmat_home_family_quiet_film(): string {
+    return <<<'HHF_QUIET_FILM'
+<style id="hhf-quiet-film-css">
+#harmat-home-family[lang="zh-Hans"] .hhf-reels [lang="hu"],
+#harmat-home-family:not([lang="zh-Hans"]) .hhf-reels [lang="zh-Hans"]{display:none}
+#harmat-home-family #hhf-kezdolap .hhf-reels{display:flex;align-items:center;gap:20px;position:relative}
+#harmat-home-family #hhf-kezdolap .hhf-reels a{display:flex;align-items:center;min-height:44px;gap:9px;color:white;font:600 16px/1.3 "Segoe UI","Microsoft YaHei",sans-serif;text-decoration:none}
+#harmat-home-family #hhf-kezdolap .hhf-reels svg{height:25px;width:25px;color:inherit;stroke-width:1.55;border:none;background:none;fill:none;padding:0;flex-shrink:0;border-radius:0}
+#harmat-home-family #hhf-kezdolap .hhf-reels small{font-size:14px;font-weight:400;font-variant-numeric:tabular-nums;color:#f8e6cc}
+#harmat-home-family #hhf-kezdolap .hhf-reels a:is(:hover,:focus-visible) span{text-decoration:underline;text-underline-offset:4px}
+#harmat-home-family #hhf-kezdolap .hhf-chapter-link::before{content:"";height:18px;border-left:1px solid #ffffff73;margin-right:11px}
+#harmat-home-family #hhf-epitesi-naplo{scroll-margin-top:76px}
+@media(max-width:740px){
+  #harmat-home-family #hhf-epitesi-naplo .hcu-home-film #hhf-journal-title{font:400 26px/1.2 Georgia,"Microsoft YaHei",serif;margin:12px 0}
+  #harmat-home-family #hhf-epitesi-naplo .hcu-home-film #hhf-journal-title+p{font:400 15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+}
+
+/* The film has exactly one fixed footprint; the two rows of links stay interactive. */
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)){
+  --frame:min(56.25vw,clamp(480px,69vh,950px));
+  --side:clamp(32px,5vw,110px);
+  --base:clamp(124px,11vw,250px);
+  --title:68px;
+  min-height:0;height:auto;background:#103e34;
+}
+@supports (height:1svh) {
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)){--frame:min(56.25vw,clamp(480px,69svh,950px))}
+}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-inner{
+  width:100%;margin:0;max-width:none;padding:var(--frame) var(--side) 0;
+  display:grid;grid-template-columns:max-content 1fr max-content max-content;
+  min-height:0;height:auto;align-items:center;gap:0 24px;
+}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) :is(.hhf-hero-copy,.hhf-hero-bottom){display:contents;position:static;text-shadow:none}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) :is(.hhf-hero-poster,.hhf-hero-video){
+  height:var(--frame);width:100%;object-fit:cover;object-position:50% bottom;mask-image:none;inset:0 auto auto 0;
+}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen))::before{
+  content:"";position:absolute;inset:0 0 auto;height:var(--frame);z-index:-1;
+  background:linear-gradient(90deg,rgba(8,28,23,.68),rgba(8,28,23,.34) 35%,transparent 71%);
+  mask-image:none;
+}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reveal{position:absolute;top:0;left:0;z-index:1;width:100%;height:var(--frame);padding:0;border:0;background:transparent;box-shadow:none;touch-action:manipulation;cursor:default}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reveal:focus-visible{outline:2px solid white;outline-offset:-4px}
+#harmat-home-family #hhf-kezdolap:fullscreen .hhf-reveal{display:none}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) #hero-title,
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-location{
+ position:absolute;left:var(--side);top:auto;bottom:calc(100% - var(--frame) + var(--base));margin:0;
+ text-shadow:0 1px 5px #06191550;pointer-events:none;color:white;
+}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) #hero-title{font:400 var(--title)/1.1 Georgia,serif;letter-spacing:0}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-location{
+  bottom:calc(100% - var(--frame) + var(--base) + var(--title)*1.1 + 11px);
+  font:500 16px/1.35 "Segoe UI","Microsoft YaHei",sans-serif;
+}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) :is(.hhf-location,#hero-title),
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen))::before{transition:opacity .24s ease;opacity:1}
+#harmat-home-family #hhf-kezdolap[data-quiet] :is(.hhf-location,#hero-title),
+#harmat-home-family #hhf-kezdolap[data-quiet]::before{opacity:0;transition-duration:.85s}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-actions{grid-column:1;grid-row:1;display:flex;flex-wrap:nowrap;gap:12px;margin:16px 0;max-width:none}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-actions .hhf-button{padding:10px 18px;font-size:16px;min-height:46px;border-radius:4px;gap:12px}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-actions .hhf-button:not(.hhf-hero-booking){background:transparent}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) #harmat-home-assistant-actions{grid-column:2;grid-row:1;margin:0}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) #harmat-home-assistant-actions>.harmat-local-ai-launch[data-hap-ready="1"]{background:transparent!important;color:#fff!important;padding:5px 0!important;min-height:44px;text-shadow:none;gap:7px;font-size:15px}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) #harmat-home-assistant-actions button:hover{text-decoration:underline}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels{grid-column:3;grid-row:1}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-film-controls{grid-column:4;grid-row:1}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-film-controls>span{position:absolute;right:var(--side);top:calc(var(--frame) - 48px);font:500 13px/1.3 "Segoe UI","Microsoft YaHei",sans-serif;background:#06191596;border-radius:3px;padding:5px 9px;pointer-events:none;transition:opacity .24s}
+#harmat-home-family #hhf-kezdolap[data-quiet] .hhf-film-controls>span{opacity:0;transition-duration:.85s}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-video-button{background:transparent;width:44px;height:44px;color:white}
+#harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-video-button:hover{background:white;color:#103e34}
+@media(min-width:1001px) and (max-width:1230px) {
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)){--title:54px;--side:24px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-inner{column-gap:18px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-actions .hhf-button{font-size:15px;padding-inline:14px;gap:8px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels{gap:12px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels a{font-size:15px;gap:6px}
+}
+@media(max-width:1000px){
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)){--frame:56.25vw;--side:24px;--base:12vw;--title:44px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) :is(.hhf-hero-poster,.hhf-hero-video){object-fit:contain;object-position:center}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-inner{grid-template-columns:minmax(0,1fr) max-content;gap:0 20px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 8px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-actions .hhf-button{padding:8px 4px;gap:4px;overflow-wrap:normal}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) #harmat-home-assistant-actions{margin-top:8px;justify-content:center}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels{grid-column:1;grid-row:2;height:60px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-film-controls{grid-column:2;grid-row:2;justify-content:center}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-film-controls>span{right:12px;top:calc(var(--frame) - 36px);font-size:12px}
+}
+@media(max-width:680px){
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)){--side:18px;--title:31px;--base:calc(var(--frame) - 70px)}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen))::before{background:linear-gradient(to bottom,#081f1ce0,#081f1c95 53px,transparent 111px)}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-location{font-size:13px;bottom:calc(100% - var(--frame) + var(--base) + var(--title)*1.1 + 3px)}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-inner{grid-template-columns:minmax(0,1fr) 44px 44px;column-gap:3px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-actions{grid-column:1/-1;max-width:none;width:100%;margin:14px 0 4px;gap:9px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-actions .hhf-button{font-size:14px;padding-inline:3px;line-height:1.2}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-actions svg{display:none}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) #harmat-home-assistant-actions{grid-column:2;grid-row:2;margin:0}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) #harmat-home-assistant-actions button span:not(.harmat-local-ai-avatar){position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) #harmat-home-assistant-actions>.harmat-local-ai-launch[data-hap-ready="1"]{width:44px!important;justify-content:center}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) #harmat-home-assistant-actions button svg{height:21px;width:21px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels{gap:12px;height:58px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels a{gap:6px;font-size:14px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels small{font-size:12px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels svg{height:21px;width:21px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-chapter-link::before{margin-right:6px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-film-controls{grid-column:3;grid-row:2}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-film-controls>span{position:absolute;top:10px;right:12px;padding:3px 6px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-video-button{width:42px;height:42px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-video-button:hover{background:#143e33}
+}
+@media(max-width:439px){
+  #harmat-home-family:not([lang="zh-Hans"]) #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels small{display:none}
+}
+@media(max-width:368px){
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)){--side:13px;--title:27px;--base:calc(var(--frame) - 61px)}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-location{font-size:12px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-film-controls>span{font-size:11px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-hero-actions .hhf-button{font-size:13px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels{gap:7px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels a{font-size:13px;gap:4px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-chapter-link::before{margin-right:3px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels svg{height:18px;width:18px}
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) .hhf-reels small{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen)) :is(.hhf-location,#hero-title,.hhf-film-controls>span),
+  #harmat-home-family #hhf-kezdolap:not(:is(:fullscreen,:-webkit-full-screen))::before{transition:none!important}
+}
+</style>
+<script id="hhf-quiet-film-js" data-no-optimize="1">
+(() => {
+  // Lucide CirclePlay and ListVideo, using the same icon set as the preview.
+  const icons={"playlist":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M12 12H3"}],["path",{"d":"M16 6H3"}],["path",{"d":"M12 18H3"}],["path",{"d":"m16 12 5 3-5 3v-6Z"}]]],"play":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"12","cy":"12","r":"10"}],["polygon",{"points":"10 8 16 12 10 16 10 8"}]]]};
+  function icon([name,attrs,children=[]]) {
+    const node=document.createElementNS('http://www.w3.org/2000/svg',name);
+    for(const [key,val] of Object.entries(attrs))node.setAttribute(key,val);
+    node.append(...children.map(icon));
+    if(name==='svg')node.setAttribute('aria-hidden','true');
+    return node;
+  }
+  function init() {
+    const home=document.getElementById('harmat-home-family');
+    const hero=home?.querySelector('#hhf-kezdolap');
+    const movie=hero?.querySelector('.hhf-hero-video');
+    if(!movie || hero.querySelector('.hhf-reveal'))return;
+    bindTitle(home,hero,movie);
+    const film=hero.querySelector('.hhf-project-film');
+    const entry=home.querySelector('#hhf-epitesi-naplo[data-hcu-home]'), chapters=entry?.querySelector('.hcu-chapters');
+    const duration=chapters?.querySelector(':scope > span')?.textContent.trim();
+    if(!film || home.querySelector('.hhf-reels'))return;
+    const group=document.createElement('div'), jump=document.createElement('a');
+    group.className='hhf-reels';
+    film.before(group);
+    group.append(film);
+    film.querySelector('svg')?.replaceWith(icon(icons.play));
+    function stamp(text) {
+      const t=document.createElement('small');t.textContent=text;return t;
+    }
+    film.append(stamp('1:30'));
+    if(!duration)return;
+    group.append(jump);
+    jump.href='#'+entry.id;
+    jump.className='hhf-chapter-link';
+    jump.dataset.languageProtect='';
+    jump.append(icon(icons.playlist));
+    for(const [lang,copy] of [['hu','Építési napló'],['zh-Hans','施工日志']]){
+      const label=document.createElement('span');label.lang=lang;label.textContent=copy;jump.append(label);
+    }
+    jump.append(stamp(duration.replace(/^0/,'')));
+  }
+  function bindTitle(home,hero,movie) {
+    const reveal=document.createElement('button');
+    reveal.type='button';
+    reveal.className='hhf-reveal';
+    reveal.setAttribute('aria-controls','hero-title');
+    hero.append(reveal);
+    let timer=0,over=false,keyboard=false;
+    const show=()=>{
+      clearTimeout(timer);
+      hero.removeAttribute('data-quiet');
+      if(!over&&!keyboard&&!movie.paused&&!movie.ended&&!movie.error&&!document.hidden) {
+        timer=setTimeout(()=>hero.setAttribute('data-quiet',''),3000);
+      }
+    };
+    const sync=()=>{
+      reveal.setAttribute('aria-label',home.lang.startsWith('zh')?'显示项目名称和地址':'A lakópark nevének és címének megjelenítése');
+      show();
+    };
+    new MutationObserver(sync).observe(home,{attributes:true,attributeFilter:['lang']});
+    sync();
+    function hover(e){
+      if(e.pointerType!=='mouse'||over)return;
+      over=true;
+      show();
+    }
+    function leave(e){
+      if(e.pointerType!=='mouse'||!over)return;
+      over=false;
+      show();
+    }
+    // A stationary pointer already above the movie on load is not an interaction.
+    reveal.addEventListener('pointermove',hover);
+    reveal.addEventListener('pointerleave',leave);
+    reveal.addEventListener('pointercancel',leave);
+    reveal.addEventListener('focus',()=>{keyboard=reveal.matches(':focus-visible');show()});
+    reveal.addEventListener('blur',()=>{if(keyboard){keyboard=false;show()}});
+    reveal.addEventListener('click',e=>{
+      if(e.detail>0)keyboard=false;
+      if(e.pointerType==='touch'||e.pointerType==='pen')over=false;
+      show();
+    });
+    for(const ev of ['playing','pause','error','ended'])movie.addEventListener(ev,show);
+    document.addEventListener('visibilitychange',()=>{over=false;show()});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+HHF_QUIET_FILM;
 }
 
 function harmat_home_family_buying_styles() {

@@ -86,6 +86,13 @@ function harmat_cu_registry(): array {
         'status' => 'published', 'approved' => true, 'exclude_from_sharing' => true, 'sound' => true, 'date_is_publication' => true,
         'file' => '2026-12-27-harmat-tiz-kisfilm-hu', 'duration' => 400.2,
         'title' => array('hu' => 'A Harmat Lakópark tíz rövidfilmben', 'zh' => '十段短片看雨露花园'),
+        'home_intro' => array(
+            'title' => array('hu' => 'Így épül a Harmat Lakópark', 'zh' => '走进雨露花园施工现场'),
+            'summary' => array(
+                'hu' => 'Mit ellenőriznek betonozás előtt? A kivitelezők megmutatják a födém zsaluzatát és vasalását. Ezután alaprajzokat hasonlítunk össze a bemutatóteremben, majd körülnézünk Kőbányán.',
+                'zh' => '楼板浇筑前要检查什么？施工团队现场讲解如何支模、布置钢筋。再跟着镜头到展厅对比户型，逛逛第十区。',
+            ),
+        ),
         'summary' => array(
             'hu' => 'Hogyan készül a vasbeton födém? A kivitelezők az építkezésen mutatják meg a munkafolyamatokat. A bemutatóteremben az alaprajzokat és a lakásvásárlás lépéseit ismerhetjük meg.',
             'zh' => '钢筋混凝土楼板是怎么浇筑的？先听施工团队在现场讲解支模、配筋和浇筑前检查，再到展厅看户型，了解周边和购房流程。',
@@ -248,14 +255,15 @@ function harmat_cu_home_teaser($html) {
     $short = '2026-12-14-harmat-home-structure-51s-hu-v3';
     if (!empty($record['chapters'])) {
         $date = harmat_cu_date_label($record['date']);
+        $intro = $record['home_intro'] ?? $record;
         $heading = array('hu' => 'Építési napló', 'zh' => '施工日志');
         $updated = array('hu' => 'Frissítve: ' . $date['hu'], 'zh' => '更新于' . $date['zh']);
         $replacement = '<section class="hhf-section hhf-journal" id="hhf-epitesi-naplo" aria-labelledby="hhf-journal-title" data-hcu-root data-hcu-home="1" data-hcu-portrait="1" data-language-protect="" lang="hu">'
             . '<div class="hhf-container hcu-home-film"><div class="hcu-film-meta">'
             . harmat_cu_text('span', $heading, ' class="hhf-eyebrow"')
             . harmat_cu_text('time', $updated, ' datetime="' . esc_attr($record['date']) . '"') . '</div>'
-            . harmat_cu_text('h2', $record['title'], ' id="hhf-journal-title"')
-            . harmat_cu_text('p', $record['summary']) . harmat_cu_journal_film($record)
+            . harmat_cu_text('h2', $intro['title'], ' id="hhf-journal-title"')
+            . harmat_cu_text('p', $intro['summary']) . harmat_cu_journal_film($record)
             . harmat_cu_text('p', $record['note'], ' class="hcu-note"')
             . '<a class="hhf-text-link" href="https://harmat22.hu/epitesi-naplo/#construction-' . esc_attr($record['id']) . '">'
             . harmat_cu_text('span', array('hu' => 'További építési hírek', 'zh' => '查看全部施工日志'))
