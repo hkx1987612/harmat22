@@ -1,0 +1,16 @@
+#tools button,#floors button{touch-action:manipulation}
+:is(#marks,#earlyMarks)>button.live:not(.lit){
+ color:#fff;background:#064f40;border:1px solid #fff;box-shadow:0 2px 6px #071e2775,0 0 0 1px #112c2040;
+}
+@media(min-width:1000px){
+ :is(#marks,#earlyMarks)>button.live{min-width:52px;min-height:39px;font-size:17px;font-weight:700}
+ :is(#phaseLayer,#earlyPhases) .phaseTag{font-size:16px;min-height:36px}
+}
+@media(min-width:2000px){
+ :is(#marks,#earlyMarks)>button.live{min-width:74px;min-height:54px;font-size:25px}
+ :is(#phaseLayer,#earlyPhases) .phaseTag{font-size:23px;min-height:52px}
+}
+@media(min-width:3000px){
+ :is(#marks,#earlyMarks)>button.live{min-width:98px;min-height:74px;font-size:33px}
+ :is(#phaseLayer,#earlyPhases) .phaseTag{font-size:31px;min-height:68px}
+}

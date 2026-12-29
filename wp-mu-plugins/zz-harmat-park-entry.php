@@ -43,7 +43,8 @@ function harmat_park_public_bundle() {
         return '';
     }
 
-    $bundle = harmat_park_asset_dir();
+    // The high-resolution selector ships independently of the shared navigation and home tour.
+    $bundle = '/uploads/harmat-3d-b72bb3c09e80/';
     foreach (array('tour.html', 'tour.js', 'index.html', 'entry.css', 'app.js', 'wire.js', 'park-2d6a24aeb650.bin',
                    'detailed-59e4da5083cd.bin', 'plans-3a71922f92a3.bin') as $asset) {
         if (!is_readable(WP_CONTENT_DIR . $bundle . $asset)) {
