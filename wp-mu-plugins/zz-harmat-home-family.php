@@ -347,8 +347,9 @@ function harmat_home_family_output($html) {
             . 'body.home.page-id-164 #harmat-home-family img[data-hhf-showroom-exterior]{aspect-ratio:1706/1280!important;height:auto!important;object-fit:contain!important}'
             . '</style>';
         $resources .= harmat_home_family_buying_styles();
+        $resources .= harmat_home_family_park_tour($replacement);
         if (strpos($replacement,'data-hcu-home="1"')!==false && function_exists('harmat_cu_resources')) {
-            $resources.=harmat_cu_resources();
+            $resources.=harmat_cu_resources(strpos($replacement,'data-hcu-portrait="1"')!==false);
         }
         foreach (array('pannellum.css','home-family.css') as $name) {
             if (!isset($pins[$name])) return $html;
@@ -382,6 +383,84 @@ function harmat_home_family_buffer() {
     });
 }
 add_action('template_redirect','harmat_home_family_buffer',-4000);
+
+// Reuse the published viewer, keeping the pinned showroom and its tab controls intact.
+function harmat_home_family_park_tour(string &$markup): string {
+    if (!function_exists('harmat_park_asset_dir')) return '';
+    $base = harmat_park_asset_dir();
+    if (!is_readable(WP_CONTENT_DIR . $base . 'tour.html') || !is_readable(WP_CONTENT_DIR . $base . 'tour.js')) return '';
+    $tab = '<span data-i18n="panoramaLocation">Környezet</span>';
+    $location = 'id="hhf-panorama-panel-location"';
+    $notice = '<div class="hhf-panorama-panel" id="hhf-panorama-panel-notice"';
+    foreach (array($tab, $location, $notice) as $marker) {
+        if (substr_count($markup, $marker) !== 1) return '';
+    }
+    $start = strpos($markup, '>', strpos($markup, $location));
+    $end = strpos($markup, $notice);
+    if ($start === false || $end <= $start) return '';
+    $slot = '<div data-hhf-tour="' . esc_url(content_url($base . 'tour.html')) . '" data-language-protect="">'
+        . '<a href="/virtualis-lakasvalaszto/">Virtuális lakásválasztó</a></div></div>';
+    $markup = substr_replace($markup, $slot, $start + 1, $end - $start - 1);
+    $markup = str_replace($tab, '<span data-hhf-tour-label data-language-protect="">3D séta</span>', $markup);
+    return <<<'HTML'
+<style id="hhf-park-tour-css">
+#harmat-home-family [data-hhf-tour]{width:100%;height:100%;display:grid;place-items:center}
+#harmat-home-family [data-hhf-tour] iframe{display:block;width:100%;height:100%;border:0;position:absolute;inset:0}
+#harmat-home-family [data-hhf-tour] a{color:white;text-decoration:underline}
+</style>
+<script id="hhf-park-tour-js">
+document.addEventListener('DOMContentLoaded',function(){
+    const root=document.getElementById('harmat-home-family');
+    const panel=document.getElementById('hhf-panorama-panel-location');
+    const slot=panel && panel.querySelector('[data-hhf-tour]');
+    const label=root && root.querySelector('[data-hhf-tour-label]');
+    if(!slot || !label) return;
+    const link=slot.querySelector('a');
+    let frame;
+    function sync(){
+        const zh=root.lang.startsWith('zh');
+        const title=zh?'园区巡游':'3D séta';
+        if(label.textContent!==title) label.textContent=title;
+        link.textContent=zh?'打开虚拟选房':'Virtuális lakásválasztó';
+        link.href='/virtualis-lakasvalaszto/'+(zh?'#zh':'#hu');
+        if(panel.hidden){
+            if(frame) frame.remove();
+            frame=null;
+            link.hidden=false;
+        }else if(!frame){
+            frame=document.createElement('iframe');
+            frame.title=title;
+            frame.allowFullscreen=true;
+            frame.src=slot.dataset.hhfTour+(zh?'#zh':'#hu');
+            frame.onload=function(){
+                if(this!==frame) return;
+                const doc=this.contentDocument;
+                if(!doc || !doc.getElementById('world')){
+                    this.remove();
+                    frame=null;
+                    link.hidden=false;
+                    return;
+                }
+                doc.getElementById('homes').target='_top';
+                sync();
+            };
+            link.hidden=true;
+            slot.appendChild(frame);
+        }else{
+            frame.title=title;
+            const doc=frame.contentDocument;
+            const toggle=doc && doc.getElementById('lang');
+            if(toggle && doc.documentElement.lang.startsWith('zh')!==zh) toggle.click();
+        }
+    }
+    const observer=new MutationObserver(sync);
+    observer.observe(root,{attributes:true,attributeFilter:['lang']});
+    observer.observe(panel,{attributes:true,attributeFilter:['hidden']});
+    sync();
+});
+</script>
+HTML;
+}
 
 function harmat_home_family_buying_styles() {
     return <<<'CSS'

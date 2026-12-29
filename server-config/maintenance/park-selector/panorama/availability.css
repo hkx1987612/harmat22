@@ -1,0 +1,21 @@
+/* One red key across the model, elevation, floor plates, list and comparison. */
+#legend .closed:before {background:#ca3541}
+#legend {pointer-events:none}
+body:not([data-view=map]) #legend {
+    width:max-content;
+    max-width:calc(100% - 18px);
+    justify-content:center;
+    flex-wrap:wrap;
+    row-gap:3px;
+}
+#corner #identity.closed {color:#a01828}
+.pill.reserved,.pill.sold {background:#ffe5e5;color:#a01426}
+.unit.closed {box-shadow:inset 3px 0 #c43943}
+#plates .shape.closed {fill:#ed8e90}
+#plates .shape.closed:hover {fill:#e96a70}
+#plates .shape.closed.picked {fill:#e5656e;stroke:#8f1924;stroke-width:3}
+#plates .pins .closed rect {fill:#af1c2a}
+#plates .pins .closed:is(.picked,:hover) rect {fill:#831021;stroke:white;stroke-width:2}
+#plates .pins .pending rect {fill:#776049}
+#zones path.closed {fill:#dc2537;fill-opacity:.54}
+#zones path.closed:is(.picked,:hover,:focus-visible) {fill:#c81426;fill-opacity:.7;stroke-width:4}

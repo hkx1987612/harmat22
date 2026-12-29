@@ -67,14 +67,18 @@ function harmat_cu_registry(): array {
         'id' => '2026-11-27', 'date' => '2026-11-27', 'uploaded' => '2026-11-27',
         'status' => 'published', 'approved' => true, 'exclude_from_sharing' => true, 'sound' => true, 'date_is_publication' => true,
         'file' => '2026-11-27-harmat-epitkezes-hu', 'duration' => 168.9,
-        'title' => array('hu' => 'Az építkezéstől a bemutatóteremig', 'zh' => '从施工现场到售楼部展厅'),
+        'title' => array('hu' => 'Emeletről emeletre épül a Harmat Lakópark', 'zh' => '新家，正一层层成形'),
         'summary' => array(
-            'hu' => 'A videó a falak, pillérek és födémek építését mutatja be. A végén a bemutatóterem burkolatmintái és fürdőszobai mintadarabjai láthatók.',
-            'zh' => '先看墙柱和楼板的施工实拍，再到售楼部展厅看饰面材料和卫浴样品。',
+            'hu' => 'A légifelvételeken már jól látszik az épületek elrendezése. A falak, a pillérek és a födémek között kirajzolódnak a leendő otthonok terei. A bemutatóteremben közelről is megnézhetjük a burkolatokat és a szanitereket.',
+            'zh' => '从空中俯瞰，几栋住宅的布局一目了然。走近工地，墙、柱和楼板已勾勒出家的轮廓。再走进展厅，便能细看饰面的纹理和卫浴的款式。',
+        ),
+        'film_label' => array(
+            'hu' => '2:49 · Magyar narráció és felirat',
+            'zh' => '2 分 49 秒 · 匈牙利语旁白及字幕',
         ),
         'note' => array(
-            'hu' => 'Magyar narrációval és felirattal. A bemutatóteremben látható anyagok és szerelvények minták; a pontos műszaki tartalmat az adott lakás dokumentációja rögzíti.',
-            'zh' => '配有匈牙利语旁白和字幕。展厅材料和卫浴为样品，具体配置以对应房源文件为准。',
+            'hu' => 'A kiállított minták tájékoztató jellegűek. A pontos felszereltséget a kiválasztott lakás műszaki leírása tartalmazza.',
+            'zh' => '展厅样品仅供参考，实际交付配置以所选房源的技术说明为准。',
         ),
     );
     $records[] = array(
@@ -221,6 +225,7 @@ function harmat_cu_journal_markup(array $records): string {
         $html .= '<article class="hcu-entry" id="construction-' . esc_attr($record['id']) . '" data-hcu-date="' . esc_attr($record['date']) . '">'
             . harmat_cu_text('time', harmat_cu_record_date_label($record), ' datetime="' . esc_attr($record['date']) . '"')
             . harmat_cu_text('h3', $record['title']) . harmat_cu_text('p', $record['summary'])
+            . (isset($record['film_label']) ? harmat_cu_text('span', $record['film_label'], ' class="hcu-film-label"') : '')
             . harmat_cu_journal_film($record) . harmat_cu_text('p', $record['note'], ' class="hcu-note"') . '</article>';
     }
     return $html . '</section>';
@@ -229,9 +234,14 @@ function harmat_cu_journal_markup(array $records): string {
 // Only replace the exact manifest-pinned old journal fragment, never native form HTML.
 function harmat_cu_home_teaser($html) {
     if (!is_string($html) || strpos($html, 'data-hcu-home') !== false) return $html;
-    $records = harmat_cu_records(array_values(array_filter(harmat_cu_registry(), static function ($record) {
-        return empty($record['journal_only']);
-    })));
+    $records = harmat_cu_records();
+    $preview = '2026-12-27-harmat-home-fodem-30s-hu';
+    $use_preview = ($records[0]['id'] ?? '') === '2026-12-27' && harmat_cu_media_ready($preview);
+    if (!$use_preview) {
+        $records = array_values(array_filter($records, static function ($record) {
+            return empty($record['journal_only']);
+        }));
+    }
     if (!$records) return $html;
     $pattern = '~    <section class="hhf-section hhf-journal"[^>]*>[\s\S]*?    </section>~';
     if (preg_match_all($pattern, $html, $matches, PREG_OFFSET_CAPTURE) !== 1) return $html;
@@ -241,7 +251,21 @@ function harmat_cu_home_teaser($html) {
     $date_label = harmat_cu_record_date_label($record);
     $journal_link = array('hu' => 'Összes építési hír', 'zh' => '查看全部施工动态');
     $short = '2026-12-14-harmat-home-structure-51s-hu-v3';
-    if ($record['id'] === '2026-11-27' && harmat_cu_media_ready($short)) {
+    if ($use_preview) {
+        $record = array_replace($record, array(
+            'video' => HARMAT_CU_MEDIA_BASE . $preview . '.mp4',
+            'poster' => HARMAT_CU_MEDIA_BASE . $preview . '.jpg',
+            'sound' => true,
+            'title' => array('hu' => 'Hogyan készül a vasbeton födém?', 'zh' => '钢筋混凝土楼板是怎么做的？'),
+            'summary' => array(
+                'hu' => 'A kivitelező a helyszínen mutatja be a födém zsaluzását és vasalását. Betonozás előtt a tervek alapján ellenőrzik a vasalást.',
+                'zh' => '施工人员现场讲解楼板如何支模、钢筋怎样布置，以及浇筑混凝土前如何对照图纸复核钢筋。'),
+            'note' => array('hu' => '30 másodperc · Magyar hang és felirat. A látványtervek illusztrációk.', 'zh' => '30 秒 · 匈牙利语原声及字幕。片中效果图仅供参考。'),
+        ));
+        $date = harmat_cu_date_label($record['date']);
+        $date_label = array('hu' => 'Frissítve: ' . $date['hu'], 'zh' => '施工日志更新：' . $date['zh']);
+        $journal_link = array('hu' => 'A teljes film az építési naplóban', 'zh' => '查看施工日志完整版');
+    } elseif ($record['id'] === '2026-11-27' && harmat_cu_media_ready($short)) {
         $record = array_replace($record, array(
             'video' => HARMAT_CU_MEDIA_BASE . $short . '.mp4',
             'poster' => HARMAT_CU_MEDIA_BASE . $short . '.jpg',
@@ -255,7 +279,8 @@ function harmat_cu_home_teaser($html) {
         $date_label = array('hu' => 'Naplóbejegyzés: ' . $date['hu'], 'zh' => '施工日志：' . $date['zh']);
         $journal_link = array('hu' => 'Teljes videó az építési naplóban', 'zh' => '在施工日志观看完整版');
     }
-    $replacement = '<section class="hhf-section hhf-journal" id="hhf-epitesi-naplo" aria-labelledby="hhf-journal-title" data-hcu-root data-hcu-home="1" data-language-protect="" lang="hu">'
+    $replacement = '<section class="hhf-section hhf-journal" id="hhf-epitesi-naplo" aria-labelledby="hhf-journal-title" data-hcu-root data-hcu-home="1"'
+        . ($use_preview ? ' data-hcu-portrait="1"' : '') . ' data-language-protect="" lang="hu">'
         . '<div class="hhf-container hhf-journal-grid"><div class="hcu-home-media">' . harmat_cu_player($record) . '</div><div class="hhf-journal-copy">'
         . harmat_cu_text('p', array('hu' => 'Építési napló', 'zh' => '施工日志'), ' class="hhf-eyebrow"')
         . harmat_cu_text('time', $date_label, ' class="hhf-journal-date" datetime="' . esc_attr($record['date']) . '"')
@@ -303,7 +328,24 @@ body.home.page-id-164 #harmat-home-family [data-hcu-home] .hhf-journal-grid{grid
 body.home.page-id-164 #harmat-home-family [data-hcu-home] .hcu-home-media{min-width:0}
 body.home.page-id-164 #harmat-home-family [data-hcu-home] h2{font-size:30px;margin-top:12px}
 @media(max-width:900px){body.home.page-id-164 #harmat-home-family [data-hcu-home] .hhf-journal-grid{grid-template-columns:1fr}}
+body.home.page-id-164 #harmat-home-family [data-hcu-portrait] .hhf-journal-grid{grid-template-columns:minmax(220px,295px) minmax(0,460px);justify-content:center;gap:clamp(32px,6%,84px)}
+body.home.page-id-164 #harmat-home-family [data-hcu-portrait] .hcu-player{aspect-ratio:9/16;overflow:hidden;border-radius:6px}
+@media(max-width:720px){
+body.home.page-id-164 #harmat-home-family [data-hcu-portrait] .hhf-journal-grid{grid-template-columns:minmax(0,460px);gap:22px}
+body.home.page-id-164 #harmat-home-family [data-hcu-portrait] .hcu-home-media{width:min(100%,255px);margin:auto}
+}
 @media(max-width:620px){[data-hcu-root].hcu-updates{padding:20px 14px;margin-top:20px}[data-hcu-root] h2,#harmat-construction-updates h2,body.home.page-id-164 #harmat-home-family [data-hcu-home] h2{font-size:26px}[data-hcu-root] h3,#harmat-construction-updates h3{font-size:23px}[data-hcu-root] .hcu-entry{padding-top:22px;margin-top:22px}[data-hcu-root] .hcu-play-icon{width:48px;height:48px;font-size:21px}}
+#harmat-construction-updates .hcu-film-label{display:block;color:#466457;font-size:14px;line-height:1.55;margin:0 0 8px}
+#harmat-construction-updates #construction-2026-11-27 h3{font:600 26px/1.35 var(--hd-font,Arial,sans-serif);text-wrap:balance;margin:8px 0 12px}
+#construction-2026-11-27 h3+p{max-width:76ch;font-size:17px;line-height:1.75;margin-bottom:12px;text-wrap:pretty}
+#harmat-construction-updates #construction-2026-11-27 .hcu-note{font-size:15px;line-height:1.65;color:#486054;margin:5px 0 0;max-width:74ch;text-wrap:balance}
+@media(min-width:681px) and (max-width:1180px){
+    #harmat-construction-updates #construction-2026-11-27 .hcu-note{margin-inline-end:130px}
+}
+@media(max-width:620px){
+    #harmat-construction-updates #construction-2026-11-27 h3{font-size:22px}
+    #construction-2026-11-27 h3+p{font-size:16px;line-height:1.7}
+}
 </style>
 CSS;
 }
@@ -392,7 +434,7 @@ JS;
         "video.muted=player.getAttribute('data-hcu-sound')!=='1';video.defaultMuted=video.muted;", $script) : $script;
 }
 
-function harmat_cu_resources(): string { return harmat_cu_styles() . harmat_cu_runtime(); }
+function harmat_cu_resources(bool $use_sound_flag = false): string { return harmat_cu_styles() . harmat_cu_runtime($use_sound_flag); }
 
 function harmat_cu_journal_output($html) {
     if (!is_string($html) || !harmat_cu_context() || !($records = harmat_cu_records())

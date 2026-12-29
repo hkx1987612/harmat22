@@ -6,7 +6,7 @@
 defined('ABSPATH') || exit;
 
 function harmat_park_asset_dir() {
-    return '/uploads/harmat-3d-cb50bd810191/';
+    return '/uploads/harmat-3d-ee3b8db2fcf7/';
 }
 
 // Keep the navigation off account, admin, embedded, classic and preview routes.

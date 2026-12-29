@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {compile,lib,read,src,replace}=require(path.resolve('release/assemble.cjs'));
 const parts=path.resolve('../../server-config/maintenance/park-selector/panorama');
 const part=name=>read(path.join(fs.existsSync(path.join(__dirname,name))?__dirname:parts,name));
-const output='web/fast/', gallery='../../wp-plugins/harmat22-map-redesign/assets/harmat-3d/';
+const output='web/status/', gallery='../../wp-plugins/harmat22-map-redesign/assets/harmat-3d/';
 const sharp=require(require.resolve('sharp',{paths:[lib]}));
 const save=(file,data)=>fs.writeFileSync(output+file,data);
 async function run(){
@@ -35,7 +35,7 @@ async function run(){
  save('index.html',selectors(html));
  save('global.css',part('global.css'));
  save('global.js',part('global.js'));
- save('entry.css',selectors(part('entry.css'))+'\n'+part('visit.css')+'\n'+part('arrival.css')+'\n'+part('compact.css')+'\n#explore::before,#explore::after{display:none!important}');
+ save('entry.css',selectors(part('entry.css'))+'\n'+part('visit.css')+'\n'+part('arrival.css')+'\n'+part('compact.css')+'\n#explore::before,#explore::after{display:none!important}\n'+part('availability.css'));
  for(let i=0;i<12;i++)for(const type of ['webp','json']){
   const name='view-'+i+'.'+type;
   fs.copyFileSync('checks/panorama/instant/frames/park-'+name,output+name);
@@ -69,17 +69,20 @@ async function run(){
  app=replace(app,"let cn=location.hash!=='#hu'", "let cn=window.arrival?document.documentElement.lang!=='hu':location.hash!=='#hu'");
  app=replace(app,"row.append(asset(b+'-1'),copy,icon(ChevronRight))","const img=node('img');img.src='thumb-'+b+'.webp';img.alt='';row.append(img,copy,icon(ChevronRight))");
  const positioned=part('ground-phases.js').replace('"./phase-labels.js"',JSON.stringify(path.join(__dirname,'phase-labels.js')));
- const park=`import {attachBuildingHover} from ${JSON.stringify(path.join(parts,'building-hover.js'))};\n`+
+ const originalPark=`import {attachBuildingHover} from ${JSON.stringify(path.join(parts,'building-hover.js'))};\n`+
    require('./camera.cjs')(src('park.js'),replace);
+ const status=require('./availability.cjs')({app,park:originalPark,replace,read,part,src,parts});
+ const {park,modules}=status;
+ app=status.app;
  if(process.argv.includes('--qa')){
    const probe=src('check-panes.cjs');
    const hook=probe.slice(probe.indexOf('const probe=()'),probe.indexOf('const source=')).replace("if(selected!==u||","if((visible&&selected!==u)||");
    const testPark=replace(replace(park,'  renderer.render(scene,eye);','  if(window.geometryOnly)eye.updateMatrixWorld();else renderer.render(scene,eye);'),
     ' return {show,refresh:draw',hook+'probe(); return {show,refresh:draw');
-   const test=await compile(app,'iife',{sync,park:testPark,phases:positioned});
-   fs.writeFileSync('checks/panorama/test-picker.js',dock+'\n'+test);return;
+   const test=await compile(app,'iife',{sync,park:testPark,phases:positioned,...modules});
+   fs.writeFileSync('checks/panorama/test-picker.js',test);return;
  }
- const picker=await compile(app,'iife',{sync,park,phases:positioned});
+ const picker=await compile(app,'iife',{sync,park,phases:positioned,...modules});
  save('app.js',"\nwindow.catalogReady.then(ok=>{if(!ok){const p=document.getElementById('pending');p.classList.add('failed');p.textContent=location.hash==='#hu'?'A modell nem tölthető be.':'选房数据暂时无法加载。';return;}\n"+picker+'\n});');
 }
 run().catch(e=>{console.error(e.message.slice(0,400));process.exitCode=1});
