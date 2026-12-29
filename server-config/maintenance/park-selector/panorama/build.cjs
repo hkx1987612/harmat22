@@ -1,13 +1,14 @@
 // Run in the private park-arrival build workspace. This only builds a local package.
 const fs=require('node:fs'),path=require('node:path');
-const {compile,lib,read,src,replace}=require('../release/assemble.cjs');
-const output='web/panorama/', gallery='../../wp-plugins/harmat22-map-redesign/assets/harmat-3d/';
+const {compile,lib,read,src,replace}=require(path.resolve('release/assemble.cjs'));
+const part=name=>read(path.join(__dirname,name));
+const output='web/steady/', gallery='../../wp-plugins/harmat22-map-redesign/assets/harmat-3d/';
 const sharp=require(require.resolve('sharp',{paths:[lib]}));
 const save=(file,data)=>fs.writeFileSync(output+file,data);
 async function run(){
  fs.mkdirSync(output+'gallery',{recursive:true});
  for(const name of fs.readdirSync('web/rc')){
-   if(['app.js','index.html','tour.html'].includes(name)||fs.existsSync(output+name))continue;
+   if(['app.js','index.html','tour.html','wire.js'].includes(name)||fs.existsSync(output+name))continue;
    fs.cpSync('web/rc/'+name,output+name,{recursive:true});
  }
  for(const id of ['A1','A2','A3','A4']){
@@ -20,12 +21,26 @@ async function run(){
    if(!fs.existsSync(target+'.webp'))await sharp(file).resize(224).webp({quality:82}).toFile(target+'.webp');
  }
  let html=read('web/rc/index.html');
- html=replace(html,'</head>','<link rel="stylesheet" href="entry.css"></head>');
+ html=replace(html,'</head>','<link rel="stylesheet" href="entry.css"><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>');
+ html=replace(html,'background:linear-gradient(#0b281c27,#142d2966),center/cover url(cover.jpg);','background:#dfecec;');
  html=replace(html,'<section id="stage">','<div id="land"><section id="stage">');
- html=replace(html,'<aside>',read('panorama/dock.html')+'</div><aside>');
- html=replace(html,'<dialog id="modal">',read('panorama/visit.html')+'<dialog id="modal">');
+ html=replace(html,'<aside>',part('dock.html')+'</div><aside>');
+ html=replace(html,'<dialog id="modal">',part('visit.html')+'<dialog id="modal">');
  save('index.html',html);
- save('entry.css',read('panorama/entry.css')+'\n'+read('panorama/visit.css'));
+ save('entry.css',part('entry.css')+'\n'+part('visit.css'));
+ // Start the same anonymous model request alongside the plans, not after parsing the catalogue.
+ const wire=replace(read('web/rc/wire.js'),"if(document.querySelector('#space')){",`if(document.querySelector('#space')){
+   if(window.WebGL2RenderingContext && !navigator.connection?.saveData){
+     const request=window.getAsset;
+     const first=request('park');
+     first.catch(()=>{}); // The renderer handles rejection when it consumes the promise.
+     window.getAsset=(name,progress)=>{
+       if(name!=='park')return request(name,progress);
+       window.getAsset=request;
+       return first;
+     };
+   }`);
+ save('wire.js',wire);
  const tour=replace(read('web/rc/tour.html'),'</head>','<style>header{display:none}#waiting strong{font-family:Georgia,serif}</style></head>');
  save('tour.html',tour);
  const sync=read('release/catalog.js').replace('export async function catalogue','async function catalogue').replace('const clock=', 'const publicClock=').replace('checked=clock()', 'checked=publicClock()')+
@@ -36,10 +51,11 @@ async function run(){
  app=replace(app,"$('brand').onclick=()=>change(null);",
  "const syncDock=mountDock(enterPhase,change,()=>{if(renderer?.spinning)renderer.spin()});$('brand').onclick=()=>change(null);");
  const esbuild=require(require.resolve('esbuild',{paths:[lib]}));
- const dock=(await esbuild.build({stdin:{contents:replace(read('panorama/dock.js'),'export function mountDock','window.mountDock=function mountDock'),resolveDir:lib},minify:true,bundle:true,write:false})).outputFiles[0].text;
+ const dock=(await esbuild.build({stdin:{contents:replace(part('dock.js'),'export function mountDock','window.mountDock=function mountDock'),resolveDir:lib},minify:true,bundle:true,write:false})).outputFiles[0].text;
  app=replace(app,"row.append(asset(b+'-1'),copy,icon(ChevronRight))","const img=node('img');img.src='thumb-'+b+'.webp';img.alt='';row.append(img,copy,icon(ChevronRight))");
- const positioned=read('panorama/ground-phases.js');
- const park=require('./camera.cjs')(src('park.js'),replace);
+ const positioned=part('ground-phases.js');
+ const park=`import {attachBuildingHover} from ${JSON.stringify(path.join(__dirname,'building-hover.js'))};\n`+
+   require('./camera.cjs')(src('park.js'),replace);
  if(process.argv.includes('--qa')){
    const probe=src('check-panes.cjs');
    const hook=probe.slice(probe.indexOf('const probe=()'),probe.indexOf('const source=')).replace("if(selected!==u||","if((visible&&selected!==u)||");

@@ -31,7 +31,15 @@ module.exports=function previewPark(src,replace){
  p=replace(p,'phase?new V(-.2,.92,1)','phase?new V(-.52,1.18,-1)');
  p=replace(p,'phase?[105,86]','phase?[122,102]');
  p=replace(p,'if(phase){block.visible=keys.includes(code);continue}', 'if(phase){block.visible=true;continue}');
- p=replace(p,'if(hit.code&&hit.code!==id)onBlock(hit.code);','if(hit.code&&hit.code!==id&&(!phase||keys.includes(hit.code)))onBlock(hit.code);');
+ p=replace(p,"view.classList.remove('in-phase');","preview.clear();");
+ p=replace(p,' let down;',` const allowed=code=>!phase||keys.includes(code);
+ const preview=attachBuildingHover({canvas,buildings,plates,pick,draw,allowed,live:keys,
+  active:()=>ready&&visible&&!id&&!whole&&!spin,
+  phaseHit:(x,y)=>!phase&&phases.contains(x,y)});
+ let down;`);
+ p=replace(p,/  if\(ready&&visible&&!id&&!phase&&!whole&&e.pointerType==='mouse'\)\{[^}]+\}/,
+   '  if(!id){preview.move(e);return}');
+ p=replace(p,'if(hit.code&&hit.code!==id)onBlock(hit.code);','if(hit.code&&hit.code!==id&&allowed(hit.code))onBlock(hit.code);');
  p=replace(p,'createPhases(group,onPhase)','createPhases(group,onPhase,scene)');
  p=replace(p,'  sightline();','  sightline();\n  phases.beforeRender(eye,numbered&&!id&&!whole&&!phase,view.clientWidth);');
  return p;

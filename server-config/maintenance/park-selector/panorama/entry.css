@@ -27,7 +27,27 @@ body.panorama{overflow:hidden}
 .panorama #tools :is(#spin,#island,#tags){display:none}
 .panorama #marks > button:not(.live){display:none}
 .panorama #marks > button.live{border:1px solid #fff9}
+/* The site already has a brand, navigation and language control. */
+.embedded:not(:fullscreen) .panorama header{display:none}
+.embedded:not(:fullscreen) .panorama main{height:100vh;height:100dvh}
+.embedded:not(:fullscreen) .panorama header:has(#compare:enabled){
+ display:flex;position:absolute;inset:10px 12px auto auto;z-index:4;
+ height:auto;padding:0;border:0;background:transparent
+}
+.embedded:not(:fullscreen) .panorama #brand{display:none}
+body #pending:not([hidden]):not(.failed){
+ color:transparent;text-shadow:none;background:#dfecec
+}
+body #pending.failed:not([hidden]){color:var(--ink);text-shadow:none}
+#pending:not([hidden])::after{border-color:#b3cbc2;border-top-color:var(--green)}
 .panorama #phaseLayer .phaseTag{font-weight:600}
+#space canvas[data-hover-block]:not(:active){cursor:pointer}
+#marks > button.live.lit{
+ background:#ffdf91;color:#193e32;border-color:#fff1cc;
+ box-shadow:0 0 0 2px #845a25,0 3px 8px #132a2666
+}
+.building.lit,.building:focus-visible{background:#fff3d8;box-shadow:inset 4px 0 #b2823c}
+#directBlocks button.lit{outline:2px solid #b2823c;outline-offset:1px}
 .panorama #phaseLayer .area-B,.panorama #phaseLayer .area-C{--phase:#3c4748}
 .panorama #phaseLayer .area-A{--phase:#006248}
 .panorama #phaseLayer .halo-A{stroke-width:6}

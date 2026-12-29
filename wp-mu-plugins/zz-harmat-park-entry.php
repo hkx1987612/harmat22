@@ -5,23 +5,52 @@
  */
 defined('ABSPATH') || exit;
 
-add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
-    if ($previous !== false || $tag !== 'lakaspark_360' || !is_array($atts)
-        || strtolower((string) ($atts['scene'] ?? '')) !== 'start'
-        || is_admin() || !is_page(8244) || is_preview() || is_feed() || is_embed()
+function harmat_park_public_bundle() {
+    if (is_admin() || !is_page(8244) || is_preview() || is_feed() || is_embed()
         || !in_array($_SERVER['REQUEST_METHOD'] ?? '', array('GET', 'HEAD'), true)
         || trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/') !== 'virtualis-lakasvalaszto'
         || isset($_GET['hm_home_embed']) || isset($_GET['elementor-preview'])
         || isset($_GET['classic'])) {
-        return $previous;
+        return '';
     }
 
-    $bundle = '/uploads/harmat-3d-60782e3f08dc/';
+    $bundle = '/uploads/harmat-3d-6683572f1762/';
     foreach (array('tour.html', 'tour.js', 'index.html', 'entry.css', 'app.js', 'wire.js', 'park-2d6a24aeb650.bin',
                    'detailed-59e4da5083cd.bin', 'plans-3a71922f92a3.bin') as $asset) {
         if (!is_readable(WP_CONTENT_DIR . $bundle . $asset)) {
-            return $previous;
+            return '';
         }
+    }
+    return $bundle;
+}
+
+// The static introduction precedes the shortcode in the HTML stream.
+add_action('wp_head', static function () {
+    if (!harmat_park_public_bundle()) {
+        return;
+    }
+    ?>
+    <script id="h22-park-boot" data-no-optimize="1">
+    document.documentElement.classList.add('h22-entering');
+    window.addEventListener('load', () => document.documentElement.classList.remove('h22-entering'), {once:true});
+    </script>
+    <style id="h22-park-first-paint">
+    .h22-entering .harmat-virtual-static-intro {display:none!important}
+    .h22-entering #content {min-height:100vh}
+    .h22-entering :is(#masthead,#content,#harmat-internal-language,.harmat-local-ai-launch) {opacity:0!important}
+    body.h22-park-open #masthead #my-sticky-header:not(.elementor-sticky__spacer) {animation:none!important;visibility:visible!important}
+    </style>
+    <?php
+}, 1);
+
+add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
+    if ($previous !== false || $tag !== 'lakaspark_360' || !is_array($atts)
+        || strtolower((string) ($atts['scene'] ?? '')) !== 'start') {
+        return $previous;
+    }
+    $bundle = harmat_park_public_bundle();
+    if (!$bundle) {
+        return $previous;
     }
 
     ob_start();
@@ -31,6 +60,18 @@ add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
     body.admin-bar #h22-park {height:calc(100dvh - var(--hd-header,84px) - var(--wp-admin--admin-bar--height,32px))}
     #h22-park > .hd-map-head {display:none}
     #h22-park-frame {display:block;position:absolute;inset:0;border:0;margin:0;padding:0;width:100%;max-width:none;height:100%!important;max-height:none!important}
+    #h22-park[aria-busy="true"] {background:#dfecec}
+    #h22-park[aria-busy="true"] iframe {visibility:hidden}
+    #h22-park > .h22-park-alternative {
+        position:absolute;top:calc(50% + 28px);left:0;right:0;text-align:center;
+        color:#105644;font-size:16px;text-decoration:underline
+    }
+    #h22-park[aria-busy="true"]::after {
+        content:"";position:absolute;top:50%;left:50%;width:24px;height:24px;margin:-12px;
+        border:2px solid #b3cbc2;border-top-color:#105644;border-radius:50%;animation:h22-park-turn .9s linear infinite
+    }
+    @keyframes h22-park-turn {to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce) {#h22-park[aria-busy="true"]::after {animation:none}}
     #h22-park + .harmat-virtual-static-intro {max-width:1450px;margin:0 auto;padding:20px 3%;box-sizing:border-box}
     body.h22-park-open.hd-ready .harmat-local-ai-launch[data-hap-ready="1"] {
         position:fixed!important;left:auto!important;margin:0!important;
@@ -55,16 +96,14 @@ add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
         if (!host || host.querySelector('iframe')) return;
         const root = document.documentElement;
         const base = new URL(host.dataset.base, location.origin);
-        const classic = () => location.replace('/virtualis-lakasvalaszto/?classic=1');
+        const classicPath = '/virtualis-lakasvalaszto/?classic=1';
+        const classic = () => location.replace(classicPath);
         if (base.origin !== location.origin) return classic();
         const frame = document.createElement('iframe');
         const params = new URLSearchParams(location.search);
         const building = params.get('building') || '';
         const url = new URL('index.html', base);
-        if (/^A[1-4]$/.test(building)) {
-            url.pathname = base.pathname + 'index.html';
-            url.searchParams.set('building', building);
-        }
+        if (/^A[1-4]$/.test(building)) url.searchParams.set('building', building);
         let lang = root.dataset.harmatLanguage;
         if (!lang) {
             try { lang = sessionStorage.getItem('harmat.public.language.v1'); } catch (_) {}
@@ -88,9 +127,26 @@ add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
             const toggle = inner && inner.getElementById('lang');
             if (toggle && toggle.textContent && inner.documentElement.lang.startsWith('zh') !== zh) toggle.click();
         }
+        let slowLoad;
+        const alternative = document.createElement('a');
+        alternative.className = 'h22-park-alternative';
+        alternative.href = classicPath;
         frame.addEventListener('load', () => {
             const doc = frame.contentDocument;
             if (!doc || !doc.getElementById('lang')) return classic();
+            const pending = doc.getElementById('pending');
+            if (!pending) return classic();
+            // Reveal only the completed scene, or the real error/list fallback.
+            const reveal = () => {
+                if (!pending.hidden && !pending.classList.contains('failed')) return;
+                scene.disconnect();
+                clearTimeout(slowLoad);
+                alternative.remove();
+                host.removeAttribute('aria-busy');
+            };
+            const scene = new MutationObserver(reveal);
+            scene.observe(pending, {attributes:true, attributeFilter:['hidden','class']});
+            reveal();
             const style = doc.createElement('style');
             style.textContent = 'html:not(:fullscreen) #lang{display:none}';
             doc.head.appendChild(style);
@@ -116,6 +172,7 @@ add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
             const header = document.querySelector('#masthead.site-header');
             const intro = document.querySelector('.harmat-virtual-static-intro');
             if (header) header.after(host);
+            root.classList.remove('h22-entering');
             function fit() {
                 const top = header ? header.offsetHeight : 0;
                 const bar = document.getElementById('wpadminbar');
@@ -142,6 +199,12 @@ add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
                 }
                 sync();
             }).observe(root, {attributes:true, attributeFilter:['data-harmat-language']});
+            host.setAttribute('aria-busy', 'true');
+            slowLoad = setTimeout(() => {
+                alternative.textContent = (root.dataset.harmatLanguage || requested) === 'zh-Hans'
+                    ? '打开经典选房' : 'Klasszikus lakásválasztó';
+                host.append(alternative);
+            }, 12000);
             frame.src = url.href;
             host.append(frame);
         }
