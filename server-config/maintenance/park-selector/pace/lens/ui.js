@@ -24,19 +24,22 @@ function menu(title){
  body.append(top);extra.replaceChildren(body);extra.setAttribute('aria-label',title);
  return body
 }
-function showHomes(){
- const body=menu(t('收藏与对比','Kedvencek és összevetés'));
- const ids=[...new Set([...hearts,...compare.map(u=>u.code)])];
+function showHomes(filtered=false){
+ const ids=filtered?units.filter(valid).sort((a,b)=>(a.price??Infinity)-(b.price??Infinity)||a.code.localeCompare(b.code)).map(u=>u.code):
+  [...new Set([...hearts,...compare.map(u=>u.code)])];
+ const body=menu(filtered?t('符合条件的房源 · '+ids.length,ids.length+' találat'):t('收藏与对比','Kedvencek és összevetés'));
  const seen=node('div','saved-list');
+ seen.lang=document.documentElement.lang;
+ seen.dataset.filtered=String(filtered);
  for(const id of ids){
   const u=byCode(id),line=row(u);
-  line.querySelector('.info').onclick=()=>{extra.close();resetFilter();change(u.b);choose(u)};
+  line.querySelector('.info').onclick=()=>{extra.close();if(!filtered)resetFilter();choose(u)};
   for(const key of ['.add','.heart']){
-   const b=line.querySelector(key),run=b.onclick;b.onclick=()=>{const y=seen.scrollTop;run();showHomes();extra.querySelector('.saved-list').scrollTop=y}
+   const b=line.querySelector(key),run=b.onclick;b.onclick=()=>{const y=seen.scrollTop;run();showHomes(filtered);extra.querySelector('.saved-list').scrollTop=y}
   }
   seen.append(line)
  }
- if(!ids.length)seen.append(node('p','',t('暂未收藏房源','Még nincs mentett lakás.')));
+ if(!ids.length)seen.append(node('p','',filtered?t('暂无已核实的匹配房源','Nincs igazolt találat'):t('暂未收藏房源','Még nincs mentett lakás.')));
  const see=button(t('对比房源','Összevetés')+' ('+compare.length+'/3)',Columns2,()=>{extra.close();dialog('compare')},true,'cta');
  see.disabled=!compare.length;body.append(seen,see);
  if(!extra.open)extra.showModal()
@@ -48,7 +51,7 @@ function filters(){
  const reset=button(t('重置','Alaphelyzet'),RotateCcw,()=>{resetFilter();extra.close();render()},true);
  const apply=button('',null,()=>{rooms=chosen;budget=+max.value;available=true;if(selected&&!valid(selected))selected=null;railOpen=false;extra.close();render()},true,'cta filter-apply');
  const prices=node('label','lens-max',t('含税总价上限','Legmagasabb bruttó ár')),max=node('select');
- for(const v of [0,50,60,70,80,90,100,120,150]){
+ for(const v of [0,...ceilings]){
    max.append(new Option(v?t(v*100+' 万福林',v+' millió Ft'):t('不限','Nincs felső határ'),v*1e6,false,budget===v*1e6))
  }
  prices.append(max);
@@ -56,7 +59,7 @@ function filters(){
  actions.append(reset,apply);
  function update(){
   [...pick.children].forEach((b,n)=>item(b,n===chosen));
-  const ok=u=>selling(u)&&(!chosen||u.room===chosen)&&(!+max.value||(u.price&&u.price<=+max.value));
+  const ok=u=>matchesSale(u,chosen,Number(max.value));
   tally.replaceChildren();
   for(const b of active){
    const el=node('div',code===b?'current':'');
@@ -73,7 +76,7 @@ function filters(){
 function accessories(){
  if(!document.body.classList.contains('quick-model')||railOpen)return;
  const filter=item(button(t('筛选在售房源','Szűrés'),SlidersHorizontal,filters,false,'lens-action filter-trigger'),isFiltering());
- const fav=button(t('收藏与对比','Kedvencek és összevetés'),Bookmark,showHomes,false,'lens-action fav-trigger');
+ const fav=button(t('收藏与对比','Kedvencek és összevetés'),Bookmark,()=>showHomes(),false,'lens-action fav-trigger');
  if(hearts.length||compare.length)fav.classList.add('stored');
  const walk=button(t('三维漫游','3D séta'),Box,()=>$('explore').click(),false,'lens-action lens-walk');
  toolsForBlock.querySelector('.quick-toggle').before(filter,fav,walk);

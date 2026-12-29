@@ -1,0 +1,138 @@
+/* The same dock is also used outside the park. Keep its extra controls local. */
+#parkSearch,#dock .park-results,.panorama #dock.matched #pick{display:none}
+.panorama #dock.matched .park-results{
+ display:flex;order:2;min-height:48px;min-width:172px;padding:0 16px;
+ background:var(--green);color:white;gap:12px;font-size:16px
+}
+.panorama #dock.matched .park-results:disabled{background:#e8eeeb;color:#455f57;opacity:1}
+.panorama #parkSearch{
+ display:grid;grid-template-columns:1.04fr 1fr 44px;align-items:center;
+ width:min(440px,100%);height:52px;padding:0 3px;border:1px solid #c8d6cf;border-radius:7px;
+ background:#fff;color:#123e34;font-size:14px;min-width:0
+}
+.park-field{
+ position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:9px;
+ grid-template-rows:16px 21px;align-items:center;min-width:0;padding:0 11px;cursor:pointer
+}
+.park-field+.park-field{border-inline:1px solid #d5dfda}
+.park-field>svg:first-child{width:21px;height:21px;grid-row:1/3;justify-self:center;color:#226655}
+.park-field>svg:last-child{position:absolute;width:15px;height:15px;right:9px;bottom:5px;pointer-events:none}
+.park-field>span{font-size:13px;color:#496459;white-space:nowrap;line-height:16px;pointer-events:none}
+#parkSearch select{
+ position:absolute;inset:0;appearance:none;-webkit-appearance:none;display:block;width:100%;height:100%;
+ padding:15px 25px 0 44px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;
+ font-weight:650;line-height:21px;box-shadow:none
+}
+#parkSearch .restricted select{color:#00734e}
+#parkSearch button{width:40px;height:42px;padding:0;justify-self:center}
+#parkSearch button:disabled{opacity:.42}
+#parkSearch button svg{width:17px}
+#parkSearch select:focus-visible,.near-home:focus-visible{outline:2px solid #087355;outline-offset:1px}
+:is(#marks,#earlyMarks)>button.live[data-matches]:not(.lit){background:#006b4b;box-shadow:0 0 0 2px #fff,0 3px 9px #0e201f62}
+:is(#marks,#earlyMarks)>button.live:is([data-matches="0"],[data-matches="?"]):not(.lit){background:#475a56;box-shadow:0 1px 5px #0d252443}
+:is(#marks,#earlyMarks)>button.live[data-matches]::before,#directBlocks button[data-matches]::before{
+ content:attr(data-matches);position:relative;z-index:1;order:1;background:#e1f7dc;color:#004e36;font-size:13px;font-weight:700;
+ min-width:21px;line-height:21px;border-radius:4px;padding-inline:3px;font-variant-numeric:tabular-nums
+}
+:is(#marks,#earlyMarks)>button.live:is([data-matches="0"],[data-matches="?"])::before,
+#directBlocks button:is([data-matches="0"],[data-matches="?"])::before{display:none}
+#directBlocks button[data-matches]::before{position:absolute;z-index:1;right:4px;top:4px}
+#directBlocks button:is([data-matches="0"],[data-matches="?"]) img{filter:saturate(.25);opacity:.6}
+#h22-instant .h22-image path.park-hit{fill:#35cd8160}
+#dock .park-results,#parkSearch{font-variant-numeric:tabular-nums}
+@media(min-width:841px) and (max-width:1100px){
+ .panorama #dock{padding-inline:13px;gap:10px}
+ .panorama #phaseInfo strong{font-size:21px}
+ .panorama #phaseInfo span{font-size:12px}
+ .panorama #dock :is(#pick,#explore,.park-results){padding-inline:9px;font-size:14px;min-width:0;gap:6px}
+ .panorama .choices{gap:4px;flex-shrink:0}
+ .panorama #phaseInfo{flex-shrink:0}
+}
+@media(max-width:840px){
+ .panorama #parkSearch{width:100%;order:1}
+ .panorama #directBlocks{order:2}
+ .panorama #dock .choices{order:3}
+ .panorama #dock.matched .park-results{min-width:0;padding-inline:5px;min-height:46px;font-size:15px;gap:5px}
+ .panorama #dock{gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom))}
+ .panorama #directBlocks button{height:clamp(48px,7vh,68px)}
+}
+@media(max-width:1020px){
+ .park-field{grid-template-columns:minmax(0,1fr);column-gap:0;padding-inline:9px}
+ .park-field>span{font-size:12px}
+ .park-field>svg:first-child{display:none}
+ #parkSearch select{padding-inline:9px 23px}
+}
+@media(max-width:659px){
+ .panorama #dock #phaseInfo{display:none}
+ .panorama #parkSearch{grid-template-columns:1fr 1fr 38px}
+ #parkSearch button{min-width:36px;width:36px}
+ .panorama :is(#marks,#earlyMarks)>button.live[data-matches]{padding:2px 5px;gap:4px}
+ :is(#marks,#earlyMarks)>button.live[data-matches]::before{font-size:12px;line-height:18px;min-width:18px}
+}
+@media(max-width:370px){
+ .panorama #dock{padding-inline:7px}
+ .park-field{padding-inline:6px}
+ #parkSearch select{font-size:13px;padding-inline:6px 16px}
+ .park-field>span{font-size:11px}
+ .park-field>svg:last-child{right:3px;width:12px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .panorama #dock{flex-direction:row;align-items:center;gap:7px;padding:4px 8px}
+ .panorama #dock #phaseInfo{display:none}
+ .panorama #dock .choices{display:flex;flex-shrink:0;gap:4px}
+ .panorama #dock :is(#pick,#explore,.park-results){min-height:40px;font-size:13px;padding-inline:6px}
+ .panorama #parkSearch{height:44px}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:695px){
+ .panorama #dock #explore{font-size:0;gap:0;min-width:40px}
+ .panorama #dock :is(#pick,.park-results) svg{display:none}
+}
+/* Do not reuse the sale CTA or expose a closed home's price here. */
+.near-homes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;text-align:left}
+.near-homes h3{grid-column:1/-1;color:#456359;font-size:13px;font-weight:600;line-height:18px;margin:0}
+.near-homes .near-home{
+ display:grid;gap:2px;min-width:0;text-align:left;justify-items:stretch;justify-content:stretch;
+ border:1px solid #c9ded4;background:#f0f7f3;color:#0c493c;padding:6px 9px;line-height:1.25;font-size:14px
+}
+.near-home:hover,.near-home:focus-visible{background:#e2f1e8;border-color:#50947c}
+.near-home>span{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.near-home svg{width:15px;height:15px}
+.near-home small{color:#486058;font-size:12px;font-weight:400}
+.near-home strong{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px}
+.near-rest{font-size:13px;align-self:center;line-height:1.25;color:#51665e}
+.near-rest:only-child,.near-rest:nth-child(2){grid-column:1/-1}
+.near-rest button{font-size:13px;gap:5px;padding:0}
+.near-rest button svg{width:15px}
+#filter .near-homes{margin:9px 0 5px}
+@media(min-width:841px) and (max-height:650px), (max-height:515px) and (orientation:landscape){
+ body.has-near aside{display:block;overflow:auto}
+ body.has-near aside #results{overflow:visible}
+}
+.quick-unit>.near-homes{width:332px;padding-inline-start:13px;border-left:1px solid var(--line)}
+@media(min-width:660px) and (max-width:895px){
+ .quick-unit>.near-homes{width:298px;gap:3px 5px;padding-inline-start:7px}
+ .quick-unit .near-home{padding:5px 6px}
+ body.has-near .quick-unit .quick-thumb{width:44px}
+ body.has-near .quick-unit .quick-info .spec{white-space:normal}
+}
+@media(max-width:659px){
+ .quick-unit>.near-homes{width:auto;border:0;border-top:1px solid var(--line);padding:4px 0 0;grid-column:1/-1;grid-row:2}
+ body.quick-model.has-near:not(.with-rail) .quick-unit{grid-template-columns:42px minmax(0,1fr) repeat(3,32px);column-gap:3px}
+ body.has-near .quick-unit .quick-thumb{width:42px}
+ body.has-near .quick-unit .quick-info{grid-column:2/-1}
+ body.has-near .quick-unit .quick-info .pair{max-width:calc(100% - 102px)}
+ body.has-near .quick-unit :is(.heart,.add,.quick-close){grid-row:1;align-self:start;min-height:29px;height:29px;width:32px;min-width:32px;z-index:2}
+ body.has-near .quick-unit .add{grid-column:3}
+ body.has-near .quick-unit .heart{grid-column:4}
+ body.has-near .quick-unit .quick-close{grid-column:5}
+ body.has-near .quick-unit :is(.heart,.add,.quick-close) svg{width:17px;height:17px}
+ body.has-near .quick-unit .quick-info{justify-content:space-between}
+ body.has-near .quick-unit .pair{min-height:26px}
+ .near-homes .near-home{padding:5px 7px}
+}
+@media(max-width:659px) and (max-height:700px) and (min-height:516px){
+ body.quick-model.has-near:not(.with-rail) #dock{display:none}
+ body.quick-model.has-near:not(.with-rail) #floors{top:48%}
+ body.quick-model.has-near:not(.with-rail) #floors button{min-height:31px;height:31px}
+ body.quick-model.has-near:not(.with-rail) .quick-unit{bottom:58px}
+}

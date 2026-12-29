@@ -3,9 +3,9 @@ module.exports=({view,fast,base,save,read,replace,out})=>{
  const add=k=>read(path.join(__dirname,k));
  const ui=(a,b)=>{view.app=replace(view.app,a,b)};
  const sub=(a,b)=>{view.park=replace(view.park,a,b)};
- const index=read(path.join(out,'index.html'));
+ const index=replace(read(path.join(out,'index.html')),'<div class="choices">','<div id="parkSearch"></div><div class="choices">');
  save('index.html',index.replace('<link rel="stylesheet"', '<link rel="preload" href="app.js" as="script"><link rel="stylesheet"'));
- save('entry.css',read(path.join(out,'entry.css'))+'\n'+add('style.css'));
+ save('entry.css',read(path.join(out,'entry.css'))+'\n'+add('style.css')+'\n'+add('discovery.css'));
  save('wire.js',add('wire.js').replace('MANIFEST',read(path.resolve('lenslab/bundles.json'))));
  // Keep the production origin check, excluding the offline snapshot branch.
  base.sync=replace(base.sync,/ if\(location.hostname[\s\S]*?requireMatch\(location.origin===site\);/," requireMatch(location.origin===site);");
@@ -14,29 +14,34 @@ module.exports=({view,fast,base,save,read,replace,out})=>{
  fast.sync=base.sync;
  fast.selection=replace(fast.selection||base.selection,"if(u!==chosen&&!valid(u))return 'ghost';","if(!isClosed(u)&&u!==chosen&&!valid(u))return 'ghost';");
  fast.selection=replace(fast.selection,"if(!u||(!valid(u)&&u!==selected))continue;","if(!u)continue;");
- fast.selection=replace(fast.selection,"action(el,u,select,common.status);","if(valid(u)||u===selected)action(el,u,select,common.status);else el.style.pointerEvents='none';");
+ fast.selection=replace(fast.selection,"action(el,u,select,common.status);","if(isClosed(u)||valid(u)||u===selected)action(el,u,select,common.status);else el.style.pointerEvents='none';");
  ui("area(u.sale)],...(u.original?", "area(u.sale)],[t('户外面积','Kültéri terület'),Number.isFinite(u.outdoor)?area(u.outdoor):t('未标明','Nincs adat')],[t('均价（按销售面积估算）','Számított ár / értékesítési m²'),u.price&&u.sale?money(Math.round(u.price/u.sale))+'/m²':t('未标明','Nincs adat')],...(u.original?");
  ui("dataRows(u).slice(1,5)","dataRows(u).slice(1,7)");
  ui("if($('modal').open||$('visit').open)return;", "if(extra.open||$('modal').open||$('visit').open)return;");
  ui("if(colored)$('legend').append(node('span','open',t('在售','Elérhető')));","if(colored){const n=list(code).filter(valid).length;$('legend').append(node('span','open',isFiltering()?t(n+' 套符合',n+' találat'):t('在售','Elérhető')))}");
- ui("if($('modal').open&&modal==='compare')dialog('compare');","if($('modal').open&&modal==='compare')dialog('compare');if($('modal').open&&modal==='plan'&&selected)$('inner').querySelector('.sheet-controls .purchase')?.replaceWith(unitSummary(selected).querySelector('.purchase'));if(extra.open&&extra.querySelector('.saved-list'))showHomes();");
- ui("[50,60,70,80,100,150]","[50,60,70,80,90,100,120,150]");
+ ui("if($('modal').open&&modal==='compare')dialog('compare');","if($('modal').open&&modal==='compare')dialog('compare');if($('modal').open&&modal==='plan'&&selected)$('inner').querySelector('.sheet-controls .purchase')?.replaceWith(unitSummary(selected).querySelector('.purchase'));if(extra.open&&extra.querySelector('.saved-list'))showHomes(extra.querySelector('.saved-list').dataset.filtered==='true');");
+ ui("[50,60,70,80,100,150]","ceilings");
  fast['status-light']=require('./light.cjs')(fast['status-light']||base['status-light'],replace);
  ui("import {park} from './park';",'');
- ui('import {List,','import {Heart,Bookmark,Filter,MinusCircle,Maximize,ZoomOut,List,');
+ ui('import {List,','import {Banknote,ChevronDown,DoorOpen,Heart,Bookmark,Filter,MinusCircle,Maximize,ZoomOut,List,');
  ui(/const bootPark=[\s\S]*?const params=new URLSearchParams/,add('startup.js')+'\nconst params=new URLSearchParams');
  ui('photo.draw(code,photos,selected,heat,','photo.draw(code,photos,selected,heat||isFiltering(),');
  ui('const colored=plans||mode===','const colored=isFiltering()||plans||mode===');
  ui("if(renderer&&(mode==='map'", "if(mode==='model'&&activePreview){bar.append(chip)}else if(renderer&&(mode==='map'");
- ui("const valid=u=>(!available||selling(u))","const valid=u=>(!isFiltering()||selling(u))");
+ ui(/const valid=u=>[^;]+;/,"const valid=u=>!isFiltering()||matchesSale(u,rooms,budget);");
+ ui("code=last=u.b;resetFilter();","code=last=u.b;if(!valid(u))resetFilter();");
+ ui("e.dataset.block=k;", "e.dataset.block=k;if(active.includes(k))tallyMarker(e,k);");
  ui("level=1;resetFilter();drawer=false","level=1;drawer=false");
 
  ui("t('户型对比','Lakások összehasonlítása')","t('户型对比','Lakások összevetése')");
  // Keep the last real frame instead of inserting a photo with a different camera.
  ui(/let activePreview=[\s\S]*?(?=window.addEventListener\('no-detail')/,add('handover.js')+'\n');
- ui('function quickView(){',add('ui.js')+'\nfunction quickView(){');
- ui('header();quickView();stage();','header();quickView();accessories();stage();');
- ui('snippet.append(plan,info,action,more,close);','snippet.append(plan,info,action,saveHome(u),more,close);');
+ const model=JSON.stringify(path.join(__dirname,'match.mjs'));
+ ui('function quickView(){',`import {ceilings,matchesSale,alternatives} from ${model};\n`+add('ui.js')+'\n'+add('discovery.js')+'\nfunction quickView(){');
+ ui("snippet.append(plan,info,action,more,close);","snippet.append(plan,info,isClosed(u)?nearHomes(u):action,saveHome(u),more,close);");
+ ui("$('filter').append(unitSummary(u),head);", "const summary=unitSummary(u);if(isClosed(u))summary.querySelector('.purchase').before(nearHomes(u));$('filter').append(summary,head);");
+ ui("if(!changed){note();return}","if(!changed){note();if(!stamp)updateSearch();return}");
+ ui('header();quickView();stage();','header();updateSearch();quickView();accessories();stage();');
  ui('box.append(e,addButton(u));','box.append(e,saveHome(u),addButton(u));');
  ui('if(type===\'plan\')box.append(asset(selected.code));', "if(type==='plan')largePlan(box,selected);");
  ui('if(!pop.open)pop.showModal()', 'if(!pop.open)pop.showModal();');
@@ -61,9 +66,10 @@ module.exports=({view,fast,base,save,read,replace,out})=>{
    $('pending').hidden=true;
    window.dispatchEvent(new Event('parkpaint'));
   }`);
+ sub(' function apply(){\n  if(!ready)return;', add('match-light.js')+'\n function apply(){\n  if(!ready)return;\n  paintMatches();');
  sub("  const hit=pick(e.clientX,e.clientY,false);","  const hit=touchHit(pick(e.clientX,e.clientY,false),e);");
  sub("  let unit=null,common=false;","  let unit=null,common=false,blocked=false;");
- sub("else if(u&&eligible(u))unit=u;","else if(u&&eligible(u))unit=u;else if(u)blocked=true;");
+ sub("else if(u&&eligible(u))unit=u;","else if(u&&(isClosed(u)||eligible(u)))unit=u;else if(u)blocked=true;");
  sub("return {code:obj?.name,unit,common};","return {code:obj?.name,unit,common,blocked};");
  sub(" const allowed=code=>",add('rescue.js')+"\n const allowed=code=>");
  sub("  const compact=innerWidth<=840;","  const tablet=innerWidth>=660&&innerWidth<=1220&&innerHeight>=516;\n  const compact=innerWidth<=840;");
