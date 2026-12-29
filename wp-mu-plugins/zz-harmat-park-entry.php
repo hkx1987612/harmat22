@@ -44,7 +44,7 @@ function harmat_park_public_bundle() {
     }
 
     // The high-resolution selector ships independently of the shared navigation and home tour.
-    $bundle = '/uploads/harmat-3d-b72bb3c09e80/';
+    $bundle = '/uploads/harmat-3d-563bccc2822e/';
     foreach (array('tour.html', 'tour.js', 'index.html', 'entry.css', 'app.js', 'wire.js', 'park-2d6a24aeb650.bin',
                    'detailed-59e4da5083cd.bin', 'plans-3a71922f92a3.bin') as $asset) {
         if (!is_readable(WP_CONTENT_DIR . $bundle . $asset)) {
@@ -111,6 +111,11 @@ add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
         width:44px!important;height:44px;min-height:44px;gap:0;padding:0;font-size:0;box-shadow:none
     }
     body.h22-park-open .harmat-local-ai-launch[data-hap-ready="1"] > :not(.harmat-local-ai-avatar) {display:none}
+    @media(min-width:768px) and (max-width:1024px) {
+        html body.h22-common.h22-park-open.hd-ready .harmat-local-ai-launch[data-hap-ready="1"] {
+            right:196px!important
+        }
+    }
     @media(max-width:767px) {
         body.h22-park-open.hd-map-page {--hd-header:60px}
         body.h22-park-open #masthead #my-sticky-header .elementor-widget-opal-site-logo img {

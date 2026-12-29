@@ -1,0 +1,45 @@
+/* Short phone viewport below the site/preview heading. */
+#tools button svg,#tools button svg *{pointer-events:none}
+@media(min-width:610px) and (max-width:840px) and (max-height:478px) and (orientation:landscape){
+ .embedded:not(:fullscreen) body:not(.panorama):not(.expanded) #stage{
+    height:calc(100vh - 48px);
+    min-height:254px;
+ }
+ body[data-view=building] #legend,body[data-view=model] #legend,
+ body:not(.panorama):not([data-view=plan]):not([data-view=stack]):not([data-view=map]) #legend{
+    top:auto;bottom:14px;left:auto;right:9px;transform:none
+ }
+ body:not(.panorama) #floors{top:calc(50% + 15px)}
+ body:not(.panorama) #tools{bottom:7px}
+ body.panorama[data-view] #legend{bottom:12px;left:10px;right:auto;transform:none;top:auto}
+ body.panorama #tools button{touch-action:manipulation}
+}
+@media(min-width:684px) and (max-width:840px) and (max-height:478px) and (orientation:landscape){
+ .embedded body:not(.panorama):not(.expanded):not([data-view=phase]) main{
+    display:grid;grid-template-columns:minmax(0,1fr) 310px;
+    height:calc(100vh - 48px);
+ }
+ .embedded body:not(.panorama):not(.expanded):not([data-view=phase]) #land{
+    grid-template-rows:1fr;overflow:hidden;
+ }
+ .embedded body:not(.panorama):not(.expanded):not([data-view=phase]) aside{
+    overflow-y:auto;min-height:0;border-left:1px solid var(--line);overscroll-behavior:contain
+ }
+ .embedded body:not(.panorama):not(.expanded):not([data-view=phase]) aside>*{flex:none}
+ .embedded body:not(.panorama):not(.expanded):not([data-view=phase]) #dock{
+    position:absolute;bottom:9px;right:5px;border:0;padding:0;background:transparent
+ }
+ .embedded body:not(.panorama) #explore{font-size:0;background:#fff;width:37px;min-height:38px;gap:0;padding:0}
+ .embedded body:not(.panorama) #explore svg{flex-shrink:0}
+ .embedded body[data-view=model]:not(.expanded) #legend{
+    top:13px;bottom:auto;right:56px;left:auto;transform:none;
+ }
+ .embedded body:not(.panorama) :is(#rail,#filter){padding-inline:10px}
+ .embedded body:not(.panorama) #plates.plan{top:46px;bottom:92px}
+ .embedded body:not(.panorama) #floors button{min-height:33px}
+ .embedded body:not(.panorama) #floors{top:calc(50% + 17px)}
+ .embedded body:not(.panorama) #tools{padding:2px}
+ .embedded body:not(.panorama) #tools button:not(.spread){width:36px}
+ .embedded body:not(.panorama) .summary .amount strong{font-size:17px}
+ .embedded body:not(.panorama) .summary .purchase .cta{font-size:14px;padding-inline:7px}
+}
