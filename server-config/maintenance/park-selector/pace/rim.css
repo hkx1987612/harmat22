@@ -1,0 +1,7 @@
+#h22-instant .h22-image path.phase-rim{pointer-events:none;fill:none;stroke-linejoin:round;stroke:#fff;stroke-width:7px}
+#h22-instant .h22-image path.phase-rim.inner{stroke:#009b5e;stroke-width:4.5px}
+@media(max-width:680px){
+ #h22-instant .h22-image path.phase-rim{stroke-width:5px}
+ #h22-instant .h22-image path.phase-rim.inner{stroke-width:3px}
+}
+#stage.is-turning :is(#marks button,.phaseTag,#tools,#floors,#corner,#legend,#full){box-shadow:none;text-shadow:none;transition:none}
