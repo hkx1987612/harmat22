@@ -1,4 +1,4 @@
-import {createElement, ArrowRight, ArrowLeft, ChevronLeft, ChevronRight, Compass, Images, Play, Minimize, Maximize, RotateCw} from 'lucide';
+import {createElement, Box, ArrowRight, ArrowLeft, ChevronLeft, ChevronRight, Images, Minimize, Maximize, RotateCw} from 'lucide';
 
 const scenes=[
  [2,'园区鸟瞰','A lakópark madártávlatból'],
@@ -96,7 +96,7 @@ export function mountDock(pick,change,pause,home=false){
          doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&!doc.fullscreenElement)modal.close()});
          doc.getElementById('homes')?.addEventListener('click',e=>{e.preventDefault();modal.close()});
        };
-       frame.src='tour.html'+t('#zh','#hu');$('flight').append(frame);
+       frame.src='tour.html?view=walk&pause=1'+t('#zh','#hu');$('flight').append(frame);
      }
    }else{
      const doc=frame?.contentDocument;
@@ -109,11 +109,11 @@ export function mountDock(pick,change,pause,home=false){
    pause();invoker=document.activeElement;
    el('leave',ArrowLeft,home?t('返回首页','Vissza'):t('返回选房','Vissza'));
    el('galleryTab',Images,t('4K 效果图','4K képek'));
-   el('walkTab',Play,t('三维漫游','3D séta'));
+   el('walkTab',Box,t('三维漫游','3D séta'));
    el('prevImage',ChevronLeft,t('上一张','Előző kép'),false);
    el('nextImage',ChevronRight,t('下一张','Következő kép'),false);
    picture.classList.remove('contain');fit();
-   document.body.classList.add('visiting');modal.showModal();mode(false);
+   document.body.classList.add('visiting');modal.showModal();mode(!home);
    $('leave').focus({preventScroll:true});
  }
  modal.addEventListener('close',()=>{
@@ -163,7 +163,21 @@ export function mountDock(pick,change,pause,home=false){
    $('phaseInfo').firstElementChild.textContent=t('雨露花园','Harmat Lakópark');
    $('phaseInfo').lastElementChild.textContent=t('布达佩斯第十区 · Harmat utca 22.','Budapest X. kerület · Harmat utca 22.');
    el('pick',ArrowRight,t('开始选房','Lakásválasztás'),true,true);
-   el('explore',Compass,t('遨游园区','Parkbejárás'));
+   el('explore',Box,t('三维漫游','3D séta'));
+   if(modal.open){
+     el('leave',ArrowLeft,home?t('返回首页','Vissza'):t('返回选房','Vissza'));
+     el('galleryTab',Images,t('4K 效果图','4K képek'));
+     el('walkTab',Box,t('三维漫游','3D séta'));
+     el('prevImage',ChevronLeft,t('上一张','Előző kép'),false);
+     el('nextImage',ChevronRight,t('下一张','Következő kép'),false);
+     if(rail.childElementCount){
+       $('place').textContent=name(index);
+       $('counter').textContent=String(index+1).padStart(2,'0')+' / '+scenes.length+'    ·    '+t('项目效果图','Látványterv');
+       [...rail.children].forEach((b,i)=>{b.title=name(i);b.setAttribute('aria-label',name(i))});fit();
+     }
+     const doc=frame?.contentDocument;
+     if(doc?.getElementById('lang') && doc.documentElement.lang.startsWith('zh')!==zh)doc.getElementById('lang').click();
+   }
    $('brand').title=t('园区全景','A lakópark áttekintése');
    $('brand').setAttribute('aria-label',$('brand').title);
  };

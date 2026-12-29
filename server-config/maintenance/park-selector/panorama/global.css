@@ -1,0 +1,99 @@
+body.h22-common{--h22-h:64px;--h22-bar:0px;--hd-header:var(--h22-h)}
+body.h22-common #masthead.site-header:has([data-h22-nav]),
+body.h22-common #masthead #my-sticky-header,
+body.h22-common #masthead #my-sticky-header .headerrow,
+body.h22-common #masthead #my-sticky-header .headerrow>[data-h22-nav]{
+ height:var(--h22-h)!important;min-height:0!important;padding-block:0!important
+}
+body.h22-common #masthead #my-sticky-header:not(.elementor-sticky__spacer){
+ background:#fff!important;box-shadow:0 3px 12px #1634250d!important;
+ animation:none!important;visibility:visible!important
+}
+body.h22-common.admin-bar #masthead #my-sticky-header:not(.elementor-sticky--active){top:0!important}
+body.h22-common.admin-bar #masthead #my-sticky-header.elementor-sticky--active{top:var(--h22-bar)!important}
+body.h22-common #masthead #my-sticky-header .headerrow{
+ width:100%!important;max-width:none!important;margin:0!important;padding-inline:0!important
+}
+body.h22-common #masthead #my-sticky-header .headerrow>[data-h22-nav]{
+ display:grid!important;grid-template-columns:58px 182px minmax(0,1fr) 286px;
+ width:100%!important;max-width:1450px!important;margin:auto!important;
+ padding-inline:20px!important;align-items:center!important;gap:12px!important
+}
+body.h22-common #masthead #my-sticky-header [data-h22-nav]>.e-con{
+ width:100%!important;min-width:0!important;height:100%!important;min-height:0!important;
+ display:flex!important;justify-content:center!important;align-items:center!important;
+ margin:0!important;padding:0!important;gap:0!important
+}
+body.h22-common #masthead #my-sticky-header [data-h22-nav]>.elementor-element-298657c{grid-area:1/1}
+body.h22-common #masthead #my-sticky-header [data-h22-nav]>.elementor-element-58842f8{grid-area:1/2;align-items:flex-start!important}
+body.h22-common #masthead #my-sticky-header [data-h22-nav]>.elementor-element-fba2323{grid-area:1/4;align-items:flex-end!important}
+body.h22-common.h22-park-open.hd-ready .harmat-local-ai-launch[data-hap-ready="1"]{right:max(166px,calc((100% - 1450px)/2 + 166px))!important}
+body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-widget-opal-site-logo img{
+ width:48px!important;height:48px!important;max-width:none!important;object-fit:contain!important
+}
+body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-widget-icon,
+body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-element-56f08cc{padding:0!important;margin:0!important}
+body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-button-link{
+ display:inline-flex!important;align-items:center;justify-content:center;min-height:42px;width:132px!important;
+ padding:6px 9px!important;letter-spacing:0!important;line-height:1.3!important;white-space:nowrap;font-size:14px!important;text-transform:none!important
+}
+body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-element-56f08cc{display:flex!important;width:auto!important}
+body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-element-56f08cc .elementor-button-text{font:600 14px/1.35 "Segoe UI","Microsoft YaHei",sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+body.h22-common #masthead #my-sticky-header [data-h22-nav]>.h22-links{
+ grid-area:1/3;display:flex;align-items:center;justify-content:center;gap:17px;
+ white-space:nowrap;pointer-events:auto;font:600 15px/1.35 "Segoe UI","Microsoft YaHei",sans-serif
+}
+body.h22-common #masthead #my-sticky-header .h22-links>a,
+body.h22-common #masthead #my-sticky-header .h22-shortcuts a{
+ display:block;color:#193e34;font:inherit;letter-spacing:0;text-transform:none;text-decoration:none;padding:10px 0
+}
+body.h22-common #masthead #my-sticky-header .h22-links a:is(:hover,:focus-visible,[aria-current]){
+ color:#8d5618;text-decoration:underline;text-underline-offset:6px
+}
+body.h22-common #masthead #my-sticky-header .h22-shortcuts{position:relative;margin-left:-16px}
+body.h22-common #masthead #my-sticky-header .h22-shortcuts summary{
+ width:26px;height:42px;display:grid;place-items:center;cursor:pointer;list-style:none;color:#214c3a
+}
+.h22-shortcuts summary::-webkit-details-marker{display:none}
+.h22-shortcuts summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.h22-shortcuts[open] summary:after{transform:translateY(2px) rotate(-135deg)}
+body.h22-common #masthead #my-sticky-header .h22-shortcuts[open] .hhf-shortcuts{
+ display:grid!important;gap:4px;position:absolute;top:100%;left:-90px;width:max-content;max-width:90vw;
+ background:white;padding:10px 20px;box-shadow:0 5px 20px #0002;border:1px solid #dfe5e1;border-radius:4px
+}
+body.h22-common #masthead #my-sticky-header .h22-shortcuts:not([open]) .hhf-shortcuts{display:none!important}
+body.h22-common #harmat-internal-language > button[data-hil-language][aria-pressed=true]{background:#135747!important;color:white!important}
+@media(min-width:1200px) and (max-width:1320px){
+ body.h22-common #masthead #my-sticky-header .headerrow>[data-h22-nav]{gap:5px!important;grid-template-columns:50px 164px minmax(0,1fr) 276px;padding-inline:14px!important}
+ body.h22-common #masthead #my-sticky-header [data-h22-nav]>.h22-links{font-size:14px;gap:12px}
+ body.h22-common #masthead #my-sticky-header .h22-shortcuts{margin-left:-11px}
+}
+@media(max-width:1199px){
+ body.h22-common #masthead #my-sticky-header [data-h22-nav]>.h22-links{display:none!important}
+ body.h22-common #masthead #my-sticky-header .headerrow>[data-h22-nav]{grid-template-columns:1fr 54px 1fr;gap:0!important}
+ body.h22-common #masthead #my-sticky-header [data-h22-nav]>.elementor-element-298657c{grid-area:1/2}
+ body.h22-common #masthead #my-sticky-header [data-h22-nav]>.elementor-element-58842f8{grid-area:1/1}
+ body.h22-common #masthead #my-sticky-header [data-h22-nav]>.elementor-element-fba2323{grid-area:1/3}
+}
+@media(max-width:767px){
+ body.h22-common{--h22-h:60px}
+ body.h22-common #masthead #my-sticky-header .headerrow>[data-h22-nav]{padding-inline:10px!important;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}
+ body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-widget-opal-site-logo img{width:44px!important;height:44px!important}
+ body.h22-common #masthead #my-sticky-header [data-h22-nav]>.elementor-element-fba2323{padding-right:0!important}
+ body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-button-link{width:96px!important;font-size:12px!important;padding:5px!important}
+ body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-element-56f08cc .elementor-button-text{font-size:12px!important}
+ body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-icon{width:44px!important;height:44px!important;display:grid;place-items:center;padding:0!important}
+ body.h22-common #harmat-internal-language{max-width:88px!important}
+ body.h22-common #harmat-internal-language button[data-hil-language]{padding-inline:1px!important;min-width:0!important;font-size:12px!important}
+ body.h22-common #harmat-internal-language button[data-hil-language="hu"]{flex:1.55 1 0!important}
+ body.h22-common.h22-park-open.hd-ready .harmat-local-ai-launch[data-hap-ready="1"]{right:112px!important;top:calc(8px + var(--h22-bar))!important}
+}
+@media(max-width:375px){
+ body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-button-link{width:88px!important;padding:3px!important}
+ body.h22-common.h22-park-open.hd-ready .harmat-local-ai-launch[data-hap-ready="1"]{right:102px!important}
+}
+@media(max-width:349px){
+ body.h22-common #masthead #my-sticky-header .headerrow>[data-h22-nav]{grid-template-columns:148px 36px 1fr;padding-inline:6px!important}
+ body.h22-common #masthead #my-sticky-header [data-h22-nav] .elementor-widget-opal-site-logo img{width:34px!important;height:34px!important}
+ body.h22-common.h22-park-open.hd-ready .harmat-local-ai-launch[data-hap-ready="1"]{width:36px!important;min-width:36px!important;min-height:36px!important;height:36px!important;right:97px!important;top:calc(12px + var(--h22-bar))!important}
+}

@@ -1,0 +1,28 @@
+/* In the embedded viewer the site header already provides the logo and
+   language choice. The overview tab returns to the park. */
+.embedded:not(:fullscreen) body:not(.panorama) header{
+ display:flex;position:relative;align-items:center;justify-content:center;
+ height:52px;padding:0 12px
+}
+.embedded:not(:fullscreen) #brand{display:none}
+.embedded:not(:fullscreen) body:not(.panorama) #actions{position:absolute;right:16px}
+@media(min-width:841px){
+ .embedded:not(:fullscreen) body:not(.panorama) main{height:calc(100vh - 52px);height:calc(100dvh - 52px)}
+}
+@media(max-width:840px){
+ .embedded:not(:fullscreen) body:not(.panorama) header{height:48px;gap:3px;padding:0 4px}
+ .embedded:not(:fullscreen) body:not(.panorama) #route{flex:1;min-width:0}
+ .embedded:not(:fullscreen) body:not(.panorama) #route button{min-width:0;padding:0 2px}
+ .embedded:not(:fullscreen) body:not(.panorama) #actions{position:static;gap:0}
+ .embedded:not(:fullscreen) body:not(.panorama) #compare{
+    width:42px;height:42px;font-size:0;padding:0;gap:0
+ }
+ .embedded:not(:fullscreen) body:not(.panorama) #compare:disabled{display:none}
+ .embedded:not(:fullscreen) body:not(.panorama) #compare svg{display:block;width:19px}
+}
+@media(max-width:379px){
+ .embedded:not(:fullscreen) body:not(.panorama) #route button{font-size:13px}
+}
+@media(max-width:346px){
+ .embedded:not(:fullscreen) body:not(.panorama) #route button{font-size:12px}
+}

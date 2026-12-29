@@ -7,11 +7,9 @@ module.exports=function previewPark(src,replace){
  let eye=sheet;`);
  p=replace(p,'const narrow=w<630;',`if(eye===bird){
     eye.aspect=w/h;
-    const portrait=T.MathUtils.clamp((1.28-eye.aspect)/.82,0,1);
-    eye.fov=T.MathUtils.lerp(61,81,portrait);
-    const vertical=Math.tan(eye.fov*Math.PI/360);
-    const span=T.MathUtils.lerp(1.055,.623,portrait);
-    eye.zoom=Math.min(1,eye.aspect*vertical/span);
+    const lens=framing(w,h);
+    eye.fov=lens.fov;
+    eye.zoom=lens.zoom;
     eye.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.75));renderer.setSize(w,h,false);draw();
     return;
@@ -21,7 +19,7 @@ module.exports=function previewPark(src,replace){
   orbit.object=eye;
   orbit.minDistance=eye===bird?60:0;orbit.maxDistance=eye===bird?330:Infinity;
   if(eye===bird){
-    const mix=T.MathUtils.clamp((1.28-view.clientWidth/Math.max(1,view.clientHeight))/.82,0,1);
+    const mix=framing(view.clientWidth,view.clientHeight).mix;
     orbit.target.set(-50.77+mix*15,2,-76.05+mix*5);
     eye.position.set(-91.8,91.06+72*mix,-154.87-18*mix);
     eye.lookAt(orbit.target);setView(orbit.target,false);
@@ -42,5 +40,5 @@ module.exports=function previewPark(src,replace){
  p=replace(p,'if(hit.code&&hit.code!==id)onBlock(hit.code);','if(hit.code&&hit.code!==id&&allowed(hit.code))onBlock(hit.code);');
  p=replace(p,'createPhases(group,onPhase)','createPhases(group,onPhase,scene)');
  p=replace(p,'  sightline();','  sightline();\n  phases.beforeRender(eye,numbered&&!id&&!whole&&!phase,view.clientWidth);');
- return p;
+ return `import {framing} from ${JSON.stringify(require('node:path').join(__dirname,'framing.js'))};\n`+p;
 };

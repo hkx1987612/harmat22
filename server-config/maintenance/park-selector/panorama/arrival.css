@@ -1,0 +1,26 @@
+/* Same stage and footer before and after the first real WebGL draw. */
+.h22-loading #space,.h22-loading #marks{opacity:0;pointer-events:none}
+.h22-loading #pending:not(.failed){display:none}
+body.h22-loading[data-view=map] #pending:not(.failed)~#legend{visibility:visible!important}
+#h22-instant{position:absolute;inset:0;z-index:1;overflow:hidden;background:#dfecec}
+#h22-instant:not([data-ready]){visibility:hidden}
+#earlyMarks,.h22-image,.h22-image img,.h22-image svg{position:absolute;inset:0;width:100%;height:100%}
+#earlyMarks{pointer-events:none}
+#earlyPhases button{pointer-events:auto}
+.h22-image path{fill:transparent;stroke:none;cursor:pointer}
+#h22-instant[data-target=phase] path[data-building=phase]{fill:#0b805420}
+#h22-instant[data-target=phase] .area-A{background:#08775f}
+#h22-instant[data-target=A1] path[data-building=A1],
+#h22-instant[data-target=A2] path[data-building=A2],
+#h22-instant[data-target=A3] path[data-building=A3],
+#h22-instant[data-target=A4] path[data-building=A4]{fill:#ffce6770}
+.h22-status:not(:empty){
+ position:absolute;top:14px;left:50%;transform:translateX(-50%);white-space:nowrap;
+ background:#103d32f5;color:#fff;padding:6px 12px;border-radius:4px;
+ font-size:14px;font-weight:600;pointer-events:none
+}
+#h22-instant::after{
+ content:"";position:absolute;inset:auto 0 0;height:3px;background:#1a785f;
+ transform-origin:left;transform:scaleX(var(--received,.025));pointer-events:none
+}
+.h22-loading #legend{pointer-events:none}
