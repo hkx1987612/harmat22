@@ -5,9 +5,10 @@ const approved=path.resolve('../../server-config/maintenance/park-selector/showr
 const parts=path.resolve('../../server-config/maintenance/park-selector/panorama');
 const part=name=>read(path.join(parts,name));
 const source=path.resolve('../../server-config/maintenance/park-selector/grove');
-const lens=process.argv.includes('--lens');
+const terrace=process.argv.includes('--terrace');
+const lens=terrace||process.argv.includes('--lens');
 const fixed=lens||process.argv.includes('--fixed');
-const out=path.resolve(lens?'planroom-release-build':fixed?'fixed-release-build':'pace-release-build');
+const out=path.resolve(terrace?'terrace-release-build':lens?'planroom-release-build':fixed?'fixed-release-build':'pace-release-build');
 const prior=path.resolve('../../server-config/maintenance/park-selector/swift');
 const option=file=>{
   for(const dir of [__dirname,prior,source,approved]){
@@ -66,6 +67,10 @@ async function run(){
  let picker;
  if(lens){
   require('./lens/extend.cjs')({view,fast,base,save,read,replace,out});
+  if(terrace){
+   fast['status-light']=require('./lens/terrace.cjs')(fast['status-light'],replace,option('lens/terrace.glsl'));
+   view.park=replace(view.park,'    facade(o,court);','    o.material.userData.roofCode=code;\n    facade(o,court);');
+  }
   const built={...base,...fast,park:view.park};
   save('engine.js',await compile("import {park} from './park';window.makePark=park;",'iife',built));
   if(process.argv.includes('--posters')){
