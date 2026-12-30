@@ -1,0 +1,73 @@
+/* The selector is inside an iframe below the site header. Measure the
+   remaining height here, not the physical screen or the device model. */
+@media (orientation:landscape) and (max-height:515px) {
+ body:is([data-view=model],[data-view=plan],[data-view=stack]) {
+   --bar:48px;
+   --stage-height:calc(100vh - var(--bar) - var(--park-clip,0px));
+ }
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]):not(.expanded) #land {
+   display:grid;grid-template-rows:minmax(0,1fr);height:var(--stage-height);
+ }
+ .embedded:not(:fullscreen) body:is([data-view=model],[data-view=plan],[data-view=stack]):not(.panorama):not(.expanded) #stage {
+   min-height:0;height:100%;
+ }
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) :is(#corner,#full) {
+   top:7px;min-height:36px;height:36px;
+ }
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #corner {left:8px;padding:0 10px;gap:6px;font-size:14px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #corner button {min-height:34px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #full {right:8px;width:36px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #floors {
+   top:calc(50% + 21px);left:7px;padding:3px;
+ }
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #floors button {
+   min-height:0;width:36px;height:clamp(30px,calc((var(--stage-height) - 62px)/5),39px);
+   font-size:13px;
+ }
+ .embedded body:is([data-view=model],[data-view=stack]) #stage #legend {
+   left:auto;right:53px;top:10px;bottom:auto;transform:none;
+   padding:4px 8px;gap:6px;font-size:12px;
+ }
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #tools {padding:2px;bottom:7px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #tools button:not(.spread) {min-height:36px;width:37px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]):not(.expanded) #dock {
+   position:absolute;bottom:7px;right:7px;border:0;padding:0;background:transparent;
+ }
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #explore {
+   background:white;font-size:0;gap:0;min-height:40px;width:40px;padding:0;
+ }
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #explore svg {flex-shrink:0}
+ .embedded body[data-view=plan] #stage #legend {
+   bottom:auto;top:50%;right:7px;left:auto;transform:translateY(-50%);
+   flex-direction:column;align-items:flex-start;font-size:12px;padding:6px;gap:4px;
+ }
+ /* The current floor remains marked on its button. Keep the plan and all
+    of its zoomed hit targets clear of the back button and status key. */
+ .embedded body:is([data-view=plan],[data-view=stack]) #corner span {display:none}
+ .embedded body[data-view=plan] #stage #plates.plan {
+   inset:6px 121px 50px 131px;
+ }
+ .embedded body[data-view=stack] #stage #plates.stack {inset:49px 9% 59px 9%}
+}
+@media (orientation:landscape) and (max-height:515px) and (min-width:841px) {
+ body:is([data-view=model],[data-view=plan],[data-view=stack]) {--bar:52px}
+}
+@media (orientation:landscape) and (max-height:515px) and (min-width:684px) {
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]):not(.panorama):not(.expanded) main {
+   display:grid;grid-template-columns:minmax(0,1fr) clamp(298px,37%,356px);
+   height:var(--stage-height);
+ }
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]):not(.expanded) aside {
+   min-height:0;overflow-y:auto;overscroll-behavior:contain;border-left:1px solid var(--line);
+ }
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) aside>* {flex:none}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #results {flex:none;overflow:visible}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #rail {padding:7px 10px 0}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) #filter {order:0;padding:7px 10px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) .summary h2 {font-size:19px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) .summary .spec {margin-block:2px 6px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) .summaryActions {margin-block:6px -6px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) .detail {padding:8px 10px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) .summary .amount strong {font-size:17px}
+ .embedded body:is([data-view=model],[data-view=plan],[data-view=stack]) .summary .purchase .cta {font-size:14px;padding-inline:7px}
+}

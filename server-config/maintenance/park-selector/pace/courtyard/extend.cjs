@@ -52,7 +52,7 @@ function finishes(name){
  }
  return {urls:[...urls].sort(),profiles:[...variants.values()].sort()};
 }
-module.exports=async ({view,fast,option,replace,read,out,save,spec})=>{
+module.exports=async ({view,fast,option,replace,read,out,save,spec,daylight=false})=>{
  const shared=finishes(spec.fineA1[0]);
  for(const key of ['fineA2','fineA3','fineA4'])assert.deepEqual(finishes(spec[key][0]),shared);
  const park=(a,b)=>{view.park=replace(view.park,a,b)};
@@ -80,8 +80,13 @@ module.exports=async ({view,fast,option,replace,read,out,save,spec})=>{
  park("event.target?.closest?.('[data-block]')","event.target?.closest?.('"+intent+"')");
  const wire=read(path.join(out,'wire.js'));
  save('wire.js',replace(wire,"request('fine'+key)","{request('fine'+key);window.h22Finishes?.()}"));
- // Keep the light in building materials. No global colour filter on the park,
- // selection overlays or HUD, and no new real-time shadow pass.
+ // Daylight uses the original Madi sun and glazing on both mesh levels.
+ // Keep the ground, framing and preloading changes in either finish.
+ if(!daylight)applyAfternoon(shade,part);
+ applyGround(shade,part);
+};
+
+function applyAfternoon(shade,part){
  shade("   if(key.startsWith('detail-')){",
   "   const afternoon="+JSON.stringify(part('sunlight.glsl'))+";\n"+
   "   if(key==='model'||key==='model-planned')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',afternoon+'\\n#include <opaque_fragment>');\n"+
@@ -104,6 +109,9 @@ module.exports=async ({view,fast,option,replace,read,out,save,spec})=>{
     float interior=(.41+.59*smoothstep(.15,.83,variation))*depth*revealShade;
     viewGlass+=vec3(.365,.17,.082)*interior*(1.-fresnel)*(.68+.32*ceiling);
     outgoingLight=outgoingLight*.09+viewGlass*mix(.49,1.,reveal);`);
+}
+
+function applyGround(shade,part){
  shade('vec3 soil=texture2D(soilAtlas,grounds).rgb*fade;','vec3 soil=texture2D(soilAtlas,grounds,.84).rgb*fade;');
  shade('float occlusion=smoothstep(.012,.89,soil.r)*(1.-.94*access);',part('penumbra.glsl'));
  shade('float shelter=smoothstep(.15,.83,soil.g)*(1.-access);','float shelter=smoothstep(.04,.96,soil.g)*(1.-access)*mix(1.,.26,cutaway);');
@@ -119,4 +127,4 @@ module.exports=async ({view,fast,option,replace,read,out,save,spec})=>{
  shade('vec3 cutGrass=green*',`green*=mix(vec3(.94,1.012,1.035),vec3(1.11,1.042,.931),clamp(.53+sweep+.45*clump,0.,1.));
  green*=1.+closeGrass*(.095*tuft+.105*tuft2);
  vec3 cutGrass=green*`);
-};
+}
