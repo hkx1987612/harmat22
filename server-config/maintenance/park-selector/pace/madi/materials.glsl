@@ -37,6 +37,14 @@ if(surfaceType>4.5 && surfaceType<5.5){
   lighting*=1.-.22*detail*(1.-smoothstep(.012,.054+px,min(grout.x*2.8,grout.y)));
  }
 }else if(surfaceType>.5){
+ // Paint the dividing stripe directly onto both grades, up to the turn.
+ float aa=max(.002,.50*fwidth(q.x));
+ float stripe=clamp((.072+aa-abs(q.x))/(2.*aa),0.,min(1.,.072/aa));
+ if(q.y>=-116.18&&q.y< -87.45)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.923,.913,.862),stripe);
+ float post=length(vec2(abs(q.x)-2.734,q.y+115.67));
+ lighting*=.62+.38*smoothstep(.12,.48,post);
+ float armShade=abs(q.y+115.94-.51*clamp(q.x-.105,.0,1.05));
+ lighting*=1.-.21*(1.-smoothstep(.0,.11+aa,armShade))*smoothstep(.09,.27,q.x);
  float wall=1.-smoothstep(.0,.74,2.95-abs(q.x));
  float tail=1.-smoothstep(.02,1.65,-79.12-q.y);
  float port=1.-smoothstep(-1.6,1.54,q.x+2.96);
@@ -47,7 +55,7 @@ if(surfaceType>4.5 && surfaceType<5.5){
  lighting*=1.-.84*port*smoothstep(-87.5,-86.,q.y);
  lighting*=1.-.31*smoothstep(.0,3.3,-p.y);
  // Soft tire and underbody occlusion is local to the driveway.
- vec2 d0=abs(p.xz-vec2(-1.66,-113.49));
+ vec2 d0=abs(p.xz-vec2(-1.66,-112.74));
  vec2 d1=abs(p.xz-vec2(1.01,-95.7));
  vec2 d2=abs(mat2(.582,-.813,.813,.582)*(p.xz-vec2(-3.23,-83.12)));
  vec2 radius=vec2(1.03,2.19);

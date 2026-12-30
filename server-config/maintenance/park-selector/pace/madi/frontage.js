@@ -33,15 +33,16 @@ const avenue=[[-94.2,4.4],[-87,4.8],[-82.7,3.98],[-68.3,4.3],[-62.6,4.79],
   for(const [x,y,z] of [a,b,c,d])vertex(x,y,z,rgb,k);
   faces.push(start,start+1,start+2,start,start+2,start+3);
  }
- // Check the released fence coordinates before changing only the non-existent
- // center gate. Keep the two original capped columns and both real doorways.
+ // The car gate bars are narrower in Z than the adjacent masonry caps.
+ // Retain both piers and the separate wicket, plus both covered doorways.
  if(oldPlate&&perimeter?.geometry?.index&&Math.abs(perimeter.scale.x-148.94091)<.001){
   const g=perimeter.geometry,p=g.attributes.position,src=g.index.array;
   const keep=new Uint32Array(src.length);
   let to=0;
   function inGate(i){
    const x=p.getX(i)*perimeter.scale.x,z=p.getZ(i)*perimeter.scale.z;
-   return x> -53.85&&x< -46.27&&z< -116.14&&z> -116.45;
+   return (x> -53.85&&x< -46.27&&z< -116.14&&z> -116.45)||
+     (x> -3.24&&x<2.69&&z< -116.245&&z> -116.315);
   }
   for(let i=0;i<src.length;i+=3){
    if(inGate(src[i])&&inGate(src[i+1])&&inGate(src[i+2]))continue;
@@ -77,14 +78,26 @@ const avenue=[[-94.2,4.4],[-87,4.8],[-82.7,3.98],[-68.3,4.3],[-62.6,4.79],
   box(x,1.217,-116.411,.126,.31,.05,iron);
   box(x,1.267,-116.446,.072,.062,.015,0x767e7f);
  }
- // Preserve the real sliding gate and narrow separate wicket at x=-5.
+ // One independent boom per lane. The incoming car has cleared its reader.
  const cx=-.30,half=2.95,start=-111.86,end=-87.42,back=-79.12,bottom=-3.325;
  const left=cx+half,right=cx-half;
  box(cx,.031,-113.98,5.92,.032,4.42,0x93908d,1);
- box(cx,1.012,-115.21,5.24,.092,.088,cap);
- for(const x of [right+.184,left-.184]){
-  box(x,.59,-115.21,.203,1.1,.213,0x777e81);
-  box(x,1.16,-115.21,.204,.056,.216,0xdee2da);
+ for(const side of [-1,1]){
+  const x=cx+side*2.734,z=-115.67,y=1.016;
+  const angle=side<0?1.12:.022;
+  box(x,.094,z,.396,.095,.519,concrete);
+  box(x,.6,z,.292,1.028,.393,0x42494c);
+  box(x,.638,z-.205,.223,.876,.021,0xb7b9b6);
+  box(x,.83,z-.22,.155,.138,.016,iron);
+  box(x,.846,z-.232,.104,.026,.008,side<0?0x61d7a4:0xd43b36);
+  box(x,1.132,z,.308,.066,.401,iron);
+  tube([x,y,z-.18],[x,y,z-.304],.204,0x303636);
+  const pivot=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-side*angle);
+  const boom=(d,len,h,w,c)=>box(x-side*d*Math.cos(angle),y+d*Math.sin(angle),z-.272,len,h,w,c,0,pivot);
+  boom(1.314,2.628,.112,.061,0xfdfbf3);
+  for(let i=0;i<5;i++)boom(.481+.49*i,.213,.115,.065,0xc72d22);
+  boom(.097,.365,.155,.094,0x394147);
+  boom(2.626,.044,.123,.068,0x343e43);
  }
  const foot=(x,z)=>[x,z>end?bottom:.046+(bottom-.046)*(z-start)/(end-start),z];
  quad(foot(right,start),foot(right,end),foot(left,end),foot(left,start),0xa3a5a4,1);
@@ -161,8 +174,8 @@ const avenue=[[-94.2,4.4],[-87,4.8],[-82.7,3.98],[-68.3,4.3],[-62.6,4.79],
  mat.onBeforeCompile=shader=>{
   shader.vertexShader='attribute float finish;varying float surfaceType;varying vec3 streetPt;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n surfaceType=finish; streetPt=position;');
-  shader.fragmentShader='varying float surfaceType;varying vec3 streetPt;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-  #include <map_fragment>
+  shader.fragmentShader='varying float surfaceType;varying vec3 streetPt;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  #include <color_fragment>
   // MADI_SURFACES
   `);
  };

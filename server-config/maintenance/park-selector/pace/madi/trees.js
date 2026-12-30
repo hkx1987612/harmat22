@@ -45,8 +45,17 @@ if(atlasMap){
   layer(1,0,0,species,mirror);
   if(local&&h>3.1&&!street)layer(.65+.13*u,-.146,(v-.5)*.24*width,(species+3)%4,-mirror);
  }
+ // Maintain clearance at low windows once, in world space. A tree must
+ // never change its height when it crosses the camera's foreground.
+ const footprints=keys.map(code=>new T.Box3().setFromObject(buildings.get(code)));
+ const groundPt=new T.Vector3();
  for(const [x,z,height,local] of treeRoots){
   let h=height;
+  groundPt.set(x,1,z);
+  for(const bounds of footprints){
+   const distance=bounds.distanceToPoint(groundPt);
+   h=Math.min(h,3.8+.28*distance);
+  }
   if(z< -77&&z> -116.4&&x> -11&&x<8)h=Math.min(4.44,h);
   if(x> -57&&x< -43&&z< -100&&z> -116)h=Math.min(5.1,h);
   plant(x,z,h,local);
@@ -56,17 +65,10 @@ if(atlasMap){
  for(const [attr,data,n] of [['position',pos,3],['treeShape',shape,4],['uv',uv,2],['color',shade,3]])
   geo.setAttribute(attr,new T.Float32BufferAttribute(data,n));
  geo.setIndex(faces);geo.computeBoundingSphere();geo.boundingSphere.radius+=18;
- const mat=new T.MeshBasicMaterial({map:atlasMap,vertexColors:true,alphaTest:.32,alphaToCoverage:true});
+ const mat=new T.MeshBasicMaterial({map:atlasMap,vertexColors:true,alphaTest:.31,alphaToCoverage:true});
  mat.onBeforeCompile=shader=>{
-  shader.uniforms.focusAt=plantFocus;shader.uniforms.closeView=plantDetail;
-  shader.vertexShader='attribute vec4 treeShape;uniform vec3 focusAt;uniform float closeView;varying float crownFade;\n'+shader.vertexShader.replace('#include <project_vertex>', `
-    vec2 sight=cameraPosition.xz-focusAt.xz;
-    vec2 dir=sight/max(length(sight),.01);
-    vec2 delta=position.xz-focusAt.xz;
-    float screen=abs(dot(delta,vec2(-dir.y,dir.x)));
-    float cover=smoothstep(8.,18.,dot(delta,dir))*(1.-smoothstep(18.,26.,screen));
-    float shrink=1.-.67*closeView*cover*smoothstep(.35,1.35,length(sight)/max(cameraPosition.y,1.));
-    float h=treeShape.z*shrink;
+  shader.vertexShader='attribute vec4 treeShape;varying float crownFade;\n'+shader.vertexShader.replace('#include <project_vertex>', `
+    float h=treeShape.z;
     float t=treeShape.y/treeShape.z;
     vec4 root=modelViewMatrix*vec4(position,1.);
     vec3 vertical=mat3(modelViewMatrix)*vec3(0.,1.,0.);
@@ -74,13 +76,31 @@ if(atlasMap){
     vec3 offset=vertical*(h*t);
     float bend=tilt*smoothstep(.0,.24,t);
     offset=mix(offset,vertical*(h*.607)+vec3(0.,(t-.607)*h,0.),bend);
-    offset.x+=treeShape.x*sqrt(shrink);
+    offset.x+=treeShape.x;
     offset.z+=treeShape.w*h;
+    // The projected sun moves across the crown, not the trunk or its shadow.
+    vec3 sun=mat3(viewMatrix)*normalize(vec3(-88.,84.,-46.));
+    float side=clamp(treeShape.x/h*1.95,-1.,1.);
+    float exposure=.28*side*sun.x+.19*(t-.52)*sun.y+.14*sun.z;
+    vColor.rgb*=vec3(1.+exposure)+vec3(.039,.015,-.029)*max(exposure*3.,0.);
     vec4 mvPosition=root+vec4(offset,0.);
     gl_Position=projectionMatrix*mvPosition;
     crownFade=1.-smoothstep(.72,.99,vertical.z)*(1.-smoothstep(.15,.43,t));
   `);
-  shader.fragmentShader='varying float crownFade;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a*=crownFade;\n#include <alphatest_fragment>');
+  // Mip filtering and lower gesture resolution used to erase thin crowns.
+  shader.fragmentShader='varying float crownFade;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+    vec2 scale=fwidth(vMapUv);
+    float coverage=smoothstep(.005,.042,max(scale.x,scale.y));
+    float a=diffuseColor.a*crownFade;
+    float cut=alphaTest+.056-.16*coverage;
+    #ifdef ALPHA_TO_COVERAGE
+      float edge=clamp(.42*fwidth(a),.045,.16);
+      diffuseColor.a=smoothstep(cut-edge,cut+edge,a);
+      if(diffuseColor.a<=.001)discard;
+    #else
+      if(a<cut)discard;
+    #endif
+  `);
  };
  const trees=new T.Mesh(geo,mat);
  trees.name='Park_Broadleaves';trees.userData.pickable=false;model.add(trees);

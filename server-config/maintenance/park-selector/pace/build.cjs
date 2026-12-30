@@ -5,13 +5,15 @@ const approved=path.resolve('../../server-config/maintenance/park-selector/showr
 const parts=path.resolve('../../server-config/maintenance/park-selector/panorama');
 const part=name=>read(path.join(parts,name));
 const source=path.resolve('../../server-config/maintenance/park-selector/grove');
-const madi=process.argv.includes('--madi');
+const avenue=process.argv.includes('--avenue');
+const madi=avenue||process.argv.includes('--madi');
 const studio=madi||process.argv.includes('--studio');
 const atelier=studio||process.argv.includes('--atelier');
 const terrace=atelier||process.argv.includes('--terrace');
 const lens=terrace||process.argv.includes('--lens');
 const fixed=lens||process.argv.includes('--fixed');
-const out=path.resolve(madi?'madi-preview-build':studio?'studio-preview-build':atelier?'atelier-release-build':terrace?'terrace-release-build':lens?'planroom-release-build':fixed?'fixed-release-build':'pace-release-build');
+const out=path.resolve(avenue?'avenue-preview-build':
+  madi?'madi-preview-build':studio?'studio-preview-build':atelier?'atelier-release-build':terrace?'terrace-release-build':lens?'planroom-release-build':fixed?'fixed-release-build':'pace-release-build');
 const prior=path.resolve('../../server-config/maintenance/park-selector/swift');
 const option=file=>{
   for(const dir of [__dirname,prior,source,approved]){
