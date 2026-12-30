@@ -5,7 +5,9 @@ const approved=path.resolve('../../server-config/maintenance/park-selector/showr
 const parts=path.resolve('../../server-config/maintenance/park-selector/panorama');
 const part=name=>read(path.join(parts,name));
 const source=path.resolve('../../server-config/maintenance/park-selector/grove');
-const daylight=process.argv.includes('--daylight');
+const garden=process.argv.includes('--garden');
+const daylight=garden||process.argv.includes('--daylight');
+const optics=path.join(__dirname,garden?'garden/lens.js':'lens.js');
 const viewport=daylight||process.argv.includes('--viewport');
 const courtyard=viewport||process.argv.includes('--courtyard');
 const avenue=courtyard||process.argv.includes('--avenue');
@@ -15,7 +17,7 @@ const atelier=studio||process.argv.includes('--atelier');
 const terrace=atelier||process.argv.includes('--terrace');
 const lens=terrace||process.argv.includes('--lens');
 const fixed=lens||process.argv.includes('--fixed');
-const out=path.resolve(daylight?'daylight-preview-build':viewport?'viewport-preview-build':courtyard?'courtyard-preview-build':avenue?'avenue-preview-build':
+const out=path.resolve(garden?'garden-preview-build':daylight?'daylight-preview-build':viewport?'viewport-preview-build':courtyard?'courtyard-preview-build':avenue?'avenue-preview-build':
   madi?'madi-preview-build':studio?'studio-preview-build':atelier?'atelier-release-build':terrace?'terrace-release-build':lens?'planroom-release-build':fixed?'fixed-release-build':'pace-release-build');
 const prior=path.resolve('../../server-config/maintenance/park-selector/swift');
 const option=file=>{
@@ -33,7 +35,7 @@ async function run(){
  const annotated=replace(option('arrival.js'),"a=>pos(shot.phases[a.i])","a=>pos(("+JSON.stringify(labels)+"[profile]||shot.phases)[a.i])");
  const firstTap=lens?replace(annotated,/    const img=\$\('sceneImage'\);[\s\S]*?layer\.classList\.add\('h22-jump'\);/,
     '    window.stageSheets?.(key);window.h22Fine?.(key);'):annotated;
- const boot=replace(firstTap,"   data.paths.forEach",option(fixed?'fixed/yard.js':'yard.js').replace('PREVIEW_RINGS',JSON.stringify(frames))+"\n   data.paths.forEach").replace("'./framing.js'",JSON.stringify(path.join(__dirname,'lens.js')));
+ const boot=replace(firstTap,"   data.paths.forEach",option(fixed?'fixed/yard.js':'yard.js').replace('PREVIEW_RINGS',JSON.stringify(frames))+"\n   data.paths.forEach").replace("'./framing.js'",JSON.stringify(optics));
  const first=(await esbuild.build({stdin:{contents:boot,resolveDir:parts},nodePaths:require('node:module').createRequire(path.join(lib,'app.js')).resolve.paths('lucide'),minify:true,bundle:true,write:false})).outputFiles[0].text;
  let html=read('web/minute/index.html');
  const wire=html.indexOf('<script src="wire.js">');
@@ -49,7 +51,7 @@ async function run(){
  "const syncDock=(window.arrival?.bind||window.mountDock)(enterPhase,change,()=>{if(renderer?.spinning)renderer.spin()});$('brand').onclick=()=>change(null);");
  app=replace(app,"let cn=location.hash!=='#hu'", "let cn=window.arrival?document.documentElement.lang!=='hu':location.hash!=='#hu'");
  app=replace(app,"row.append(asset(b+'-1'),copy,icon(ChevronRight))","const img=node('img');img.src='thumb-'+b+'.webp';img.alt='';row.append(img,copy,icon(ChevronRight))");
- const positioned='import {anchor,framing} from '+JSON.stringify(path.join(__dirname,'lens.js'))+';\n'+
+ const positioned='import {anchor,framing} from '+JSON.stringify(optics)+';\n'+
    replace(part('ground-phases.js').replace('"./phase-labels.js"',JSON.stringify(path.join(parts,'phase-labels.js'))),
    'pt.set(a.center[0],elevation,a.center[1])','const center=anchor(a,framing(w,h).mix);pt.set(center[0],elevation,center[1])');
  const originalPark=`import {attachBuildingHover} from ${JSON.stringify(path.join(parts,'building-hover.js'))};\n`+
@@ -68,7 +70,7 @@ async function run(){
 
  const fast={...modules};
  const view=require(path.join(prior,'fast.cjs'))({app:status.app,park:framed,modules:fast,option,replace});
- view.park=replace(view.park,JSON.stringify(path.join(approved,'lens.js')),JSON.stringify(path.join(__dirname,'lens.js')));
+ view.park=replace(view.park,JSON.stringify(path.join(approved,'lens.js')),JSON.stringify(optics));
  view.park=require('./motion.cjs')({park:view.park,option,replace});
  if(fixed)require('./fixed/layout.cjs')({view,replace,option});
  require('./fast.cjs')({view,replace,option});
@@ -85,6 +87,7 @@ async function run(){
    require('./studio/extend.cjs')({view,fast,option,replace,read,out,save,spec});
    if(madi)require('./madi/extend.cjs')({view,fast,option,replace,read,out,save});
    if(courtyard)await require('./courtyard/extend.cjs')({view,fast,option,replace,read,out,save,spec,daylight});
+   if(garden)require('./garden/extend.cjs')({view,fast,option,replace});
    if(viewport){
     require('./viewport/extend.cjs')({view,replace});
     save('entry.css',read(path.join(out,'entry.css'))+'\n'+option('viewport/landscape.css'));
