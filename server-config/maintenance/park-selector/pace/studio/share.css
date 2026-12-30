@@ -1,0 +1,54 @@
+/* The overview poster must survive a quick return, but must not hide a ready detail canvas. */
+body.h22-loading[data-view=model] #stage:not([data-loading-block]) #space {opacity:1;pointer-events:auto}
+.home-send {display:inline-flex;align-items:center;justify-content:center;flex:none;color:#105947;padding:0;width:38px;min-width:36px;height:40px}
+.home-send:hover,.home-send:focus-visible {background:#e2f1e9}
+.quick-unit .home-send {color:#116049;background:#e6f3eb;border-radius:6px}
+.quick-unit .home-send:hover {background:#c9e6d6}
+.summaryActions .home-send {margin-left:auto}
+dialog.home-share {margin:auto;padding:0;width:min(410px,calc(100% - 24px));max-width:none;height:auto;max-height:calc(100% - 24px);overflow:auto;border:0;border-radius:8px;color:#143d34;box-shadow:0 10px 38px #12382c36;background:white}
+.home-share::backdrop {background:#071d1987}
+.share-body {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:17px 20px 19px}
+dialog.home-share[open] {position:fixed;inset:0;display:block;height:fit-content;min-height:0}
+.share-heading {display:flex;align-items:center;justify-content:space-between}
+.share-body h2 {margin:0;font-size:19px;font-weight:650;line-height:1.3}
+.share-body .share-close {width:38px;padding:0}
+.share-home {display:flex;align-items:center;gap:14px;padding:10px 0;border-block:1px solid #dfe9e4;font-size:14px;line-height:1.55;color:#456359}
+.share-home b {font-weight:650;font-size:16px;color:#103e34}
+.share-home img {width:70px;height:62px;object-fit:contain}
+.share-url {box-sizing:border-box;width:100%;padding:10px 11px;border:1px solid #c6d6cf;border-radius:5px;color:#214f45;background:#f6faf8;font-size:16px;min-height:44px}
+.share-actions {display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.share-actions button {flex:1 1 max-content;gap:7px;min-height:44px;padding-inline:12px;font-size:15px}
+.share-actions .share-system {border:1px solid #bbd2c8}
+.share-note {color:#166749;font-size:14px}
+.share-note:empty {display:none}
+@media(min-width:660px) and (max-width:970px){
+ .quick-unit .home-send {min-width:33px;width:33px;height:38px}
+ body.quick-model .quick-unit .quick-info .pair {flex-wrap:wrap}
+ body.quick-model .quick-unit .quick-info h2 {white-space:nowrap}
+ .quick-unit .quick-info .pair svg {display:none}
+ .quick-unit .purchase .cta {font-size:13px;padding:0 8px}
+}
+@media(max-width:659px) and (min-height:516px){
+ body.quick-model:not(.with-rail) .quick-unit,body.quick-model.has-near:not(.with-rail) .quick-unit {
+  grid-template-columns:var(--sheet-width) minmax(0,1fr) repeat(4,34px)
+ }
+ body.quick-model .quick-unit .quick-info .pair {max-width:calc(100% - 145px);min-height:36px}
+ body.quick-model .quick-unit .quick-info .pair h2 {white-space:nowrap}
+ body.quick-model .quick-unit .home-send {grid-column:3;grid-row:1;align-self:start;z-index:2;min-height:34px;min-width:34px;width:34px;height:34px}
+ body.quick-model .quick-unit .home-send svg {height:18px;width:18px}
+ body.quick-model .quick-unit .add {grid-column:4}
+ body.quick-model .quick-unit .heart {grid-column:5}
+ body.quick-model .quick-unit .quick-close {grid-column:6}
+}
+@media(max-width:430px) and (min-height:516px){
+ body.quick-model .quick-unit .quick-info .pair {display:grid;gap:3px;justify-items:start;justify-content:start}
+ body.quick-model .quick-unit .quick-info .spec {margin-top:2px}
+ body.quick-model:not(.with-rail) .quick-unit {--sheet-width:78px}
+}
+@media(max-width:359px) and (min-height:516px){
+ body.quick-model:not(.with-rail) .quick-unit,body.quick-model.has-near:not(.with-rail) .quick-unit {--sheet-width:60px;column-gap:1px}
+ body.quick-model .quick-unit .quick-info .pair {max-width:calc(100% - 139px)}
+ body.quick-model .quick-unit .quick-thumb span {font-size:10px}
+ #modal.plan #head button {width:33px}
+ #head .sheet-name .pair {flex-wrap:wrap}
+}

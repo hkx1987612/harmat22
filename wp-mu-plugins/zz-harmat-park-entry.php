@@ -44,9 +44,9 @@ function harmat_park_public_bundle() {
     }
 
     // The high-resolution selector ships independently of the shared navigation and home tour.
-    $bundle = '/uploads/harmat-3d-f5c72ed6daeb/';
+    $bundle = '/uploads/harmat-3d-016ad335c03a/';
     foreach (array('tour.html', 'tour.js', 'index.html', 'entry.css', 'app.js', 'engine.js', 'wire.js', 'inflate.js',
-                   'line-park.bin', 'line-plans.bin', 'line-A1.bin', 'line-A2.bin', 'line-A3.bin', 'line-A4.bin',
+                   'line-park.bin', 'line-outer.bin', 'line-plans.bin', 'line-A1.bin', 'line-A2.bin', 'line-A3.bin', 'line-A4.bin',
                    'line-fineA1.bin', 'line-fineA2.bin', 'line-fineA3.bin', 'line-fineA4.bin') as $asset) {
         if (!is_readable(WP_CONTENT_DIR . $bundle . $asset)) {
             return '';
