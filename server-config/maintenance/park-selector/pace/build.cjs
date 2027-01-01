@@ -5,7 +5,8 @@ const approved=path.resolve('../../server-config/maintenance/park-selector/showr
 const parts=path.resolve('../../server-config/maintenance/park-selector/panorama');
 const part=name=>read(path.join(parts,name));
 const source=path.resolve('../../server-config/maintenance/park-selector/grove');
-const garden=process.argv.includes('--garden');
+const beacon=process.argv.includes('--beacon');
+const garden=beacon||process.argv.includes('--garden');
 const daylight=garden||process.argv.includes('--daylight');
 const optics=path.join(__dirname,garden?'garden/lens.js':'lens.js');
 const viewport=daylight||process.argv.includes('--viewport');
@@ -17,7 +18,7 @@ const atelier=studio||process.argv.includes('--atelier');
 const terrace=atelier||process.argv.includes('--terrace');
 const lens=terrace||process.argv.includes('--lens');
 const fixed=lens||process.argv.includes('--fixed');
-const out=path.resolve(garden?'garden-preview-build':daylight?'daylight-preview-build':viewport?'viewport-preview-build':courtyard?'courtyard-preview-build':avenue?'avenue-preview-build':
+const out=path.resolve(beacon?'beacon-preview-build':garden?'garden-preview-build':daylight?'daylight-preview-build':viewport?'viewport-preview-build':courtyard?'courtyard-preview-build':avenue?'avenue-preview-build':
   madi?'madi-preview-build':studio?'studio-preview-build':atelier?'atelier-release-build':terrace?'terrace-release-build':lens?'planroom-release-build':fixed?'fixed-release-build':'pace-release-build');
 const prior=path.resolve('../../server-config/maintenance/park-selector/swift');
 const option=file=>{
@@ -91,6 +92,10 @@ async function run(){
    if(viewport){
     require('./viewport/extend.cjs')({view,replace});
     save('entry.css',read(path.join(out,'entry.css'))+'\n'+option('viewport/landscape.css'));
+   }
+   if(beacon){
+    require('./beacon/extend.cjs')({view,replace});
+    save('entry.css',read(path.join(out,'entry.css'))+'\n'+option('beacon/marker.css'));
    }
   }
   const built={...base,...fast,park:view.park};
