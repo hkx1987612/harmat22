@@ -44,7 +44,7 @@ function harmat_park_public_bundle() {
     }
 
     // The high-resolution selector ships independently of the shared navigation and home tour.
-    $bundle = '/uploads/harmat-3d-d1386e6526c6/';
+    $bundle = '/uploads/harmat-3d-0870b6ee7113/';
     foreach (array('tour.html', 'tour.js', 'index.html', 'entry.css', 'app.js', 'engine.js', 'wire.js', 'inflate.js',
                    'line-park.bin', 'line-outer.bin', 'line-plans.bin', 'line-A1.bin', 'line-A2.bin', 'line-A3.bin', 'line-A4.bin',
                    'line-fineA1.bin', 'line-fineA2.bin', 'line-fineA3.bin', 'line-fineA4.bin') as $asset) {
@@ -87,6 +87,27 @@ add_filter('pre_do_shortcode_tag', static function ($previous, $tag, $atts) {
     ob_start();
     ?>
     <style id="h22-park-style">
+/* Scoped to the selector host, not to the embedded 3D canvas or other pages. */
+body.h22-park-open.h22-common #harmat-internal-language > button[data-hil-language] {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif !important;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #173c34 !important;
+  -webkit-text-fill-color: currentColor;
+  background: #fff !important;
+  text-shadow: none;
+  transition: none;
+}
+body.h22-park-open.h22-common #harmat-internal-language > button[data-hil-language][aria-pressed="true"] {
+  color: #fff !important;
+  background: #084c3b !important;
+  border-color: #084c3b;
+}
+body.h22-park-open.h22-common #harmat-internal-language > button[data-hil-language]:focus-visible {
+  outline: 2px solid #aa742e;
+  outline-offset: -2px;
+}
+
     body.h22-park-open.hd-map-page {--hd-header:64px}
     /* A relative header is already below the admin bar via the WP root margin.
        Only a fixed sticky header needs a top offset. */

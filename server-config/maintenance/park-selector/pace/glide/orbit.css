@@ -1,0 +1,5 @@
+/* Keep the controls in place; avoid compositing soft shadows over every turn. */
+#stage.is-turning :is(.quick-unit,.quick-rail > button,.quick-rail .blockSelect) {
+  box-shadow: none;
+  transition: none;
+}
