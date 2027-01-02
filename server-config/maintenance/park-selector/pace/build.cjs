@@ -5,7 +5,8 @@ const approved=path.resolve('../../server-config/maintenance/park-selector/showr
 const parts=path.resolve('../../server-config/maintenance/park-selector/panorama');
 const part=name=>read(path.join(parts,name));
 const source=path.resolve('../../server-config/maintenance/park-selector/grove');
-const lumen=process.argv.includes('--lumen');
+const brick=process.argv.includes('--brick');
+const lumen=brick||process.argv.includes('--lumen');
 const dapple=lumen||process.argv.includes('--dapple');
 const amber=dapple||process.argv.includes('--amber');
 const sunveil=amber||process.argv.includes('--sunveil');
@@ -24,7 +25,7 @@ const atelier=studio||process.argv.includes('--atelier');
 const terrace=atelier||process.argv.includes('--terrace');
 const lens=terrace||process.argv.includes('--lens');
 const fixed=lens||process.argv.includes('--fixed');
-const out=path.resolve(lumen?'lumen-release-build':dapple?'dapple-release-build':amber?'amber-release-build':sunveil?'sunveil-preview-build':orchard?'orchard-preview-build':glide?'glide-preview-build':beacon?'beacon-preview-build':garden?'garden-preview-build':daylight?'daylight-preview-build':viewport?'viewport-preview-build':courtyard?'courtyard-preview-build':avenue?'avenue-preview-build':
+const out=path.resolve(brick?'brick-release-build':lumen?'lumen-release-build':dapple?'dapple-release-build':amber?'amber-release-build':sunveil?'sunveil-preview-build':orchard?'orchard-preview-build':glide?'glide-preview-build':beacon?'beacon-preview-build':garden?'garden-preview-build':daylight?'daylight-preview-build':viewport?'viewport-preview-build':courtyard?'courtyard-preview-build':avenue?'avenue-preview-build':
   madi?'madi-preview-build':studio?'studio-preview-build':atelier?'atelier-release-build':terrace?'terrace-release-build':lens?'planroom-release-build':fixed?'fixed-release-build':'pace-release-build');
 const prior=path.resolve('../../server-config/maintenance/park-selector/swift');
 const option=file=>{
@@ -114,6 +115,7 @@ async function run(){
    if(lumen){
     require('./lumen/motion.cjs')({view,fast,replace});
     require('./lumen/extend.cjs')({view,fast,replace});
+    if(brick)require('./brick/extend.cjs')({view,fast,replace});
    }
   }
   const built={...base,...fast,park:view.park};
