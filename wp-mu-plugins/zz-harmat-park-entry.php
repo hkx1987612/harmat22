@@ -44,7 +44,7 @@ function harmat_park_public_bundle() {
     }
 
     // The high-resolution selector ships independently of the shared navigation and home tour.
-    $bundle = '/uploads/harmat-3d-8c82d0866ba5/';
+    $bundle = '/uploads/harmat-3d-0643a757569e/';
     foreach (array('tour.html', 'tour.js', 'index.html', 'entry.css', 'app.js', 'engine.js', 'wire.js', 'inflate.js',
                    'line-park.bin', 'line-outer.bin', 'line-plans.bin', 'line-A1.bin', 'line-A2.bin', 'line-A3.bin', 'line-A4.bin',
                    'line-fineA1.bin', 'line-fineA2.bin', 'line-fineA3.bin', 'line-fineA4.bin') as $asset) {
